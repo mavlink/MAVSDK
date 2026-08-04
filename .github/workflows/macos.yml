@@ -73,7 +73,7 @@ jobs:
       - name: set SDKROOT value
         run: echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> $GITHUB_ENV
       - name: configure
-        run: cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/macos/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DMACOS_FRAMEWORK=${{ matrix.build-framework }} -DBUILD_TESTING=${{ matrix.build-framework == 'ON' && 'OFF' || 'ON' }} -DWERROR=ON -DENABLE_CPPTRACE=On -Bbuild/macos -H.
+        run: cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/macos/install -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DMACOS_FRAMEWORK=${{ matrix.build-framework }} -DBUILD_TESTING=${{ matrix.build-framework == 'ON' && 'OFF' || 'ON' }} -DWERROR=ON -DENABLE_CPPTRACE=On -Bbuild/macos -H.
       # The framework jobs build without gtest, so only the others may save the
       # cache that they share.
       - uses: actions/cache/save@v5
@@ -139,6 +139,38 @@ jobs:
           asset_name: mavsdk_server_macos_${{ matrix.architecture }}
           tag: ${{ github.ref }}
           overwrite: true
+      - name: swift test
+        if: ${{ matrix.build-framework == 'OFF' }}
+        working-directory: .
+        run: MAVSDK_LIBRARY_PATH=$(pwd)/c/build/install/lib swift test
+
+      # cmavsdk.xcframework needs static archives, so the wrapper is built a second time.
+      - name: build C wrapper (static, for the XCFramework)
+        if: ${{ matrix.build-framework == 'OFF' }}
+        working-directory: ./c
+        run: |
+          cmake -DCMAKE_INSTALL_PREFIX=build-static/install \
+                -DCMAKE_PREFIX_PATH="$(pwd)/../cpp/build/macos/install;$(pwd)/../cpp/build/macos/third_party/install" \
+                -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+                -DBUILD_SHARED_LIBS=OFF -DBUILD_EXAMPLES=OFF -Bbuild-static -S.
+          cmake --build build-static --target install -j$(sysctl -n hw.ncpu)
+      - name: collect static libraries
+        if: ${{ matrix.build-framework == 'OFF' }}
+        working-directory: .
+        run: |
+          mkdir -p slices/macos_${{ matrix.architecture }}
+          cp c/build-static/install/lib/libcmavsdk.a slices/macos_${{ matrix.architecture }}/
+          cp cpp/build/macos/install/lib/libmavsdk.a slices/macos_${{ matrix.architecture }}/
+          find cpp/build/macos/third_party/install/lib -name '*.a' \
+            ! -name 'libgtest*' ! -name 'libgmock*' -exec cp {} slices/macos_${{ matrix.architecture }}/ \;
+          ls -l slices/macos_${{ matrix.architecture }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ matrix.build-framework == 'OFF' }}
+        with:
+          name: cmavsdk_slice_macos_${{ matrix.architecture }}
+          path: ./slices/macos_${{ matrix.architecture }}
+          retention-days: 2
+
       - name: build mavsdk wheel
         if: ${{ matrix.build-framework == 'OFF' }}
         working-directory: .
@@ -230,14 +262,14 @@ jobs:
           python3 -m pip install wheel
           python3 -m pip install future
       - name: configure
-        run: cmake $superbuild -DENABLE_STRICT_TRY_COMPILE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/ios.toolchain.cmake -DENABLE_BITCODE=Off -DPLATFORM=${{ matrix.platform }} -DDEPLOYMENT_TARGET=14.0 -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DWERROR=ON -Bbuild/${{ matrix.name }} -H.
+        run: cmake $superbuild -DENABLE_STRICT_TRY_COMPILE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/ios.toolchain.cmake -DENABLE_BITCODE=Off -DPLATFORM=${{ matrix.platform }} -DDEPLOYMENT_TARGET=14.0 -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DWERROR=ON -DCMAKE_INSTALL_PREFIX=build/${{ matrix.name }}/install -Bbuild/${{ matrix.name }} -H.
       - uses: actions/cache/save@v5
         if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/${{ matrix.name }}/third_party/install
           key: ${{ steps.deps.outputs.key }}
       - name: build
-        run: cmake --build build/${{ matrix.name }} -j$(sysctl -n hw.ncpu)
+        run: cmake --build build/${{ matrix.name }} -j$(sysctl -n hw.ncpu) --target install
       - name: Generate framework dSYM
         run: xcrun dsymutil build/${{ matrix.name }}/src/mavsdk_server/src/mavsdk_server.framework/mavsdk_server -o build/${{ matrix.name }}/src/mavsdk_server/src/mavsdk_server.framework.dSYM
       - name: Upload framework dSYM
@@ -251,6 +283,30 @@ jobs:
         with:
           name: mavsdk_server_${{ matrix.name }}.framework
           path: ./cpp/build/${{ matrix.name }}/src/mavsdk_server/src/mavsdk_server.framework
+          retention-days: 2
+      - name: build C wrapper
+        working-directory: ./c
+        run: |
+          cmake -DCMAKE_TOOLCHAIN_FILE=$(pwd)/../cpp/cmake/ios.toolchain.cmake \
+                -DENABLE_BITCODE=Off -DPLATFORM=${{ matrix.platform }} -DDEPLOYMENT_TARGET=14.0 \
+                -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_SHARED_LIBS=OFF -DBUILD_EXAMPLES=OFF \
+                -DCMAKE_INSTALL_PREFIX=build/${{ matrix.name }}/install \
+                -DCMAKE_PREFIX_PATH="$(pwd)/../cpp/build/${{ matrix.name }}/install;$(pwd)/../cpp/build/${{ matrix.name }}/third_party/install" \
+                -Bbuild/${{ matrix.name }} -S.
+          cmake --build build/${{ matrix.name }} --target install -j$(sysctl -n hw.ncpu)
+      - name: collect static libraries
+        working-directory: .
+        run: |
+          mkdir -p slices/${{ matrix.name }}
+          cp c/build/${{ matrix.name }}/install/lib/libcmavsdk.a slices/${{ matrix.name }}/
+          cp cpp/build/${{ matrix.name }}/install/lib/libmavsdk.a slices/${{ matrix.name }}/
+          find cpp/build/${{ matrix.name }}/third_party/install/lib -name '*.a' \
+            ! -name 'libgtest*' ! -name 'libgmock*' -exec cp {} slices/${{ matrix.name }}/ \;
+          ls -l slices/${{ matrix.name }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cmavsdk_slice_${{ matrix.name }}
+          path: ./slices/${{ matrix.name }}
           retention-days: 2
 
   iOS-XCFramework:
@@ -328,5 +384,68 @@ jobs:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file: 'cpp/build/mavsdk_server.xcframework.zip.sha256'
           asset_name: 'mavsdk_server.xcframework.zip.sha256'
+          tag: ${{ github.ref }}
+          overwrite: true
+
+  Swift:
+    name: Swift package
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: install protoc
+        run: brew install protobuf
+      - name: generate code from protos
+        working-directory: .
+        run: swift/tools/generate_from_protos.bash
+      - name: format
+        working-directory: .
+        run: swift format --in-place --recursive swift/Sources
+      - name: check for diff
+        working-directory: .
+        run: git diff --exit-code
+      - name: build
+        working-directory: .
+        run: swift build
+
+  cmavsdk-XCFramework:
+    name: cmavsdk XCFramework
+    needs: [macOS, iOS]
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: cmavsdk_slice_*
+          path: ./slices
+      - name: arrange slices
+        working-directory: .
+        run: |
+          for dir in slices/cmavsdk_slice_*; do
+            mv "$dir" "slices/$(basename "$dir" | sed 's/^cmavsdk_slice_//')"
+          done
+          ls -R slices | head -40
+      - name: package
+        working-directory: .
+        run: swift/tools/package_xcframework.bash "$(pwd)/slices" "$(pwd)/build"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cmavsdk.xcframework
+          path: ./build/cmavsdk.xcframework.zip
+          retention-days: 2
+      - name: Publish xcframework
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: svenstaro/upload-release-action@v1-release
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: 'build/cmavsdk.xcframework.zip'
+          asset_name: 'cmavsdk.xcframework.zip'
           tag: ${{ github.ref }}
           overwrite: true

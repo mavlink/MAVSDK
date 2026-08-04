@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 // ===== Opaque Handles =====
-typedef void* mavsdk_system_t;
+typedef struct mavsdk_system_s *mavsdk_system_t;
 typedef void* mavsdk_is_connected_handle_t;
 typedef void* mavsdk_component_discovered_handle_t;
 typedef void* mavsdk_component_discovered_id_handle_t;
@@ -31,8 +31,20 @@ typedef struct {
     int64_t rtt_ns;
 } mavsdk_timesync_status_t;
 
-// ===== Basic System Queries =====
+// ===== Destruction =====
+/**
+ * @brief Release a system handle.
+ *
+ * Handles are returned by mavsdk_first_autopilot() and mavsdk_get_systems();
+ * each one owns a reference to the underlying system and must be released.
+ * Releasing a handle does not disconnect the system, and handles obtained
+ * separately for the same system are independent of one another.
+ *
+ * @param system The system handle. Can be NULL (no-op).
+ */
 CMAVSDK_EXPORT void mavsdk_system_destroy(mavsdk_system_t system);
+
+// ===== Basic System Queries =====
 CMAVSDK_EXPORT bool mavsdk_system_has_autopilot(mavsdk_system_t system);
 CMAVSDK_EXPORT bool mavsdk_system_is_standalone(mavsdk_system_t system);
 CMAVSDK_EXPORT bool mavsdk_system_has_camera(mavsdk_system_t system, int camera_id);

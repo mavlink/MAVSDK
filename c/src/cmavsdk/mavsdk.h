@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "component_type.h"
+#include "connection_result.h"
 #include "log.h"
 #include "mavsdk_export.h"
 
@@ -23,35 +25,9 @@ typedef struct mavsdk_intercept_json_handle_s *mavsdk_intercept_json_handle_t;
 typedef struct mavsdk_raw_bytes_handle_s *mavsdk_raw_bytes_handle_t;
 
 typedef enum {
-    MAVSDK_COMPONENT_TYPE_AUTOPILOT = 0,
-    MAVSDK_COMPONENT_TYPE_GROUND_STATION = 1,
-    MAVSDK_COMPONENT_TYPE_COMPANION_COMPUTER = 2,
-    MAVSDK_COMPONENT_TYPE_CAMERA = 3,
-    MAVSDK_COMPONENT_TYPE_GIMBAL = 4,
-    MAVSDK_COMPONENT_TYPE_REMOTE_ID = 5
-} mavsdk_component_type_t;
-
-typedef enum {
     MAVSDK_FORWARDING_OPTION_OFF = 0,
     MAVSDK_FORWARDING_OPTION_ON = 1
 } mavsdk_forwarding_option_t;
-
-typedef enum {
-    MAVSDK_CONNECTION_RESULT_SUCCESS = 0,
-    MAVSDK_CONNECTION_RESULT_TIMEOUT = 1,
-    MAVSDK_CONNECTION_RESULT_SOCKET_ERROR = 2,
-    MAVSDK_CONNECTION_RESULT_BIND_ERROR = 3,
-    MAVSDK_CONNECTION_RESULT_SOCKET_CONNECTION_ERROR = 4,
-    MAVSDK_CONNECTION_RESULT_CONNECTION_ERROR = 5,
-    MAVSDK_CONNECTION_RESULT_NOT_IMPLEMENTED = 6,
-    MAVSDK_CONNECTION_RESULT_SYSTEM_NOT_CONNECTED = 7,
-    MAVSDK_CONNECTION_RESULT_SYSTEM_BUSY = 8,
-    MAVSDK_CONNECTION_RESULT_COMMAND_DENIED = 9,
-    MAVSDK_CONNECTION_RESULT_DESTINATION_IP_UNKNOWN = 10,
-    MAVSDK_CONNECTION_RESULT_CONNECTIONS_EXHAUSTED = 11,
-    MAVSDK_CONNECTION_RESULT_CONNECTION_URL_INVALID = 12,
-    MAVSDK_CONNECTION_RESULT_BAUDRATE_UNKNOWN = 13
-} mavsdk_connection_result_t;
 
 typedef struct {
     char *error_description;

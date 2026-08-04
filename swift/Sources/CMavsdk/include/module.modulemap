@@ -1,0 +1,11 @@
+// A directory umbrella pulls in every cmavsdk header, core and plugin alike,
+// so this needs no updating when plugins are added or removed.
+//
+// The same module name is used by the module map embedded in
+// cmavsdk.xcframework, so `import CMavsdk` means the same thing whether the
+// package is built against the headers in this repository or against a
+// released binary.
+module CMavsdk {
+    umbrella "cmavsdk"
+    export *
+}

@@ -107,6 +107,18 @@ main() {
     ./tools/generate_from_protos.bash
     popd
 
+    echo "------------------"
+    echo "Generating Swift"
+    echo "------------------"
+    # The generated sources still have to go through swift-format, which ships
+    # with the Swift toolchain, so there is nothing to be gained by generating
+    # them where it is unavailable.
+    if command -v swift > /dev/null; then
+        ./swift/tools/generate_from_protos.bash
+    else
+        echo "No swift toolchain found, skipping (see swift/README.md)."
+    fi
+
     echo "All languages were generated successfully!"
 }
 

@@ -6,3 +6,4 @@ src/mavsdk/core/tronkko_dirent.h
 ../py/
 ../jni/
 ../kt/
+../swift/

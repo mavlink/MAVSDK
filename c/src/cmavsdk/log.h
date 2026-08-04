@@ -1,6 +1,7 @@
 #ifndef CMAVSDK_LOG_H
 #define CMAVSDK_LOG_H
 
+#include <stdbool.h>
 #include "mavsdk_export.h"
 
 #ifdef __cplusplus

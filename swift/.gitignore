@@ -1,0 +1,6 @@
+venv/
+.build/
+Frameworks/
+*.xcframework
+*.xcframework.zip
+.swiftpm/
