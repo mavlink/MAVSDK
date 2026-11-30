@@ -347,10 +347,10 @@ public:
         double latitude_deg{}; /**< @brief Latitude in degrees (WGS84, EGM96 ellipsoid) */
         double longitude_deg{}; /**< @brief Longitude in degrees (WGS84, EGM96 ellipsoid) */
         float absolute_altitude_m{}; /**< @brief Altitude AMSL (above mean sea level) in metres */
-        float hdop{}; /**< @brief GPS HDOP horizontal dilution of position (unitless). If unknown, set to NaN */
-        float vdop{}; /**< @brief GPS VDOP vertical dilution of position (unitless). If unknown, set to NaN */
+        float hdop{float(NAN)}; /**< @brief GPS HDOP horizontal dilution of position (unitless). If unknown, set to NaN */
+        float vdop{float(NAN)}; /**< @brief GPS VDOP vertical dilution of position (unitless). If unknown, set to NaN */
         float velocity_m_s{}; /**< @brief Ground velocity in metres per second */
-        float cog_deg{}; /**< @brief Course over ground (NOT heading, but direction of movement) in degrees. If unknown, set to NaN */
+        float cog_deg{float(NAN)}; /**< @brief Course over ground (NOT heading, but direction of movement) in degrees. If unknown, set to NaN */
         float altitude_ellipsoid_m{}; /**< @brief Altitude in metres (above WGS84, EGM96 ellipsoid) */
         float horizontal_uncertainty_m{}; /**< @brief Position uncertainty in metres */
         float vertical_uncertainty_m{}; /**< @brief Altitude uncertainty in metres */

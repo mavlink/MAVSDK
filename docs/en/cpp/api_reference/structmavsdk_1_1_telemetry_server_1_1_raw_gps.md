@@ -21,13 +21,13 @@ double [longitude_deg](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a7762ac5c
 
 float [absolute_altitude_m](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a5f5a72f832923a804fbc75bca9b552d9) {} - Altitude AMSL (above mean sea level) in metres.
 
-float [hdop](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1ab6e9c5f46d04b33465d5f728a0b83683) {} - GPS HDOP horizontal dilution of position (unitless). If unknown, set to NaN.
+float [hdop](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1ab6e9c5f46d04b33465d5f728a0b83683) {float(NAN)} - GPS HDOP horizontal dilution of position (unitless). If unknown, set to NaN.
 
-float [vdop](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a293888940dad82a0367c60c8a22816ee) {} - GPS VDOP vertical dilution of position (unitless). If unknown, set to NaN.
+float [vdop](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a293888940dad82a0367c60c8a22816ee) {float(NAN)} - GPS VDOP vertical dilution of position (unitless). If unknown, set to NaN.
 
 float [velocity_m_s](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a9122eb8b3e4697f6c40a5b9f23d2213e) {} - Ground velocity in metres per second.
 
-float [cog_deg](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a33e06571290f518551ef9f4463b9d6f0) {} - Course over ground (NOT heading, but direction of movement) in degrees. If unknown, set to NaN.
+float [cog_deg](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a33e06571290f518551ef9f4463b9d6f0) {float(NAN)} - Course over ground (NOT heading, but direction of movement) in degrees. If unknown, set to NaN.
 
 float [altitude_ellipsoid_m](#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a034d03a361938df870409af81a741257) {} - Altitude in metres (above WGS84, EGM96 ellipsoid).
 
@@ -88,7 +88,7 @@ Altitude AMSL (above mean sea level) in metres.
 ### hdop {#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1ab6e9c5f46d04b33465d5f728a0b83683}
 
 ```cpp
-float mavsdk::TelemetryServer::RawGps::hdop {}
+float mavsdk::TelemetryServer::RawGps::hdop {float(NAN)}
 ```
 
 
@@ -98,7 +98,7 @@ GPS HDOP horizontal dilution of position (unitless). If unknown, set to NaN.
 ### vdop {#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a293888940dad82a0367c60c8a22816ee}
 
 ```cpp
-float mavsdk::TelemetryServer::RawGps::vdop {}
+float mavsdk::TelemetryServer::RawGps::vdop {float(NAN)}
 ```
 
 
@@ -118,7 +118,7 @@ Ground velocity in metres per second.
 ### cog_deg {#structmavsdk_1_1_telemetry_server_1_1_raw_gps_1a33e06571290f518551ef9f4463b9d6f0}
 
 ```cpp
-float mavsdk::TelemetryServer::RawGps::cog_deg {}
+float mavsdk::TelemetryServer::RawGps::cog_deg {float(NAN)}
 ```
 
 

@@ -2733,174 +2733,175 @@ const char descriptor_table_protodef_telemetry_5fserver_2ftelemetry_5fserver_2ep
     "ch_rad_s\030\002 \001(\002B\007\202\265\030\003NaN\022\032\n\tyaw_rad_s\030\003 \001"
     "(\002B\007\202\265\030\003NaN\"`\n\007GpsInfo\022\035\n\016num_satellites"
     "\030\001 \001(\005B\005\202\265\030\0010\0226\n\010fix_type\030\002 \001(\0162$.mavsdk"
-    ".rpc.telemetry_server.FixType\"\337\002\n\006RawGps"
+    ".rpc.telemetry_server.FixType\"\372\002\n\006RawGps"
     "\022\024\n\014timestamp_us\030\001 \001(\004\022\024\n\014latitude_deg\030\002"
     " \001(\001\022\025\n\rlongitude_deg\030\003 \001(\001\022\033\n\023absolute_"
-    "altitude_m\030\004 \001(\002\022\014\n\004hdop\030\005 \001(\002\022\014\n\004vdop\030\006"
-    " \001(\002\022\024\n\014velocity_m_s\030\007 \001(\002\022\017\n\007cog_deg\030\010 "
-    "\001(\002\022\034\n\024altitude_ellipsoid_m\030\t \001(\002\022 \n\030hor"
-    "izontal_uncertainty_m\030\n \001(\002\022\036\n\026vertical_"
-    "uncertainty_m\030\013 \001(\002\022 \n\030velocity_uncertai"
-    "nty_m_s\030\014 \001(\002\022\037\n\027heading_uncertainty_deg"
-    "\030\r \001(\002\022\017\n\007yaw_deg\030\016 \001(\002\"I\n\007Battery\022\032\n\tvo"
-    "ltage_v\030\001 \001(\002B\007\202\265\030\003NaN\022\"\n\021remaining_perc"
-    "ent\030\002 \001(\002B\007\202\265\030\003NaN\"|\n\010RcStatus\022%\n\022was_av"
-    "ailable_once\030\001 \001(\010B\t\202\265\030\005false\022\037\n\014is_avai"
-    "lable\030\002 \001(\010B\t\202\265\030\005false\022(\n\027signal_strengt"
-    "h_percent\030\003 \001(\002B\007\202\265\030\003NaN\"U\n\nStatusText\0229"
-    "\n\004type\030\001 \001(\0162+.mavsdk.rpc.telemetry_serv"
-    "er.StatusTextType\022\014\n\004text\030\002 \001(\t\"\?\n\025Actua"
-    "torControlTarget\022\024\n\005group\030\001 \001(\005B\005\202\265\030\0010\022\020"
-    "\n\010controls\030\002 \003(\002\"\?\n\024ActuatorOutputStatus"
-    "\022\025\n\006active\030\001 \001(\rB\005\202\265\030\0010\022\020\n\010actuator\030\002 \003("
-    "\002\"\'\n\nCovariance\022\031\n\021covariance_matrix\030\001 \003"
-    "(\002\";\n\014VelocityBody\022\r\n\005x_m_s\030\001 \001(\002\022\r\n\005y_m"
-    "_s\030\002 \001(\002\022\r\n\005z_m_s\030\003 \001(\002\"5\n\014PositionBody\022"
-    "\013\n\003x_m\030\001 \001(\002\022\013\n\003y_m\030\002 \001(\002\022\013\n\003z_m\030\003 \001(\002\"\244"
-    "\005\n\010Odometry\022\021\n\ttime_usec\030\001 \001(\004\022@\n\010frame_"
-    "id\030\002 \001(\0162..mavsdk.rpc.telemetry_server.O"
-    "dometry.MavFrame\022F\n\016child_frame_id\030\003 \001(\016"
-    "2..mavsdk.rpc.telemetry_server.Odometry."
-    "MavFrame\022@\n\rposition_body\030\004 \001(\0132).mavsdk"
-    ".rpc.telemetry_server.PositionBody\0222\n\001q\030"
-    "\005 \001(\0132\'.mavsdk.rpc.telemetry_server.Quat"
-    "ernion\022@\n\rvelocity_body\030\006 \001(\0132).mavsdk.r"
-    "pc.telemetry_server.VelocityBody\022O\n\025angu"
-    "lar_velocity_body\030\007 \001(\01320.mavsdk.rpc.tel"
-    "emetry_server.AngularVelocityBody\022@\n\017pos"
-    "e_covariance\030\010 \001(\0132\'.mavsdk.rpc.telemetr"
-    "y_server.Covariance\022D\n\023velocity_covarian"
-    "ce\030\t \001(\0132\'.mavsdk.rpc.telemetry_server.C"
-    "ovariance\"j\n\010MavFrame\022\023\n\017MAV_FRAME_UNDEF"
-    "\020\000\022\026\n\022MAV_FRAME_BODY_NED\020\010\022\030\n\024MAV_FRAME_"
-    "VISION_NED\020\020\022\027\n\023MAV_FRAME_ESTIM_NED\020\022\"\177\n"
-    "\016DistanceSensor\022#\n\022minimum_distance_m\030\001 "
-    "\001(\002B\007\202\265\030\003NaN\022#\n\022maximum_distance_m\030\002 \001(\002"
-    "B\007\202\265\030\003NaN\022#\n\022current_distance_m\030\003 \001(\002B\007\202"
-    "\265\030\003NaN\"\260\001\n\016ScaledPressure\022\024\n\014timestamp_u"
-    "s\030\001 \001(\004\022\035\n\025absolute_pressure_hpa\030\002 \001(\002\022!"
-    "\n\031differential_pressure_hpa\030\003 \001(\002\022\027\n\017tem"
-    "perature_deg\030\004 \001(\002\022-\n%differential_press"
-    "ure_temperature_deg\030\005 \001(\002\"Y\n\013PositionNed"
-    "\022\030\n\007north_m\030\001 \001(\002B\007\202\265\030\003NaN\022\027\n\006east_m\030\002 \001"
-    "(\002B\007\202\265\030\003NaN\022\027\n\006down_m\030\003 \001(\002B\007\202\265\030\003NaN\"D\n\013"
-    "VelocityNed\022\021\n\tnorth_m_s\030\001 \001(\002\022\020\n\010east_m"
-    "_s\030\002 \001(\002\022\020\n\010down_m_s\030\003 \001(\002\"\215\001\n\023PositionV"
-    "elocityNed\022:\n\010position\030\001 \001(\0132(.mavsdk.rp"
-    "c.telemetry_server.PositionNed\022:\n\010veloci"
-    "ty\030\002 \001(\0132(.mavsdk.rpc.telemetry_server.V"
-    "elocityNed\"\210\001\n\013GroundTruth\022\035\n\014latitude_d"
-    "eg\030\001 \001(\001B\007\202\265\030\003NaN\022\036\n\rlongitude_deg\030\002 \001(\001"
-    "B\007\202\265\030\003NaN\022$\n\023absolute_altitude_m\030\003 \001(\002B\007"
-    "\202\265\030\003NaN\022\024\n\014timestamp_us\030\004 \001(\004\"\336\001\n\020Fixedw"
-    "ingMetrics\022\035\n\014airspeed_m_s\030\001 \001(\002B\007\202\265\030\003Na"
-    "N\022$\n\023throttle_percentage\030\002 \001(\002B\007\202\265\030\003NaN\022"
-    "\037\n\016climb_rate_m_s\030\003 \001(\002B\007\202\265\030\003NaN\022 \n\017grou"
-    "ndspeed_m_s\030\004 \001(\002B\007\202\265\030\003NaN\022\034\n\013heading_de"
-    "g\030\005 \001(\002B\007\202\265\030\003NaN\022$\n\023absolute_altitude_m\030"
-    "\006 \001(\002B\007\202\265\030\003NaN\"i\n\017AccelerationFrd\022\035\n\014for"
-    "ward_m_s2\030\001 \001(\002B\007\202\265\030\003NaN\022\033\n\nright_m_s2\030\002"
-    " \001(\002B\007\202\265\030\003NaN\022\032\n\tdown_m_s2\030\003 \001(\002B\007\202\265\030\003Na"
-    "N\"o\n\022AngularVelocityFrd\022\036\n\rforward_rad_s"
-    "\030\001 \001(\002B\007\202\265\030\003NaN\022\034\n\013right_rad_s\030\002 \001(\002B\007\202\265"
-    "\030\003NaN\022\033\n\ndown_rad_s\030\003 \001(\002B\007\202\265\030\003NaN\"m\n\020Ma"
-    "gneticFieldFrd\022\036\n\rforward_gauss\030\001 \001(\002B\007\202"
-    "\265\030\003NaN\022\034\n\013right_gauss\030\002 \001(\002B\007\202\265\030\003NaN\022\033\n\n"
-    "down_gauss\030\003 \001(\002B\007\202\265\030\003NaN\"\240\002\n\003Imu\022F\n\020acc"
-    "eleration_frd\030\001 \001(\0132,.mavsdk.rpc.telemet"
-    "ry_server.AccelerationFrd\022M\n\024angular_vel"
-    "ocity_frd\030\002 \001(\0132/.mavsdk.rpc.telemetry_s"
-    "erver.AngularVelocityFrd\022I\n\022magnetic_fie"
-    "ld_frd\030\003 \001(\0132-.mavsdk.rpc.telemetry_serv"
-    "er.MagneticFieldFrd\022!\n\020temperature_degc\030"
-    "\004 \001(\002B\007\202\265\030\003NaN\022\024\n\014timestamp_us\030\005 \001(\004\"\264\002\n"
-    "\025TelemetryServerResult\022I\n\006result\030\001 \001(\01629"
-    ".mavsdk.rpc.telemetry_server.TelemetrySe"
-    "rverResult.Result\022\022\n\nresult_str\030\002 \001(\t\"\273\001"
-    "\n\006Result\022\022\n\016RESULT_UNKNOWN\020\000\022\022\n\016RESULT_S"
-    "UCCESS\020\001\022\024\n\020RESULT_NO_SYSTEM\020\002\022\033\n\027RESULT"
-    "_CONNECTION_ERROR\020\003\022\017\n\013RESULT_BUSY\020\004\022\031\n\025"
-    "RESULT_COMMAND_DENIED\020\005\022\022\n\016RESULT_TIMEOU"
-    "T\020\006\022\026\n\022RESULT_UNSUPPORTED\020\007*\244\001\n\007FixType\022"
-    "\023\n\017FIX_TYPE_NO_GPS\020\000\022\023\n\017FIX_TYPE_NO_FIX\020"
-    "\001\022\023\n\017FIX_TYPE_FIX_2D\020\002\022\023\n\017FIX_TYPE_FIX_3"
-    "D\020\003\022\025\n\021FIX_TYPE_FIX_DGPS\020\004\022\026\n\022FIX_TYPE_R"
-    "TK_FLOAT\020\005\022\026\n\022FIX_TYPE_RTK_FIXED\020\006*\215\001\n\tV"
-    "tolState\022\030\n\024VTOL_STATE_UNDEFINED\020\000\022\037\n\033VT"
-    "OL_STATE_TRANSITION_TO_FW\020\001\022\037\n\033VTOL_STAT"
-    "E_TRANSITION_TO_MC\020\002\022\021\n\rVTOL_STATE_MC\020\003\022"
-    "\021\n\rVTOL_STATE_FW\020\004*\371\001\n\016StatusTextType\022\032\n"
-    "\026STATUS_TEXT_TYPE_DEBUG\020\000\022\031\n\025STATUS_TEXT"
-    "_TYPE_INFO\020\001\022\033\n\027STATUS_TEXT_TYPE_NOTICE\020"
-    "\002\022\034\n\030STATUS_TEXT_TYPE_WARNING\020\003\022\032\n\026STATU"
-    "S_TEXT_TYPE_ERROR\020\004\022\035\n\031STATUS_TEXT_TYPE_"
-    "CRITICAL\020\005\022\032\n\026STATUS_TEXT_TYPE_ALERT\020\006\022\036"
-    "\n\032STATUS_TEXT_TYPE_EMERGENCY\020\007*\223\001\n\013Lande"
-    "dState\022\030\n\024LANDED_STATE_UNKNOWN\020\000\022\032\n\026LAND"
-    "ED_STATE_ON_GROUND\020\001\022\027\n\023LANDED_STATE_IN_"
-    "AIR\020\002\022\033\n\027LANDED_STATE_TAKING_OFF\020\003\022\030\n\024LA"
-    "NDED_STATE_LANDING\020\0042\321\022\n\026TelemetryServer"
-    "Service\022\202\001\n\017PublishPosition\0223.mavsdk.rpc"
-    ".telemetry_server.PublishPositionRequest"
-    "\0324.mavsdk.rpc.telemetry_server.PublishPo"
-    "sitionResponse\"\004\200\265\030\001\022v\n\013PublishHome\022/.ma"
-    "vsdk.rpc.telemetry_server.PublishHomeReq"
-    "uest\0320.mavsdk.rpc.telemetry_server.Publi"
-    "shHomeResponse\"\004\200\265\030\001\022\205\001\n\020PublishSysStatu"
-    "s\0224.mavsdk.rpc.telemetry_server.PublishS"
-    "ysStatusRequest\0325.mavsdk.rpc.telemetry_s"
-    "erver.PublishSysStatusResponse\"\004\200\265\030\001\022\232\001\n"
-    "\027PublishExtendedSysState\022;.mavsdk.rpc.te"
-    "lemetry_server.PublishExtendedSysStateRe"
-    "quest\032<.mavsdk.rpc.telemetry_server.Publ"
-    "ishExtendedSysStateResponse\"\004\200\265\030\001\022|\n\rPub"
-    "lishRawGps\0221.mavsdk.rpc.telemetry_server"
-    ".PublishRawGpsRequest\0322.mavsdk.rpc.telem"
-    "etry_server.PublishRawGpsResponse\"\004\200\265\030\001\022"
-    "\177\n\016PublishBattery\0222.mavsdk.rpc.telemetry"
-    "_server.PublishBatteryRequest\0323.mavsdk.r"
-    "pc.telemetry_server.PublishBatteryRespon"
-    "se\"\004\200\265\030\001\022\210\001\n\021PublishStatusText\0225.mavsdk."
-    "rpc.telemetry_server.PublishStatusTextRe"
-    "quest\0326.mavsdk.rpc.telemetry_server.Publ"
-    "ishStatusTextResponse\"\004\200\265\030\001\022\202\001\n\017PublishO"
-    "dometry\0223.mavsdk.rpc.telemetry_server.Pu"
-    "blishOdometryRequest\0324.mavsdk.rpc.teleme"
-    "try_server.PublishOdometryResponse\"\004\200\265\030\001"
-    "\022\243\001\n\032PublishPositionVelocityNed\022>.mavsdk"
-    ".rpc.telemetry_server.PublishPositionVel"
-    "ocityNedRequest\032\?.mavsdk.rpc.telemetry_s"
-    "erver.PublishPositionVelocityNedResponse"
-    "\"\004\200\265\030\001\022\213\001\n\022PublishGroundTruth\0226.mavsdk.r"
-    "pc.telemetry_server.PublishGroundTruthRe"
-    "quest\0327.mavsdk.rpc.telemetry_server.Publ"
-    "ishGroundTruthResponse\"\004\200\265\030\001\022s\n\nPublishI"
-    "mu\022..mavsdk.rpc.telemetry_server.Publish"
-    "ImuRequest\032/.mavsdk.rpc.telemetry_server"
-    ".PublishImuResponse\"\004\200\265\030\001\022\205\001\n\020PublishSca"
-    "ledImu\0224.mavsdk.rpc.telemetry_server.Pub"
-    "lishScaledImuRequest\0325.mavsdk.rpc.teleme"
-    "try_server.PublishScaledImuResponse\"\004\200\265\030"
-    "\001\022|\n\rPublishRawImu\0221.mavsdk.rpc.telemetr"
-    "y_server.PublishRawImuRequest\0322.mavsdk.r"
-    "pc.telemetry_server.PublishRawImuRespons"
-    "e\"\004\200\265\030\001\022\221\001\n\024PublishUnixEpochTime\0228.mavsd"
-    "k.rpc.telemetry_server.PublishUnixEpochT"
-    "imeRequest\0329.mavsdk.rpc.telemetry_server"
-    ".PublishUnixEpochTimeResponse\"\004\200\265\030\001\022\224\001\n\025"
-    "PublishDistanceSensor\0229.mavsdk.rpc.telem"
-    "etry_server.PublishDistanceSensorRequest"
-    "\032:.mavsdk.rpc.telemetry_server.PublishDi"
-    "stanceSensorResponse\"\004\200\265\030\001\022\202\001\n\017PublishAt"
-    "titude\0223.mavsdk.rpc.telemetry_server.Pub"
-    "lishAttitudeRequest\0324.mavsdk.rpc.telemet"
-    "ry_server.PublishAttitudeResponse\"\004\200\265\030\001\022"
-    "\246\001\n\033PublishVisualFlightRulesHud\022\?.mavsdk"
-    ".rpc.telemetry_server.PublishVisualFligh"
-    "tRulesHudRequest\032@.mavsdk.rpc.telemetry_"
-    "server.PublishVisualFlightRulesHudRespon"
-    "se\"\004\200\265\030\001B2\n\032io.mavsdk.telemetry_serverB\024"
-    "TelemetryServerProtob\006proto3"
+    "altitude_m\030\004 \001(\002\022\025\n\004hdop\030\005 \001(\002B\007\202\265\030\003NaN\022"
+    "\025\n\004vdop\030\006 \001(\002B\007\202\265\030\003NaN\022\024\n\014velocity_m_s\030\007"
+    " \001(\002\022\030\n\007cog_deg\030\010 \001(\002B\007\202\265\030\003NaN\022\034\n\024altitu"
+    "de_ellipsoid_m\030\t \001(\002\022 \n\030horizontal_uncer"
+    "tainty_m\030\n \001(\002\022\036\n\026vertical_uncertainty_m"
+    "\030\013 \001(\002\022 \n\030velocity_uncertainty_m_s\030\014 \001(\002"
+    "\022\037\n\027heading_uncertainty_deg\030\r \001(\002\022\017\n\007yaw"
+    "_deg\030\016 \001(\002\"I\n\007Battery\022\032\n\tvoltage_v\030\001 \001(\002"
+    "B\007\202\265\030\003NaN\022\"\n\021remaining_percent\030\002 \001(\002B\007\202\265"
+    "\030\003NaN\"|\n\010RcStatus\022%\n\022was_available_once\030"
+    "\001 \001(\010B\t\202\265\030\005false\022\037\n\014is_available\030\002 \001(\010B\t"
+    "\202\265\030\005false\022(\n\027signal_strength_percent\030\003 \001"
+    "(\002B\007\202\265\030\003NaN\"U\n\nStatusText\0229\n\004type\030\001 \001(\0162"
+    "+.mavsdk.rpc.telemetry_server.StatusText"
+    "Type\022\014\n\004text\030\002 \001(\t\"\?\n\025ActuatorControlTar"
+    "get\022\024\n\005group\030\001 \001(\005B\005\202\265\030\0010\022\020\n\010controls\030\002 "
+    "\003(\002\"\?\n\024ActuatorOutputStatus\022\025\n\006active\030\001 "
+    "\001(\rB\005\202\265\030\0010\022\020\n\010actuator\030\002 \003(\002\"\'\n\nCovarian"
+    "ce\022\031\n\021covariance_matrix\030\001 \003(\002\";\n\014Velocit"
+    "yBody\022\r\n\005x_m_s\030\001 \001(\002\022\r\n\005y_m_s\030\002 \001(\002\022\r\n\005z"
+    "_m_s\030\003 \001(\002\"5\n\014PositionBody\022\013\n\003x_m\030\001 \001(\002\022"
+    "\013\n\003y_m\030\002 \001(\002\022\013\n\003z_m\030\003 \001(\002\"\244\005\n\010Odometry\022\021"
+    "\n\ttime_usec\030\001 \001(\004\022@\n\010frame_id\030\002 \001(\0162..ma"
+    "vsdk.rpc.telemetry_server.Odometry.MavFr"
+    "ame\022F\n\016child_frame_id\030\003 \001(\0162..mavsdk.rpc"
+    ".telemetry_server.Odometry.MavFrame\022@\n\rp"
+    "osition_body\030\004 \001(\0132).mavsdk.rpc.telemetr"
+    "y_server.PositionBody\0222\n\001q\030\005 \001(\0132\'.mavsd"
+    "k.rpc.telemetry_server.Quaternion\022@\n\rvel"
+    "ocity_body\030\006 \001(\0132).mavsdk.rpc.telemetry_"
+    "server.VelocityBody\022O\n\025angular_velocity_"
+    "body\030\007 \001(\01320.mavsdk.rpc.telemetry_server"
+    ".AngularVelocityBody\022@\n\017pose_covariance\030"
+    "\010 \001(\0132\'.mavsdk.rpc.telemetry_server.Cova"
+    "riance\022D\n\023velocity_covariance\030\t \001(\0132\'.ma"
+    "vsdk.rpc.telemetry_server.Covariance\"j\n\010"
+    "MavFrame\022\023\n\017MAV_FRAME_UNDEF\020\000\022\026\n\022MAV_FRA"
+    "ME_BODY_NED\020\010\022\030\n\024MAV_FRAME_VISION_NED\020\020\022"
+    "\027\n\023MAV_FRAME_ESTIM_NED\020\022\"\177\n\016DistanceSens"
+    "or\022#\n\022minimum_distance_m\030\001 \001(\002B\007\202\265\030\003NaN\022"
+    "#\n\022maximum_distance_m\030\002 \001(\002B\007\202\265\030\003NaN\022#\n\022"
+    "current_distance_m\030\003 \001(\002B\007\202\265\030\003NaN\"\260\001\n\016Sc"
+    "aledPressure\022\024\n\014timestamp_us\030\001 \001(\004\022\035\n\025ab"
+    "solute_pressure_hpa\030\002 \001(\002\022!\n\031differentia"
+    "l_pressure_hpa\030\003 \001(\002\022\027\n\017temperature_deg\030"
+    "\004 \001(\002\022-\n%differential_pressure_temperatu"
+    "re_deg\030\005 \001(\002\"Y\n\013PositionNed\022\030\n\007north_m\030\001"
+    " \001(\002B\007\202\265\030\003NaN\022\027\n\006east_m\030\002 \001(\002B\007\202\265\030\003NaN\022\027"
+    "\n\006down_m\030\003 \001(\002B\007\202\265\030\003NaN\"D\n\013VelocityNed\022\021"
+    "\n\tnorth_m_s\030\001 \001(\002\022\020\n\010east_m_s\030\002 \001(\002\022\020\n\010d"
+    "own_m_s\030\003 \001(\002\"\215\001\n\023PositionVelocityNed\022:\n"
+    "\010position\030\001 \001(\0132(.mavsdk.rpc.telemetry_s"
+    "erver.PositionNed\022:\n\010velocity\030\002 \001(\0132(.ma"
+    "vsdk.rpc.telemetry_server.VelocityNed\"\210\001"
+    "\n\013GroundTruth\022\035\n\014latitude_deg\030\001 \001(\001B\007\202\265\030"
+    "\003NaN\022\036\n\rlongitude_deg\030\002 \001(\001B\007\202\265\030\003NaN\022$\n\023"
+    "absolute_altitude_m\030\003 \001(\002B\007\202\265\030\003NaN\022\024\n\014ti"
+    "mestamp_us\030\004 \001(\004\"\336\001\n\020FixedwingMetrics\022\035\n"
+    "\014airspeed_m_s\030\001 \001(\002B\007\202\265\030\003NaN\022$\n\023throttle"
+    "_percentage\030\002 \001(\002B\007\202\265\030\003NaN\022\037\n\016climb_rate"
+    "_m_s\030\003 \001(\002B\007\202\265\030\003NaN\022 \n\017groundspeed_m_s\030\004"
+    " \001(\002B\007\202\265\030\003NaN\022\034\n\013heading_deg\030\005 \001(\002B\007\202\265\030\003"
+    "NaN\022$\n\023absolute_altitude_m\030\006 \001(\002B\007\202\265\030\003Na"
+    "N\"i\n\017AccelerationFrd\022\035\n\014forward_m_s2\030\001 \001"
+    "(\002B\007\202\265\030\003NaN\022\033\n\nright_m_s2\030\002 \001(\002B\007\202\265\030\003NaN"
+    "\022\032\n\tdown_m_s2\030\003 \001(\002B\007\202\265\030\003NaN\"o\n\022AngularV"
+    "elocityFrd\022\036\n\rforward_rad_s\030\001 \001(\002B\007\202\265\030\003N"
+    "aN\022\034\n\013right_rad_s\030\002 \001(\002B\007\202\265\030\003NaN\022\033\n\ndown"
+    "_rad_s\030\003 \001(\002B\007\202\265\030\003NaN\"m\n\020MagneticFieldFr"
+    "d\022\036\n\rforward_gauss\030\001 \001(\002B\007\202\265\030\003NaN\022\034\n\013rig"
+    "ht_gauss\030\002 \001(\002B\007\202\265\030\003NaN\022\033\n\ndown_gauss\030\003 "
+    "\001(\002B\007\202\265\030\003NaN\"\240\002\n\003Imu\022F\n\020acceleration_frd"
+    "\030\001 \001(\0132,.mavsdk.rpc.telemetry_server.Acc"
+    "elerationFrd\022M\n\024angular_velocity_frd\030\002 \001"
+    "(\0132/.mavsdk.rpc.telemetry_server.Angular"
+    "VelocityFrd\022I\n\022magnetic_field_frd\030\003 \001(\0132"
+    "-.mavsdk.rpc.telemetry_server.MagneticFi"
+    "eldFrd\022!\n\020temperature_degc\030\004 \001(\002B\007\202\265\030\003Na"
+    "N\022\024\n\014timestamp_us\030\005 \001(\004\"\264\002\n\025TelemetrySer"
+    "verResult\022I\n\006result\030\001 \001(\01629.mavsdk.rpc.t"
+    "elemetry_server.TelemetryServerResult.Re"
+    "sult\022\022\n\nresult_str\030\002 \001(\t\"\273\001\n\006Result\022\022\n\016R"
+    "ESULT_UNKNOWN\020\000\022\022\n\016RESULT_SUCCESS\020\001\022\024\n\020R"
+    "ESULT_NO_SYSTEM\020\002\022\033\n\027RESULT_CONNECTION_E"
+    "RROR\020\003\022\017\n\013RESULT_BUSY\020\004\022\031\n\025RESULT_COMMAN"
+    "D_DENIED\020\005\022\022\n\016RESULT_TIMEOUT\020\006\022\026\n\022RESULT"
+    "_UNSUPPORTED\020\007*\244\001\n\007FixType\022\023\n\017FIX_TYPE_N"
+    "O_GPS\020\000\022\023\n\017FIX_TYPE_NO_FIX\020\001\022\023\n\017FIX_TYPE"
+    "_FIX_2D\020\002\022\023\n\017FIX_TYPE_FIX_3D\020\003\022\025\n\021FIX_TY"
+    "PE_FIX_DGPS\020\004\022\026\n\022FIX_TYPE_RTK_FLOAT\020\005\022\026\n"
+    "\022FIX_TYPE_RTK_FIXED\020\006*\215\001\n\tVtolState\022\030\n\024V"
+    "TOL_STATE_UNDEFINED\020\000\022\037\n\033VTOL_STATE_TRAN"
+    "SITION_TO_FW\020\001\022\037\n\033VTOL_STATE_TRANSITION_"
+    "TO_MC\020\002\022\021\n\rVTOL_STATE_MC\020\003\022\021\n\rVTOL_STATE"
+    "_FW\020\004*\371\001\n\016StatusTextType\022\032\n\026STATUS_TEXT_"
+    "TYPE_DEBUG\020\000\022\031\n\025STATUS_TEXT_TYPE_INFO\020\001\022"
+    "\033\n\027STATUS_TEXT_TYPE_NOTICE\020\002\022\034\n\030STATUS_T"
+    "EXT_TYPE_WARNING\020\003\022\032\n\026STATUS_TEXT_TYPE_E"
+    "RROR\020\004\022\035\n\031STATUS_TEXT_TYPE_CRITICAL\020\005\022\032\n"
+    "\026STATUS_TEXT_TYPE_ALERT\020\006\022\036\n\032STATUS_TEXT"
+    "_TYPE_EMERGENCY\020\007*\223\001\n\013LandedState\022\030\n\024LAN"
+    "DED_STATE_UNKNOWN\020\000\022\032\n\026LANDED_STATE_ON_G"
+    "ROUND\020\001\022\027\n\023LANDED_STATE_IN_AIR\020\002\022\033\n\027LAND"
+    "ED_STATE_TAKING_OFF\020\003\022\030\n\024LANDED_STATE_LA"
+    "NDING\020\0042\321\022\n\026TelemetryServerService\022\202\001\n\017P"
+    "ublishPosition\0223.mavsdk.rpc.telemetry_se"
+    "rver.PublishPositionRequest\0324.mavsdk.rpc"
+    ".telemetry_server.PublishPositionRespons"
+    "e\"\004\200\265\030\001\022v\n\013PublishHome\022/.mavsdk.rpc.tele"
+    "metry_server.PublishHomeRequest\0320.mavsdk"
+    ".rpc.telemetry_server.PublishHomeRespons"
+    "e\"\004\200\265\030\001\022\205\001\n\020PublishSysStatus\0224.mavsdk.rp"
+    "c.telemetry_server.PublishSysStatusReque"
+    "st\0325.mavsdk.rpc.telemetry_server.Publish"
+    "SysStatusResponse\"\004\200\265\030\001\022\232\001\n\027PublishExten"
+    "dedSysState\022;.mavsdk.rpc.telemetry_serve"
+    "r.PublishExtendedSysStateRequest\032<.mavsd"
+    "k.rpc.telemetry_server.PublishExtendedSy"
+    "sStateResponse\"\004\200\265\030\001\022|\n\rPublishRawGps\0221."
+    "mavsdk.rpc.telemetry_server.PublishRawGp"
+    "sRequest\0322.mavsdk.rpc.telemetry_server.P"
+    "ublishRawGpsResponse\"\004\200\265\030\001\022\177\n\016PublishBat"
+    "tery\0222.mavsdk.rpc.telemetry_server.Publi"
+    "shBatteryRequest\0323.mavsdk.rpc.telemetry_"
+    "server.PublishBatteryResponse\"\004\200\265\030\001\022\210\001\n\021"
+    "PublishStatusText\0225.mavsdk.rpc.telemetry"
+    "_server.PublishStatusTextRequest\0326.mavsd"
+    "k.rpc.telemetry_server.PublishStatusText"
+    "Response\"\004\200\265\030\001\022\202\001\n\017PublishOdometry\0223.mav"
+    "sdk.rpc.telemetry_server.PublishOdometry"
+    "Request\0324.mavsdk.rpc.telemetry_server.Pu"
+    "blishOdometryResponse\"\004\200\265\030\001\022\243\001\n\032PublishP"
+    "ositionVelocityNed\022>.mavsdk.rpc.telemetr"
+    "y_server.PublishPositionVelocityNedReque"
+    "st\032\?.mavsdk.rpc.telemetry_server.Publish"
+    "PositionVelocityNedResponse\"\004\200\265\030\001\022\213\001\n\022Pu"
+    "blishGroundTruth\0226.mavsdk.rpc.telemetry_"
+    "server.PublishGroundTruthRequest\0327.mavsd"
+    "k.rpc.telemetry_server.PublishGroundTrut"
+    "hResponse\"\004\200\265\030\001\022s\n\nPublishImu\022..mavsdk.r"
+    "pc.telemetry_server.PublishImuRequest\032/."
+    "mavsdk.rpc.telemetry_server.PublishImuRe"
+    "sponse\"\004\200\265\030\001\022\205\001\n\020PublishScaledImu\0224.mavs"
+    "dk.rpc.telemetry_server.PublishScaledImu"
+    "Request\0325.mavsdk.rpc.telemetry_server.Pu"
+    "blishScaledImuResponse\"\004\200\265\030\001\022|\n\rPublishR"
+    "awImu\0221.mavsdk.rpc.telemetry_server.Publ"
+    "ishRawImuRequest\0322.mavsdk.rpc.telemetry_"
+    "server.PublishRawImuResponse\"\004\200\265\030\001\022\221\001\n\024P"
+    "ublishUnixEpochTime\0228.mavsdk.rpc.telemet"
+    "ry_server.PublishUnixEpochTimeRequest\0329."
+    "mavsdk.rpc.telemetry_server.PublishUnixE"
+    "pochTimeResponse\"\004\200\265\030\001\022\224\001\n\025PublishDistan"
+    "ceSensor\0229.mavsdk.rpc.telemetry_server.P"
+    "ublishDistanceSensorRequest\032:.mavsdk.rpc"
+    ".telemetry_server.PublishDistanceSensorR"
+    "esponse\"\004\200\265\030\001\022\202\001\n\017PublishAttitude\0223.mavs"
+    "dk.rpc.telemetry_server.PublishAttitudeR"
+    "equest\0324.mavsdk.rpc.telemetry_server.Pub"
+    "lishAttitudeResponse\"\004\200\265\030\001\022\246\001\n\033PublishVi"
+    "sualFlightRulesHud\022\?.mavsdk.rpc.telemetr"
+    "y_server.PublishVisualFlightRulesHudRequ"
+    "est\032@.mavsdk.rpc.telemetry_server.Publis"
+    "hVisualFlightRulesHudResponse\"\004\200\265\030\001B2\n\032i"
+    "o.mavsdk.telemetry_serverB\024TelemetryServ"
+    "erProtob\006proto3"
 };
 static const ::_pbi::DescriptorTable* const descriptor_table_telemetry_5fserver_2ftelemetry_5fserver_2eproto_deps[1] =
     {
@@ -2910,7 +2911,7 @@ static ::absl::once_flag descriptor_table_telemetry_5fserver_2ftelemetry_5fserve
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_telemetry_5fserver_2ftelemetry_5fserver_2eproto = {
     false,
     false,
-    11428,
+    11455,
     descriptor_table_protodef_telemetry_5fserver_2ftelemetry_5fserver_2eproto,
     "telemetry_server/telemetry_server.proto",
     &descriptor_table_telemetry_5fserver_2ftelemetry_5fserver_2eproto_once,
@@ -14117,16 +14118,16 @@ const ::_pbi::TcParseTable<4, 14, 0, 0, 2> RawGps::_table_ = {
     // float absolute_altitude_m = 4;
     {::_pbi::TcParser::FastF32S1,
      {37, 63, 0, PROTOBUF_FIELD_OFFSET(RawGps, _impl_.absolute_altitude_m_)}},
-    // float hdop = 5;
+    // float hdop = 5 [(.mavsdk.options.default_value) = "NaN"];
     {::_pbi::TcParser::FastF32S1,
      {45, 63, 0, PROTOBUF_FIELD_OFFSET(RawGps, _impl_.hdop_)}},
-    // float vdop = 6;
+    // float vdop = 6 [(.mavsdk.options.default_value) = "NaN"];
     {::_pbi::TcParser::FastF32S1,
      {53, 63, 0, PROTOBUF_FIELD_OFFSET(RawGps, _impl_.vdop_)}},
     // float velocity_m_s = 7;
     {::_pbi::TcParser::FastF32S1,
      {61, 63, 0, PROTOBUF_FIELD_OFFSET(RawGps, _impl_.velocity_m_s_)}},
-    // float cog_deg = 8;
+    // float cog_deg = 8 [(.mavsdk.options.default_value) = "NaN"];
     {::_pbi::TcParser::FastF32S1,
      {69, 63, 0, PROTOBUF_FIELD_OFFSET(RawGps, _impl_.cog_deg_)}},
     // float altitude_ellipsoid_m = 9;
@@ -14163,16 +14164,16 @@ const ::_pbi::TcParseTable<4, 14, 0, 0, 2> RawGps::_table_ = {
     // float absolute_altitude_m = 4;
     {PROTOBUF_FIELD_OFFSET(RawGps, _impl_.absolute_altitude_m_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kFloat)},
-    // float hdop = 5;
+    // float hdop = 5 [(.mavsdk.options.default_value) = "NaN"];
     {PROTOBUF_FIELD_OFFSET(RawGps, _impl_.hdop_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kFloat)},
-    // float vdop = 6;
+    // float vdop = 6 [(.mavsdk.options.default_value) = "NaN"];
     {PROTOBUF_FIELD_OFFSET(RawGps, _impl_.vdop_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kFloat)},
     // float velocity_m_s = 7;
     {PROTOBUF_FIELD_OFFSET(RawGps, _impl_.velocity_m_s_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kFloat)},
-    // float cog_deg = 8;
+    // float cog_deg = 8 [(.mavsdk.options.default_value) = "NaN"];
     {PROTOBUF_FIELD_OFFSET(RawGps, _impl_.cog_deg_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kFloat)},
     // float altitude_ellipsoid_m = 9;
@@ -14255,14 +14256,14 @@ PROTOBUF_NOINLINE void RawGps::Clear() {
                 4, this_._internal_absolute_altitude_m(), target);
           }
 
-          // float hdop = 5;
+          // float hdop = 5 [(.mavsdk.options.default_value) = "NaN"];
           if (::absl::bit_cast<::uint32_t>(this_._internal_hdop()) != 0) {
             target = stream->EnsureSpace(target);
             target = ::_pbi::WireFormatLite::WriteFloatToArray(
                 5, this_._internal_hdop(), target);
           }
 
-          // float vdop = 6;
+          // float vdop = 6 [(.mavsdk.options.default_value) = "NaN"];
           if (::absl::bit_cast<::uint32_t>(this_._internal_vdop()) != 0) {
             target = stream->EnsureSpace(target);
             target = ::_pbi::WireFormatLite::WriteFloatToArray(
@@ -14276,7 +14277,7 @@ PROTOBUF_NOINLINE void RawGps::Clear() {
                 7, this_._internal_velocity_m_s(), target);
           }
 
-          // float cog_deg = 8;
+          // float cog_deg = 8 [(.mavsdk.options.default_value) = "NaN"];
           if (::absl::bit_cast<::uint32_t>(this_._internal_cog_deg()) != 0) {
             target = stream->EnsureSpace(target);
             target = ::_pbi::WireFormatLite::WriteFloatToArray(
@@ -14367,11 +14368,11 @@ PROTOBUF_NOINLINE void RawGps::Clear() {
             if (::absl::bit_cast<::uint32_t>(this_._internal_absolute_altitude_m()) != 0) {
               total_size += 5;
             }
-            // float hdop = 5;
+            // float hdop = 5 [(.mavsdk.options.default_value) = "NaN"];
             if (::absl::bit_cast<::uint32_t>(this_._internal_hdop()) != 0) {
               total_size += 5;
             }
-            // float vdop = 6;
+            // float vdop = 6 [(.mavsdk.options.default_value) = "NaN"];
             if (::absl::bit_cast<::uint32_t>(this_._internal_vdop()) != 0) {
               total_size += 5;
             }
@@ -14379,7 +14380,7 @@ PROTOBUF_NOINLINE void RawGps::Clear() {
             if (::absl::bit_cast<::uint32_t>(this_._internal_velocity_m_s()) != 0) {
               total_size += 5;
             }
-            // float cog_deg = 8;
+            // float cog_deg = 8 [(.mavsdk.options.default_value) = "NaN"];
             if (::absl::bit_cast<::uint32_t>(this_._internal_cog_deg()) != 0) {
               total_size += 5;
             }
