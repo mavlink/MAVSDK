@@ -16,7 +16,11 @@ public:
 
     bool connect(const std::string& connection_url)
     {
-        _connection_initiator.start(_mavsdk, connection_url);
+        // A connection that can't be added (invalid URL, port in use) would
+        // otherwise leave us waiting for a system that can never be discovered.
+        if (!_connection_initiator.start(_mavsdk, connection_url)) {
+            return false;
+        }
         return _connection_initiator.wait();
     }
 
