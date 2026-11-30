@@ -1177,7 +1177,10 @@ void TelemetryImpl::process_sys_status(const mavlink_message_t& message)
     if (!_has_bat_status) {
         Telemetry::Battery new_battery;
         new_battery.voltage_v = sys_status.voltage_battery * 1e-3f;
-        new_battery.remaining_percent = sys_status.battery_remaining;
+        // -1 means the autopilot doesn't estimate the remaining charge.
+        new_battery.remaining_percent = (sys_status.battery_remaining == -1) ?
+                                            static_cast<float>(NAN) :
+                                            sys_status.battery_remaining;
 
         set_battery(new_battery);
 
@@ -1316,7 +1319,10 @@ void TelemetryImpl::process_battery_status(const mavlink_message_t& message)
         }
     }
 
-    new_battery.remaining_percent = bat_status.battery_remaining;
+    // -1 means the autopilot doesn't estimate the remaining charge.
+    new_battery.remaining_percent = (bat_status.battery_remaining == -1) ?
+                                        static_cast<float>(NAN) :
+                                        bat_status.battery_remaining;
     new_battery.current_battery_a = (bat_status.current_battery == -1) ?
                                         static_cast<float>(NAN) :
                                         bat_status.current_battery * 1e-2f; // cA to A
