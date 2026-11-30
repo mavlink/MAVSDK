@@ -3,7 +3,10 @@
 #include <grpc++/grpc++.h>
 #include <grpc++/server.h>
 #include <grpc++/server_builder.h>
+#include <atomic>
+#include <chrono>
 #include <memory>
+#include <thread>
 #include <vector>
 
 #include "core_service_impl.hpp"
@@ -16,6 +19,8 @@ using testing::NiceMock;
 using testing::Return;
 
 using MockMavsdk = NiceMock<mavsdk::testing::MockMavsdk>;
+using MockSystem = mavsdk::testing::MockSystem;
+using mavsdk::testing::NewSystemCallback;
 using CoreServiceImpl = mavsdk::mavsdk_server::CoreServiceImpl<MockMavsdk>;
 using CoreService = mavsdk::rpc::core::CoreService;
 
@@ -134,6 +139,79 @@ TEST_F(CoreServiceImplTest, connectionStateStreamEmptyIfCallbackNotCalled)
     events_stream_future.wait();
 
     EXPECT_EQ(0, events.size());
+}
+
+std::shared_ptr<MockSystem> makeSystem(bool has_autopilot, bool is_connected)
+{
+    auto system = std::make_shared<NiceMock<MockSystem>>();
+    ON_CALL(*system, has_autopilot()).WillByDefault(Return(has_autopilot));
+    ON_CALL(*system, is_connected()).WillByDefault(Return(is_connected));
+    return system;
+}
+
+TEST_F(CoreServiceImplTest, connectionStateReportsOnlyTheAutopilot)
+{
+    // A connected GCS, the autopilot and a disconnected companion on the same link
+    // used to give one state each: [true, true, false].
+    std::vector<std::shared_ptr<MockSystem>> systems{
+        makeSystem(false, true), makeSystem(true, true), makeSystem(false, false)};
+    ON_CALL(*_mavsdk, systems()).WillByDefault(Return(systems));
+
+    std::vector<bool> events;
+    auto events_stream_future = subscribeConnectionStateAsync(events);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    _core_service->stop();
+    events_stream_future.wait();
+
+    EXPECT_EQ(std::vector<bool>{true}, events);
+}
+
+TEST_F(CoreServiceImplTest, connectionStateReportsAutopilotDisconnect)
+{
+    // Changing an ON_CALL while the server thread calls the mock isn't thread-safe,
+    // so drive the autopilot's state through a flag.
+    std::atomic<bool> autopilot_connected{true};
+    auto autopilot = makeSystem(true, true);
+    ON_CALL(*autopilot, is_connected()).WillByDefault([&]() { return autopilot_connected.load(); });
+    auto gcs = makeSystem(false, true);
+    std::vector<std::shared_ptr<MockSystem>> systems{autopilot, gcs};
+    ON_CALL(*_mavsdk, systems()).WillByDefault(Return(systems));
+
+    NewSystemCallback callback;
+    std::promise<void> callback_promise;
+    EXPECT_CALL(*_mavsdk, subscribe_on_new_system(_))
+        .WillOnce(SaveCallback(&callback, &callback_promise));
+
+    std::vector<bool> events;
+    auto events_stream_future = subscribeConnectionStateAsync(events);
+    callback_promise.get_future().wait();
+    // Let the state published on subscribe go out first.
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    autopilot_connected = false;
+    callback();
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    _core_service->stop();
+    events_stream_future.wait();
+
+    EXPECT_EQ((std::vector<bool>{true, false}), events);
+}
+
+TEST_F(CoreServiceImplTest, connectionStateEmptyWithoutAutopilot)
+{
+    std::vector<std::shared_ptr<MockSystem>> systems{makeSystem(false, true)};
+    ON_CALL(*_mavsdk, systems()).WillByDefault(Return(systems));
+
+    std::vector<bool> events;
+    auto events_stream_future = subscribeConnectionStateAsync(events);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    _core_service->stop();
+    events_stream_future.wait();
+
+    EXPECT_TRUE(events.empty());
 }
 
 std::future<void> CoreServiceImplTest::subscribeConnectionStateAsync(std::vector<bool>& events)
