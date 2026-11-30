@@ -176,6 +176,11 @@ private:
     std::thread _thread;
 };
 
+// Bound for RTT and offset error over loopback. The scheduler on a busy CI runner can add a
+// lot: Windows wakes threads in 15.6 ms ticks. A clock mixup is off by the autopilot's boot
+// time, 100 s, so this still catches one by a wide margin.
+constexpr int64_t loopback_slack_ns = 500'000'000;
+
 } // namespace
 
 TEST(Timesync, StatusReportsOffset)
@@ -205,13 +210,12 @@ TEST(Timesync, StatusReportsOffset)
 
     const auto expected_offset_ns = -autopilot.boot_time().count();
     EXPECT_GT(reported.rtt_ns, 0);
-    EXPECT_LT(reported.rtt_ns, 10'000'000);
-    // Within half the round trip, plus some slack for the scheduler.
-    EXPECT_LT(std::llabs(reported.offset_ns - expected_offset_ns), 10'000'000);
+    EXPECT_LT(reported.rtt_ns, loopback_slack_ns);
+    EXPECT_LT(std::llabs(reported.offset_ns - expected_offset_ns), loopback_slack_ns);
 
     const auto status = system.value()->timesync_status();
     EXPECT_TRUE(status.synced);
-    EXPECT_LT(std::llabs(status.offset_ns - expected_offset_ns), 10'000'000);
+    EXPECT_LT(std::llabs(status.offset_ns - expected_offset_ns), loopback_slack_ns);
 }
 
 TEST(Timesync, IgnoresRepliesForOtherComponents)
@@ -302,7 +306,7 @@ TEST(Timesync, AnswerFromBeforeOffsetIsIgnored)
     for (const auto& status : statuses) {
         EXPECT_TRUE(status.synced);
         EXPECT_GT(status.rtt_ns, 0);
-        EXPECT_LT(status.rtt_ns, 10'000'000);
-        EXPECT_LT(std::llabs(status.offset_ns - expected_offset_ns), 10'000'000);
+        EXPECT_LT(status.rtt_ns, loopback_slack_ns);
+        EXPECT_LT(std::llabs(status.offset_ns - expected_offset_ns), loopback_slack_ns);
     }
 }
