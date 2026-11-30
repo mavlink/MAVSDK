@@ -27,6 +27,7 @@ add_executable(system_tests_runner
     telemetry_subscription.cpp
     telemetry_timestamp.cpp
     telemetry_rc_status.cpp
+    telemetry_battery.cpp
     telemetry_health_ekf.cpp
     telemetry_odometry.cpp
     telemetry_server_publish.cpp
