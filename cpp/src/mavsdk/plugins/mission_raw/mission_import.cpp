@@ -517,10 +517,10 @@ MissionImport::import_complex_mission_items(const nlohmann::json& json_item, Aut
         return import_structure_scan(json_item, autopilot);
     }
     if (complex_item_type == "fwLandingPattern") {
-        return import_landing_pattern(json_item, false, autopilot);
+        return import_landing_pattern(json_item, false);
     }
     if (complex_item_type == "vtolLandingPattern") {
-        return import_landing_pattern(json_item, true, autopilot);
+        return import_landing_pattern(json_item, true);
     }
 
     LogErr("Field complexItemType: {} not supported", json_to_string(complex_item_type));
@@ -730,8 +730,8 @@ MissionImport::import_structure_scan(const nlohmann::json& json_item, Autopilot 
     return {mission_items};
 }
 
-std::optional<std::vector<MissionRaw::MissionItem>> MissionImport::import_landing_pattern(
-    const nlohmann::json& json_item, bool vtol, Autopilot autopilot)
+std::optional<std::vector<MissionRaw::MissionItem>>
+MissionImport::import_landing_pattern(const nlohmann::json& json_item, bool vtol)
 {
     // The .plan only stores the pattern settings, so the items are generated
     // the same way QGC's LandingComplexItem does it.
@@ -809,16 +809,10 @@ std::optional<std::vector<MissionRaw::MissionItem>> MissionImport::import_landin
 
     std::vector<MissionRaw::MissionItem> mission_items;
 
-    // ArduPilot 4.2 and later doesn't use the DO_LAND_START coordinate.
-    if (autopilot == Autopilot::ArduPilot) {
-        mission_items.push_back(create_item(
-            MAV_CMD_DO_LAND_START, MAV_FRAME_MISSION, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}));
-    } else {
-        mission_items.push_back(create_item(
-            MAV_CMD_DO_LAND_START,
-            frame,
-            {0.0, 0.0, 0.0, 0.0, approach_lat, approach_lon, approach_alt}));
-    }
+    // Neither PX4 nor ArduPilot 4.2 and later use the DO_LAND_START coordinate,
+    // and PX4 rejects DO_LAND_START in a global frame, so QGC sends it without one.
+    mission_items.push_back(
+        create_item(MAV_CMD_DO_LAND_START, MAV_FRAME_MISSION, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}));
 
     if (use_do_change_speed) {
         mission_items.push_back(create_item(

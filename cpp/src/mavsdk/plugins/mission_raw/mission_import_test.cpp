@@ -566,11 +566,12 @@ TEST(MissionRaw, ImportSamplePlanWithFixedWingLanding)
     const auto& items = result_pair.second.mission_items;
     ASSERT_EQ(items.size(), 7);
 
+    // PX4 only accepts DO_LAND_START without a coordinate.
     EXPECT_EQ(items[1].command, MAV_CMD_DO_LAND_START);
-    EXPECT_EQ(items[1].frame, MAV_FRAME_GLOBAL_RELATIVE_ALT);
-    EXPECT_EQ(items[1].x, 473991000);
-    EXPECT_EQ(items[1].y, 85500000);
-    EXPECT_FLOAT_EQ(items[1].z, 40.0f);
+    EXPECT_EQ(items[1].frame, MAV_FRAME_MISSION);
+    EXPECT_EQ(items[1].x, 0);
+    EXPECT_EQ(items[1].y, 0);
+    EXPECT_FLOAT_EQ(items[1].z, 0.0f);
 
     EXPECT_EQ(items[2].command, MAV_CMD_DO_CHANGE_SPEED);
     EXPECT_FLOAT_EQ(items[2].param1, SPEED_TYPE_AIRSPEED);
@@ -634,7 +635,6 @@ TEST(MissionRaw, ImportFixedWingLandingVersion1)
     const auto& items = result_pair.second.mission_items;
     ASSERT_EQ(items.size(), 3);
 
-    // ArduPilot doesn't use the DO_LAND_START coordinate.
     EXPECT_EQ(items[0].command, MAV_CMD_DO_LAND_START);
     EXPECT_EQ(items[0].frame, MAV_FRAME_MISSION);
     EXPECT_EQ(items[0].x, 0);

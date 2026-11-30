@@ -36,7 +36,7 @@ private:
     static std::optional<std::vector<MissionRaw::MissionItem>>
     import_structure_scan(const nlohmann::json& json_item, Autopilot autopilot);
     static std::optional<std::vector<MissionRaw::MissionItem>>
-    import_landing_pattern(const nlohmann::json& json_item, bool vtol, Autopilot autopilot);
+    import_landing_pattern(const nlohmann::json& json_item, bool vtol);
     static std::vector<MissionRaw::MissionItem>
     import_polygon_geofences(const nlohmann::json& json_item);
     static std::vector<MissionRaw::MissionItem>
