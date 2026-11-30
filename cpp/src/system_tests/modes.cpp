@@ -149,7 +149,8 @@ TEST(SystemTest, ModesServerAvailableModes)
         },
         5s));
     EXPECT_EQ(modes.available_modes().size(), new_modes.size());
-    EXPECT_GT(num_updates, updates_before);
+    // The callback is queued, so it can arrive after available_modes() has changed.
+    EXPECT_TRUE(wait_until([&]() { return num_updates > updates_before; }, 2s));
     modes.unsubscribe_available_modes(handle);
 }
 
