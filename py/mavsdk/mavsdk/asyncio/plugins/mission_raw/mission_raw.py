@@ -328,8 +328,10 @@ class MissionRawAsync:
         Supported:
         - Waypoints
         - Survey
-        Not supported:
         - Structure Scan
+        - Fixed-wing and VTOL landing patterns
+        Not supported:
+        - Corridor Scan
 
                Parameters
                ----------
@@ -354,8 +356,10 @@ class MissionRawAsync:
         Supported:
         - Waypoints
         - Survey
-        Not supported:
         - Structure Scan
+        - Fixed-wing and VTOL landing patterns
+        Not supported:
+        - Corridor Scan
 
                Parameters
                ----------

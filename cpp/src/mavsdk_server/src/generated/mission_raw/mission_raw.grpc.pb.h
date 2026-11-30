@@ -203,8 +203,10 @@ class MissionRawService final {
     // Supported:
     // - Waypoints
     // - Survey
-    // Not supported:
     // - Structure Scan
+    // - Fixed-wing and VTOL landing patterns
+    // Not supported:
+    // - Corridor Scan
     virtual ::grpc::Status ImportQgroundcontrolMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest& request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse* response) = 0;
     std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>> AsyncImportQgroundcontrolMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>>(AsyncImportQgroundcontrolMissionRaw(context, request, cq));
@@ -218,8 +220,10 @@ class MissionRawService final {
     // Supported:
     // - Waypoints
     // - Survey
-    // Not supported:
     // - Structure Scan
+    // - Fixed-wing and VTOL landing patterns
+    // Not supported:
+    // - Corridor Scan
     virtual ::grpc::Status ImportQgroundcontrolMissionFromString(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest& request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse* response) = 0;
     std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse>> AsyncImportQgroundcontrolMissionFromString(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse>>(AsyncImportQgroundcontrolMissionFromStringRaw(context, request, cq));
@@ -348,8 +352,10 @@ class MissionRawService final {
       // Supported:
       // - Waypoints
       // - Survey
-      // Not supported:
       // - Structure Scan
+      // - Fixed-wing and VTOL landing patterns
+      // Not supported:
+      // - Corridor Scan
       virtual void ImportQgroundcontrolMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse* response, std::function<void(::grpc::Status)>) = 0;
       virtual void ImportQgroundcontrolMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse* response, ::grpc::ClientUnaryReactor* reactor) = 0;
       //
@@ -358,8 +364,10 @@ class MissionRawService final {
       // Supported:
       // - Waypoints
       // - Survey
-      // Not supported:
       // - Structure Scan
+      // - Fixed-wing and VTOL landing patterns
+      // Not supported:
+      // - Corridor Scan
       virtual void ImportQgroundcontrolMissionFromString(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse* response, std::function<void(::grpc::Status)>) = 0;
       virtual void ImportQgroundcontrolMissionFromString(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse* response, ::grpc::ClientUnaryReactor* reactor) = 0;
       //
@@ -772,8 +780,10 @@ class MissionRawService final {
     // Supported:
     // - Waypoints
     // - Survey
-    // Not supported:
     // - Structure Scan
+    // - Fixed-wing and VTOL landing patterns
+    // Not supported:
+    // - Corridor Scan
     virtual ::grpc::Status ImportQgroundcontrolMission(::grpc::ServerContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse* response);
     //
     // Import a QGroundControl missions in JSON .plan format, from a string.
@@ -781,8 +791,10 @@ class MissionRawService final {
     // Supported:
     // - Waypoints
     // - Survey
-    // Not supported:
     // - Structure Scan
+    // - Fixed-wing and VTOL landing patterns
+    // Not supported:
+    // - Corridor Scan
     virtual ::grpc::Status ImportQgroundcontrolMissionFromString(::grpc::ServerContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse* response);
     //
     // Import a Mission Planner mission in QGC WPL 110 format, from a file.

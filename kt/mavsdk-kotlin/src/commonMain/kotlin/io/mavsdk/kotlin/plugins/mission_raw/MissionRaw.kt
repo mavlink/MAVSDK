@@ -432,8 +432,10 @@ class MissionRaw internal constructor(private val native: MissionRawNative) {
      *
      * Supported:
      * - Waypoints
-     * - Survey Not supported:
+     * - Survey
      * - Structure Scan
+     * - Fixed-wing and VTOL landing patterns Not supported:
+     * - Corridor Scan
      *
      * @param qgcPlanPath File path of the QGC plan
      * @return The imported mission data
@@ -446,8 +448,10 @@ class MissionRaw internal constructor(private val native: MissionRawNative) {
      *
      * Supported:
      * - Waypoints
-     * - Survey Not supported:
+     * - Survey
      * - Structure Scan
+     * - Fixed-wing and VTOL landing patterns Not supported:
+     * - Corridor Scan
      *
      * @param qgcPlan QGC plan as string
      * @return The imported mission data
