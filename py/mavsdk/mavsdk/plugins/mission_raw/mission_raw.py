@@ -1032,6 +1032,106 @@ class MissionRaw:
         self._lib.mavsdk_mission_raw_unsubscribe_mission_changed(_plugin_handle, handle)
         del _entry
 
+    def subscribe_geofence_changed(self, callback: Callable, user_data: Any = None):
+        """Subscribes to geofence changed.
+
+        This notification can be used to be informed if the geofence has
+        been uploaded or changed by a ground station or companion computer.
+
+        @param callback Callback to notify about change."""
+
+        def c_callback(c_data, ud):
+            try:
+                py_data = c_data
+
+                callback(py_data, user_data)
+
+            except Exception as e:
+                print(f"Error in geofence_changed callback: {e}")
+
+        cb = GeofenceChangedCallback(c_callback)
+
+        _subscription = self._lib.mavsdk_mission_raw_subscribe_geofence_changed(
+            self._require_handle(), cb, None
+        )
+
+        self._subscriptions[_subscription] = (
+            cb,
+            self._lib.mavsdk_mission_raw_unsubscribe_geofence_changed,
+        )
+
+        return _subscription
+
+    def unsubscribe_geofence_changed(self, handle: ctypes.c_void_p):
+        """Unsubscribe from geofence_changed
+
+        Idempotent. Does nothing once the plugin is destroyed, which unsubscribes
+        already.
+        """
+        with self._destroy_lock:
+            if not self._handle:
+                return
+            # Holds the callback trampoline until the C unsubscribe has returned.
+            _entry = self._subscriptions.pop(handle, None)
+            if _entry is None:
+                return
+            _plugin_handle = self._handle
+
+        self._lib.mavsdk_mission_raw_unsubscribe_geofence_changed(
+            _plugin_handle, handle
+        )
+        del _entry
+
+    def subscribe_rally_points_changed(self, callback: Callable, user_data: Any = None):
+        """Subscribes to rally points changed.
+
+        This notification can be used to be informed if the rally points have
+        been uploaded or changed by a ground station or companion computer.
+
+        @param callback Callback to notify about change."""
+
+        def c_callback(c_data, ud):
+            try:
+                py_data = c_data
+
+                callback(py_data, user_data)
+
+            except Exception as e:
+                print(f"Error in rally_points_changed callback: {e}")
+
+        cb = RallyPointsChangedCallback(c_callback)
+
+        _subscription = self._lib.mavsdk_mission_raw_subscribe_rally_points_changed(
+            self._require_handle(), cb, None
+        )
+
+        self._subscriptions[_subscription] = (
+            cb,
+            self._lib.mavsdk_mission_raw_unsubscribe_rally_points_changed,
+        )
+
+        return _subscription
+
+    def unsubscribe_rally_points_changed(self, handle: ctypes.c_void_p):
+        """Unsubscribe from rally_points_changed
+
+        Idempotent. Does nothing once the plugin is destroyed, which unsubscribes
+        already.
+        """
+        with self._destroy_lock:
+            if not self._handle:
+                return
+            # Holds the callback trampoline until the C unsubscribe has returned.
+            _entry = self._subscriptions.pop(handle, None)
+            if _entry is None:
+                return
+            _plugin_handle = self._handle
+
+        self._lib.mavsdk_mission_raw_unsubscribe_rally_points_changed(
+            _plugin_handle, handle
+        )
+        del _entry
+
     def import_qgroundcontrol_mission(self, qgc_plan_path):
         """Get import_qgroundcontrol_mission (blocking)"""
 
@@ -1222,6 +1322,8 @@ MissionProgressCallback = ctypes.CFUNCTYPE(
     None, MissionProgressCStruct, ctypes.c_void_p
 )
 MissionChangedCallback = ctypes.CFUNCTYPE(None, ctypes.c_bool, ctypes.c_void_p)
+GeofenceChangedCallback = ctypes.CFUNCTYPE(None, ctypes.c_bool, ctypes.c_void_p)
+RallyPointsChangedCallback = ctypes.CFUNCTYPE(None, ctypes.c_bool, ctypes.c_void_p)
 
 # ===== Setup Functions =====
 _cmavsdk_lib.mavsdk_mission_raw_create.argtypes = [ctypes.c_void_p]
@@ -1497,6 +1599,36 @@ _cmavsdk_lib.mavsdk_mission_raw_unsubscribe_mission_changed.argtypes = [
 ]
 
 _cmavsdk_lib.mavsdk_mission_raw_unsubscribe_mission_changed.restype = None
+
+_cmavsdk_lib.mavsdk_mission_raw_subscribe_geofence_changed.argtypes = [
+    ctypes.c_void_p,
+    GeofenceChangedCallback,
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_mission_raw_subscribe_geofence_changed.restype = ctypes.c_void_p
+# Unsubscribe
+_cmavsdk_lib.mavsdk_mission_raw_unsubscribe_geofence_changed.argtypes = [
+    ctypes.c_void_p,
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_mission_raw_unsubscribe_geofence_changed.restype = None
+
+_cmavsdk_lib.mavsdk_mission_raw_subscribe_rally_points_changed.argtypes = [
+    ctypes.c_void_p,
+    RallyPointsChangedCallback,
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_mission_raw_subscribe_rally_points_changed.restype = ctypes.c_void_p
+# Unsubscribe
+_cmavsdk_lib.mavsdk_mission_raw_unsubscribe_rally_points_changed.argtypes = [
+    ctypes.c_void_p,
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_mission_raw_unsubscribe_rally_points_changed.restype = None
 
 
 _cmavsdk_lib.mavsdk_mission_raw_import_qgroundcontrol_mission.argtypes = [

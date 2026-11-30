@@ -1027,6 +1027,74 @@ struct MissionChangedCallbackWrapper {
         }
     }
 };
+struct GeofenceChangedCallbackWrapper {
+    GlobalRefHolder callback;
+    jmethodID invokeMethod;
+
+    GeofenceChangedCallbackWrapper(JNIEnv* env, jobject callbackObject)
+        : callback(env, callbackObject), invokeMethod(nullptr) {
+        if (callback.isValid()) {
+            jclass callbackClass = env->GetObjectClass(callbackObject);
+            invokeMethod = env->GetMethodID(callbackClass, "invoke", "(Z)V");
+            env->DeleteLocalRef(callbackClass);
+        }
+    }
+
+    void operator()(
+        const bool value
+    ) const {
+
+        if (!callback.isValid() || !invokeMethod || !g_jvm) {
+            return;
+        }
+        JavaVMAttacher attacher(g_jvm);
+        JNIEnv* env = attacher.getEnv();
+        if (!env) {
+            return;
+        }
+        env->CallVoidMethod(callback.get(), invokeMethod
+            , static_cast<jboolean>(value)
+        );
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+    }
+};
+struct RallyPointsChangedCallbackWrapper {
+    GlobalRefHolder callback;
+    jmethodID invokeMethod;
+
+    RallyPointsChangedCallbackWrapper(JNIEnv* env, jobject callbackObject)
+        : callback(env, callbackObject), invokeMethod(nullptr) {
+        if (callback.isValid()) {
+            jclass callbackClass = env->GetObjectClass(callbackObject);
+            invokeMethod = env->GetMethodID(callbackClass, "invoke", "(Z)V");
+            env->DeleteLocalRef(callbackClass);
+        }
+    }
+
+    void operator()(
+        const bool value
+    ) const {
+
+        if (!callback.isValid() || !invokeMethod || !g_jvm) {
+            return;
+        }
+        JavaVMAttacher attacher(g_jvm);
+        JNIEnv* env = attacher.getEnv();
+        if (!env) {
+            return;
+        }
+        env->CallVoidMethod(callback.get(), invokeMethod
+            , static_cast<jboolean>(value)
+        );
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+    }
+};
 
 } // namespace
 
@@ -1707,6 +1775,102 @@ Java_io_mavsdk_jni_plugins_mission_1raw_NativeMissionRaw_unsubscribeMissionChang
         mavsdk_mission_raw_mission_changed_handle_t,
         MissionChangedCallbackWrapper*>*>(subscriptionHandle);
     mavsdk_mission_raw_unsubscribe_mission_changed(
+        reinterpret_cast<mavsdk_mission_raw_t>(handle),
+        handlePair->first);
+    delete handlePair->second;
+    delete handlePair;
+}
+
+JNIEXPORT jlong JNICALL
+Java_io_mavsdk_jni_plugins_mission_1raw_NativeMissionRaw_subscribeGeofenceChanged(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jobject callback) {
+    if (!requireHandle(env, handle, "MissionRaw plugin") || !callback) {
+        return 0;
+    }
+
+    auto* wrapper = new GeofenceChangedCallbackWrapper(env, callback);
+    auto subscriptionHandle =
+        mavsdk_mission_raw_subscribe_geofence_changed(
+            reinterpret_cast<mavsdk_mission_raw_t>(handle),
+            [](
+               const bool value,
+               void* userData) {
+                auto* callbackWrapper =
+                    static_cast<GeofenceChangedCallbackWrapper*>(userData);
+                (*callbackWrapper)(value);
+            },
+            wrapper);
+    auto* handlePair = new std::pair<
+        mavsdk_mission_raw_geofence_changed_handle_t,
+        GeofenceChangedCallbackWrapper*>(subscriptionHandle, wrapper);
+    return reinterpret_cast<jlong>(handlePair);
+}
+
+JNIEXPORT void JNICALL
+Java_io_mavsdk_jni_plugins_mission_1raw_NativeMissionRaw_unsubscribeGeofenceChanged(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jlong subscriptionHandle) {
+    if (!requireHandle(env, handle, "MissionRaw plugin") ||
+        !subscriptionHandle) {
+        return;
+    }
+    auto* handlePair = reinterpret_cast<std::pair<
+        mavsdk_mission_raw_geofence_changed_handle_t,
+        GeofenceChangedCallbackWrapper*>*>(subscriptionHandle);
+    mavsdk_mission_raw_unsubscribe_geofence_changed(
+        reinterpret_cast<mavsdk_mission_raw_t>(handle),
+        handlePair->first);
+    delete handlePair->second;
+    delete handlePair;
+}
+
+JNIEXPORT jlong JNICALL
+Java_io_mavsdk_jni_plugins_mission_1raw_NativeMissionRaw_subscribeRallyPointsChanged(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jobject callback) {
+    if (!requireHandle(env, handle, "MissionRaw plugin") || !callback) {
+        return 0;
+    }
+
+    auto* wrapper = new RallyPointsChangedCallbackWrapper(env, callback);
+    auto subscriptionHandle =
+        mavsdk_mission_raw_subscribe_rally_points_changed(
+            reinterpret_cast<mavsdk_mission_raw_t>(handle),
+            [](
+               const bool value,
+               void* userData) {
+                auto* callbackWrapper =
+                    static_cast<RallyPointsChangedCallbackWrapper*>(userData);
+                (*callbackWrapper)(value);
+            },
+            wrapper);
+    auto* handlePair = new std::pair<
+        mavsdk_mission_raw_rally_points_changed_handle_t,
+        RallyPointsChangedCallbackWrapper*>(subscriptionHandle, wrapper);
+    return reinterpret_cast<jlong>(handlePair);
+}
+
+JNIEXPORT void JNICALL
+Java_io_mavsdk_jni_plugins_mission_1raw_NativeMissionRaw_unsubscribeRallyPointsChanged(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jlong subscriptionHandle) {
+    if (!requireHandle(env, handle, "MissionRaw plugin") ||
+        !subscriptionHandle) {
+        return;
+    }
+    auto* handlePair = reinterpret_cast<std::pair<
+        mavsdk_mission_raw_rally_points_changed_handle_t,
+        RallyPointsChangedCallbackWrapper*>*>(subscriptionHandle);
+    mavsdk_mission_raw_unsubscribe_rally_points_changed(
         reinterpret_cast<mavsdk_mission_raw_t>(handle),
         handlePair->first);
     delete handlePair->second;

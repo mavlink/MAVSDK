@@ -52,6 +52,14 @@ public:
     subscribe_mission_changed(const MissionRaw::MissionChangedCallback& callback);
     void unsubscribe_mission_changed(MissionRaw::MissionChangedHandle handle);
 
+    MissionRaw::GeofenceChangedHandle
+    subscribe_geofence_changed(const MissionRaw::GeofenceChangedCallback& callback);
+    void unsubscribe_geofence_changed(MissionRaw::GeofenceChangedHandle handle);
+
+    MissionRaw::RallyPointsChangedHandle
+    subscribe_rally_points_changed(const MissionRaw::RallyPointsChangedCallback& callback);
+    void unsubscribe_rally_points_changed(MissionRaw::RallyPointsChangedHandle handle);
+
     MissionRaw::Result start_mission();
     void start_mission_async(const MissionRaw::ResultCallback& callback);
     MissionRaw::Result pause_mission();
@@ -141,12 +149,20 @@ private:
         uint8_t mission_state{MISSION_STATE_UNKNOWN};
     } _mission_progress;
 
-    struct MissionChangedData {
-        explicit MissionChangedData(asio::io_context& io_context) : callbacks(io_context) {}
+    // One per mission type: mission, geofence and rally points.
+    struct PlanChangedData {
+        explicit PlanChangedData(asio::io_context& io_context) : callbacks(io_context) {}
         std::mutex mutex{};
         CallbackList<bool> callbacks;
-        uint32_t last_mission_id{0};
-    } _mission_changed;
+        uint32_t last_id{0};
+    };
+    PlanChangedData _mission_changed;
+    PlanChangedData _geofence_changed;
+    PlanChangedData _rally_points_changed;
+
+    PlanChangedData* plan_changed_data(uint8_t mission_type);
+    void notify_plan_changed(PlanChangedData& data);
+    void update_plan_id(PlanChangedData& data, uint32_t id);
 };
 
 } // namespace mavsdk

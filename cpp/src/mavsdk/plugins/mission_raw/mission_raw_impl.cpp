@@ -19,7 +19,9 @@ constexpr MissionRaw::MissionItem empty_item{0, 3, 16, 1};
 MissionRawImpl::MissionRawImpl(System& system) :
     PluginImplBase(system),
     _mission_progress(_system_impl->io_context()),
-    _mission_changed(_system_impl->io_context())
+    _mission_changed(_system_impl->io_context()),
+    _geofence_changed(_system_impl->io_context()),
+    _rally_points_changed(_system_impl->io_context())
 {
     _system_impl->register_plugin(this);
 }
@@ -27,7 +29,9 @@ MissionRawImpl::MissionRawImpl(System& system) :
 MissionRawImpl::MissionRawImpl(std::shared_ptr<System> system) :
     PluginImplBase(std::move(system)),
     _mission_progress(_system_impl->io_context()),
-    _mission_changed(_system_impl->io_context())
+    _mission_changed(_system_impl->io_context()),
+    _geofence_changed(_system_impl->io_context()),
+    _rally_points_changed(_system_impl->io_context())
 {
     _system_impl->register_plugin(this);
 }
@@ -80,20 +84,53 @@ void MissionRawImpl::process_mission_ack(const mavlink_message_t& message)
     mavlink_mission_ack_t mission_ack;
     mavlink_msg_mission_ack_decode(&message, &mission_ack);
 
-    if (mission_ack.type != MAV_MISSION_ACCEPTED ||
-        mission_ack.mission_type != MAV_MISSION_TYPE_MISSION) {
+    if (mission_ack.type != MAV_MISSION_ACCEPTED) {
+        return;
+    }
+
+    auto* data = plan_changed_data(mission_ack.mission_type);
+    if (data == nullptr) {
         return;
     }
 
     // We assume that if the vehicle sends an ACCEPTED ack, we might have received
-    // a new mission. In that case we can notify our user.
-    // However, with the (opaque) mission_id, we can determine this properly using
-    // the id. Therefore, we only do the notification if the opaque ID is 0 and
-    // therefore not yet supported. This way we stay backwards compatible with
-    // previous autopilot versions.
+    // a new plan. In that case we can notify our user.
+    // However, with the (opaque) plan ids in MISSION_CURRENT, we can determine this
+    // properly using the id. Therefore, we only do the notification if the opaque ID
+    // is 0 and therefore not yet supported. This way we stay backwards compatible
+    // with previous autopilot versions.
     if (mission_ack.opaque_id == 0) {
-        std::lock_guard<std::mutex> lock(_mission_changed.mutex);
-        _mission_changed.callbacks.queue(
+        notify_plan_changed(*data);
+    }
+}
+
+MissionRawImpl::PlanChangedData* MissionRawImpl::plan_changed_data(uint8_t mission_type)
+{
+    switch (mission_type) {
+        case MAV_MISSION_TYPE_MISSION:
+            return &_mission_changed;
+        case MAV_MISSION_TYPE_FENCE:
+            return &_geofence_changed;
+        case MAV_MISSION_TYPE_RALLY:
+            return &_rally_points_changed;
+        default:
+            return nullptr;
+    }
+}
+
+void MissionRawImpl::notify_plan_changed(PlanChangedData& data)
+{
+    std::lock_guard<std::mutex> lock(data.mutex);
+    data.callbacks.queue(
+        true, [this](const auto& func) { _system_impl->call_user_callback(func); });
+}
+
+void MissionRawImpl::update_plan_id(PlanChangedData& data, uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(data.mutex);
+    if (data.last_id != id) {
+        data.last_id = id;
+        data.callbacks.queue(
             true, [this](const auto& func) { _system_impl->call_user_callback(func); });
     }
 }
@@ -113,16 +150,9 @@ void MissionRawImpl::process_mission_current(const mavlink_message_t& message)
         }
         _mission_progress.mission_state = mission_current.mission_state;
     }
-    {
-        std::lock_guard<std::mutex> lock(_mission_changed.mutex);
-        if (_mission_changed.last_mission_id != mission_current.mission_id) {
-            _mission_changed.last_mission_id = mission_current.mission_id;
-
-            _mission_changed.callbacks.queue(
-                true, [this](const auto& func) { _system_impl->call_user_callback(func); });
-            LogDebug("Mission changed");
-        }
-    }
+    update_plan_id(_mission_changed, mission_current.mission_id);
+    update_plan_id(_geofence_changed, mission_current.fence_id);
+    update_plan_id(_rally_points_changed, mission_current.rally_points_id);
 
     report_progress_current();
 }
@@ -671,6 +701,32 @@ void MissionRawImpl::unsubscribe_mission_changed(MissionRaw::MissionChangedHandl
 {
     // No lock: unsubscribe() waits, and the callback may want it. See THREADING.md.
     _mission_changed.callbacks.unsubscribe(handle);
+}
+
+MissionRaw::GeofenceChangedHandle
+MissionRawImpl::subscribe_geofence_changed(const MissionRaw::GeofenceChangedCallback& callback)
+{
+    std::lock_guard<std::mutex> lock(_geofence_changed.mutex);
+    return _geofence_changed.callbacks.subscribe(callback);
+}
+
+void MissionRawImpl::unsubscribe_geofence_changed(MissionRaw::GeofenceChangedHandle handle)
+{
+    // No lock: unsubscribe() waits, and the callback may want it. See THREADING.md.
+    _geofence_changed.callbacks.unsubscribe(handle);
+}
+
+MissionRaw::RallyPointsChangedHandle MissionRawImpl::subscribe_rally_points_changed(
+    const MissionRaw::RallyPointsChangedCallback& callback)
+{
+    std::lock_guard<std::mutex> lock(_rally_points_changed.mutex);
+    return _rally_points_changed.callbacks.subscribe(callback);
+}
+
+void MissionRawImpl::unsubscribe_rally_points_changed(MissionRaw::RallyPointsChangedHandle handle)
+{
+    // No lock: unsubscribe() waits, and the callback may want it. See THREADING.md.
+    _rally_points_changed.callbacks.unsubscribe(handle);
 }
 
 std::pair<MissionRaw::Result, MissionRaw::MissionImportData>

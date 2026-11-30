@@ -198,6 +198,38 @@ class MissionRawService final {
       return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::MissionChangedResponse>>(PrepareAsyncSubscribeMissionChangedRaw(context, request, cq));
     }
     //
+    // Subscribes to geofence changed.
+    //
+    // This notification can be used to be informed if the geofence has
+    // been uploaded or changed by a ground station or companion computer.
+    //
+    // @param callback Callback to notify about change.
+    std::unique_ptr< ::grpc::ClientReaderInterface< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>> SubscribeGeofenceChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request) {
+      return std::unique_ptr< ::grpc::ClientReaderInterface< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>>(SubscribeGeofenceChangedRaw(context, request));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>> AsyncSubscribeGeofenceChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) {
+      return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>>(AsyncSubscribeGeofenceChangedRaw(context, request, cq, tag));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>> PrepareAsyncSubscribeGeofenceChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>>(PrepareAsyncSubscribeGeofenceChangedRaw(context, request, cq));
+    }
+    //
+    // Subscribes to rally points changed.
+    //
+    // This notification can be used to be informed if the rally points have
+    // been uploaded or changed by a ground station or companion computer.
+    //
+    // @param callback Callback to notify about change.
+    std::unique_ptr< ::grpc::ClientReaderInterface< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>> SubscribeRallyPointsChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request) {
+      return std::unique_ptr< ::grpc::ClientReaderInterface< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>>(SubscribeRallyPointsChangedRaw(context, request));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>> AsyncSubscribeRallyPointsChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) {
+      return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>>(AsyncSubscribeRallyPointsChangedRaw(context, request, cq, tag));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>> PrepareAsyncSubscribeRallyPointsChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>>(PrepareAsyncSubscribeRallyPointsChangedRaw(context, request, cq));
+    }
+    //
     // Import a QGroundControl missions in JSON .plan format, from a file.
     //
     // Supported:
@@ -347,6 +379,22 @@ class MissionRawService final {
       // @param callback Callback to notify about change.
       virtual void SubscribeMissionChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* reactor) = 0;
       //
+      // Subscribes to geofence changed.
+      //
+      // This notification can be used to be informed if the geofence has
+      // been uploaded or changed by a ground station or companion computer.
+      //
+      // @param callback Callback to notify about change.
+      virtual void SubscribeGeofenceChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* reactor) = 0;
+      //
+      // Subscribes to rally points changed.
+      //
+      // This notification can be used to be informed if the rally points have
+      // been uploaded or changed by a ground station or companion computer.
+      //
+      // @param callback Callback to notify about change.
+      virtual void SubscribeRallyPointsChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* reactor) = 0;
+      //
       // Import a QGroundControl missions in JSON .plan format, from a file.
       //
       // Supported:
@@ -430,6 +478,12 @@ class MissionRawService final {
     virtual ::grpc::ClientReaderInterface< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* SubscribeMissionChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest& request) = 0;
     virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* AsyncSubscribeMissionChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) = 0;
     virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* PrepareAsyncSubscribeMissionChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientReaderInterface< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* SubscribeGeofenceChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request) = 0;
+    virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* AsyncSubscribeGeofenceChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) = 0;
+    virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* PrepareAsyncSubscribeGeofenceChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientReaderInterface< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* SubscribeRallyPointsChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request) = 0;
+    virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* AsyncSubscribeRallyPointsChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) = 0;
+    virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* PrepareAsyncSubscribeRallyPointsChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>* AsyncImportQgroundcontrolMissionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>* PrepareAsyncImportQgroundcontrolMissionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse>* AsyncImportQgroundcontrolMissionFromStringRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest& request, ::grpc::CompletionQueue* cq) = 0;
@@ -555,6 +609,24 @@ class MissionRawService final {
     std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::MissionChangedResponse>> PrepareAsyncSubscribeMissionChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::MissionChangedResponse>>(PrepareAsyncSubscribeMissionChangedRaw(context, request, cq));
     }
+    std::unique_ptr< ::grpc::ClientReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>> SubscribeGeofenceChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request) {
+      return std::unique_ptr< ::grpc::ClientReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>>(SubscribeGeofenceChangedRaw(context, request));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>> AsyncSubscribeGeofenceChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) {
+      return std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>>(AsyncSubscribeGeofenceChangedRaw(context, request, cq, tag));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>> PrepareAsyncSubscribeGeofenceChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>>(PrepareAsyncSubscribeGeofenceChangedRaw(context, request, cq));
+    }
+    std::unique_ptr< ::grpc::ClientReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>> SubscribeRallyPointsChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request) {
+      return std::unique_ptr< ::grpc::ClientReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>>(SubscribeRallyPointsChangedRaw(context, request));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>> AsyncSubscribeRallyPointsChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) {
+      return std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>>(AsyncSubscribeRallyPointsChangedRaw(context, request, cq, tag));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>> PrepareAsyncSubscribeRallyPointsChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>>(PrepareAsyncSubscribeRallyPointsChangedRaw(context, request, cq));
+    }
     ::grpc::Status ImportQgroundcontrolMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest& request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse* response) override;
     std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>> AsyncImportQgroundcontrolMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>>(AsyncImportQgroundcontrolMissionRaw(context, request, cq));
@@ -620,6 +692,8 @@ class MissionRawService final {
       void SetCurrentMissionItem(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SetCurrentMissionItemRequest* request, ::mavsdk::rpc::mission_raw::SetCurrentMissionItemResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
       void SubscribeMissionProgress(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionProgressRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::mission_raw::MissionProgressResponse>* reactor) override;
       void SubscribeMissionChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* reactor) override;
+      void SubscribeGeofenceChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* reactor) override;
+      void SubscribeRallyPointsChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* reactor) override;
       void ImportQgroundcontrolMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse* response, std::function<void(::grpc::Status)>) override;
       void ImportQgroundcontrolMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
       void ImportQgroundcontrolMissionFromString(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse* response, std::function<void(::grpc::Status)>) override;
@@ -674,6 +748,12 @@ class MissionRawService final {
     ::grpc::ClientReader< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* SubscribeMissionChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest& request) override;
     ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* AsyncSubscribeMissionChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) override;
     ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* PrepareAsyncSubscribeMissionChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* SubscribeGeofenceChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request) override;
+    ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* AsyncSubscribeGeofenceChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) override;
+    ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* PrepareAsyncSubscribeGeofenceChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* SubscribeRallyPointsChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request) override;
+    ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* AsyncSubscribeRallyPointsChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) override;
+    ::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* PrepareAsyncSubscribeRallyPointsChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>* AsyncImportQgroundcontrolMissionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>* PrepareAsyncImportQgroundcontrolMissionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse>* AsyncImportQgroundcontrolMissionFromStringRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest& request, ::grpc::CompletionQueue* cq) override;
@@ -699,6 +779,8 @@ class MissionRawService final {
     const ::grpc::internal::RpcMethod rpcmethod_SetCurrentMissionItem_;
     const ::grpc::internal::RpcMethod rpcmethod_SubscribeMissionProgress_;
     const ::grpc::internal::RpcMethod rpcmethod_SubscribeMissionChanged_;
+    const ::grpc::internal::RpcMethod rpcmethod_SubscribeGeofenceChanged_;
+    const ::grpc::internal::RpcMethod rpcmethod_SubscribeRallyPointsChanged_;
     const ::grpc::internal::RpcMethod rpcmethod_ImportQgroundcontrolMission_;
     const ::grpc::internal::RpcMethod rpcmethod_ImportQgroundcontrolMissionFromString_;
     const ::grpc::internal::RpcMethod rpcmethod_ImportMissionPlannerMission_;
@@ -774,6 +856,22 @@ class MissionRawService final {
     //
     // @param callback Callback to notify about change.
     virtual ::grpc::Status SubscribeMissionChanged(::grpc::ServerContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* writer);
+    //
+    // Subscribes to geofence changed.
+    //
+    // This notification can be used to be informed if the geofence has
+    // been uploaded or changed by a ground station or companion computer.
+    //
+    // @param callback Callback to notify about change.
+    virtual ::grpc::Status SubscribeGeofenceChanged(::grpc::ServerContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* writer);
+    //
+    // Subscribes to rally points changed.
+    //
+    // This notification can be used to be informed if the rally points have
+    // been uploaded or changed by a ground station or companion computer.
+    //
+    // @param callback Callback to notify about change.
+    virtual ::grpc::Status SubscribeRallyPointsChanged(::grpc::ServerContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* writer);
     //
     // Import a QGroundControl missions in JSON .plan format, from a file.
     //
@@ -1117,12 +1215,52 @@ class MissionRawService final {
     }
   };
   template <class BaseClass>
+  class WithAsyncMethod_SubscribeGeofenceChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithAsyncMethod_SubscribeGeofenceChanged() {
+      ::grpc::Service::MarkMethodAsync(15);
+    }
+    ~WithAsyncMethod_SubscribeGeofenceChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeGeofenceChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestSubscribeGeofenceChanged(::grpc::ServerContext* context, ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* request, ::grpc::ServerAsyncWriter< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* writer, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncServerStreaming(15, context, request, writer, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
+  class WithAsyncMethod_SubscribeRallyPointsChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithAsyncMethod_SubscribeRallyPointsChanged() {
+      ::grpc::Service::MarkMethodAsync(16);
+    }
+    ~WithAsyncMethod_SubscribeRallyPointsChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeRallyPointsChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestSubscribeRallyPointsChanged(::grpc::ServerContext* context, ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* request, ::grpc::ServerAsyncWriter< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* writer, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncServerStreaming(16, context, request, writer, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
   class WithAsyncMethod_ImportQgroundcontrolMission : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_ImportQgroundcontrolMission() {
-      ::grpc::Service::MarkMethodAsync(15);
+      ::grpc::Service::MarkMethodAsync(17);
     }
     ~WithAsyncMethod_ImportQgroundcontrolMission() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1133,7 +1271,7 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestImportQgroundcontrolMission(::grpc::ServerContext* context, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(15, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(17, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1142,7 +1280,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_ImportQgroundcontrolMissionFromString() {
-      ::grpc::Service::MarkMethodAsync(16);
+      ::grpc::Service::MarkMethodAsync(18);
     }
     ~WithAsyncMethod_ImportQgroundcontrolMissionFromString() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1153,7 +1291,7 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestImportQgroundcontrolMissionFromString(::grpc::ServerContext* context, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(16, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(18, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1162,7 +1300,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_ImportMissionPlannerMission() {
-      ::grpc::Service::MarkMethodAsync(17);
+      ::grpc::Service::MarkMethodAsync(19);
     }
     ~WithAsyncMethod_ImportMissionPlannerMission() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1173,7 +1311,7 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestImportMissionPlannerMission(::grpc::ServerContext* context, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(17, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(19, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1182,7 +1320,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_ImportMissionPlannerMissionFromString() {
-      ::grpc::Service::MarkMethodAsync(18);
+      ::grpc::Service::MarkMethodAsync(20);
     }
     ~WithAsyncMethod_ImportMissionPlannerMissionFromString() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1193,7 +1331,7 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestImportMissionPlannerMissionFromString(::grpc::ServerContext* context, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(18, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(20, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1202,7 +1340,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_IsMissionFinished() {
-      ::grpc::Service::MarkMethodAsync(19);
+      ::grpc::Service::MarkMethodAsync(21);
     }
     ~WithAsyncMethod_IsMissionFinished() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1213,10 +1351,10 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestIsMissionFinished(::grpc::ServerContext* context, ::mavsdk::rpc::mission_raw::IsMissionFinishedRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::mission_raw::IsMissionFinishedResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(19, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(21, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
-  typedef WithAsyncMethod_UploadMission<WithAsyncMethod_SubscribeUploadMissionWithProgress<WithAsyncMethod_UploadGeofence<WithAsyncMethod_UploadRallyPoints<WithAsyncMethod_CancelMissionUpload<WithAsyncMethod_DownloadMission<WithAsyncMethod_DownloadGeofence<WithAsyncMethod_DownloadRallypoints<WithAsyncMethod_CancelMissionDownload<WithAsyncMethod_StartMission<WithAsyncMethod_PauseMission<WithAsyncMethod_ClearMission<WithAsyncMethod_SetCurrentMissionItem<WithAsyncMethod_SubscribeMissionProgress<WithAsyncMethod_SubscribeMissionChanged<WithAsyncMethod_ImportQgroundcontrolMission<WithAsyncMethod_ImportQgroundcontrolMissionFromString<WithAsyncMethod_ImportMissionPlannerMission<WithAsyncMethod_ImportMissionPlannerMissionFromString<WithAsyncMethod_IsMissionFinished<Service > > > > > > > > > > > > > > > > > > > > AsyncService;
+  typedef WithAsyncMethod_UploadMission<WithAsyncMethod_SubscribeUploadMissionWithProgress<WithAsyncMethod_UploadGeofence<WithAsyncMethod_UploadRallyPoints<WithAsyncMethod_CancelMissionUpload<WithAsyncMethod_DownloadMission<WithAsyncMethod_DownloadGeofence<WithAsyncMethod_DownloadRallypoints<WithAsyncMethod_CancelMissionDownload<WithAsyncMethod_StartMission<WithAsyncMethod_PauseMission<WithAsyncMethod_ClearMission<WithAsyncMethod_SetCurrentMissionItem<WithAsyncMethod_SubscribeMissionProgress<WithAsyncMethod_SubscribeMissionChanged<WithAsyncMethod_SubscribeGeofenceChanged<WithAsyncMethod_SubscribeRallyPointsChanged<WithAsyncMethod_ImportQgroundcontrolMission<WithAsyncMethod_ImportQgroundcontrolMissionFromString<WithAsyncMethod_ImportMissionPlannerMission<WithAsyncMethod_ImportMissionPlannerMissionFromString<WithAsyncMethod_IsMissionFinished<Service > > > > > > > > > > > > > > > > > > > > > > AsyncService;
   template <class BaseClass>
   class WithCallbackMethod_UploadMission : public BaseClass {
    private:
@@ -1608,18 +1746,62 @@ class MissionRawService final {
       ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest* /*request*/)  { return nullptr; }
   };
   template <class BaseClass>
+  class WithCallbackMethod_SubscribeGeofenceChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithCallbackMethod_SubscribeGeofenceChanged() {
+      ::grpc::Service::MarkMethodCallback(15,
+          new ::grpc::internal::CallbackServerStreamingHandler< ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest, ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* request) { return this->SubscribeGeofenceChanged(context, request); }));
+    }
+    ~WithCallbackMethod_SubscribeGeofenceChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeGeofenceChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerWriteReactor< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* SubscribeGeofenceChanged(
+      ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* /*request*/)  { return nullptr; }
+  };
+  template <class BaseClass>
+  class WithCallbackMethod_SubscribeRallyPointsChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithCallbackMethod_SubscribeRallyPointsChanged() {
+      ::grpc::Service::MarkMethodCallback(16,
+          new ::grpc::internal::CallbackServerStreamingHandler< ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest, ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* request) { return this->SubscribeRallyPointsChanged(context, request); }));
+    }
+    ~WithCallbackMethod_SubscribeRallyPointsChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeRallyPointsChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerWriteReactor< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* SubscribeRallyPointsChanged(
+      ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* /*request*/)  { return nullptr; }
+  };
+  template <class BaseClass>
   class WithCallbackMethod_ImportQgroundcontrolMission : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_ImportQgroundcontrolMission() {
-      ::grpc::Service::MarkMethodCallback(15,
+      ::grpc::Service::MarkMethodCallback(17,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse* response) { return this->ImportQgroundcontrolMission(context, request, response); }));}
     void SetMessageAllocatorFor_ImportQgroundcontrolMission(
         ::grpc::MessageAllocator< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(15);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(17);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -1640,13 +1822,13 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_ImportQgroundcontrolMissionFromString() {
-      ::grpc::Service::MarkMethodCallback(16,
+      ::grpc::Service::MarkMethodCallback(18,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest* request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse* response) { return this->ImportQgroundcontrolMissionFromString(context, request, response); }));}
     void SetMessageAllocatorFor_ImportQgroundcontrolMissionFromString(
         ::grpc::MessageAllocator< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(16);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(18);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -1667,13 +1849,13 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_ImportMissionPlannerMission() {
-      ::grpc::Service::MarkMethodCallback(17,
+      ::grpc::Service::MarkMethodCallback(19,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionRequest* request, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionResponse* response) { return this->ImportMissionPlannerMission(context, request, response); }));}
     void SetMessageAllocatorFor_ImportMissionPlannerMission(
         ::grpc::MessageAllocator< ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(17);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(19);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -1694,13 +1876,13 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_ImportMissionPlannerMissionFromString() {
-      ::grpc::Service::MarkMethodCallback(18,
+      ::grpc::Service::MarkMethodCallback(20,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringRequest* request, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringResponse* response) { return this->ImportMissionPlannerMissionFromString(context, request, response); }));}
     void SetMessageAllocatorFor_ImportMissionPlannerMissionFromString(
         ::grpc::MessageAllocator< ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(18);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(20);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -1721,13 +1903,13 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_IsMissionFinished() {
-      ::grpc::Service::MarkMethodCallback(19,
+      ::grpc::Service::MarkMethodCallback(21,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::IsMissionFinishedRequest, ::mavsdk::rpc::mission_raw::IsMissionFinishedResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::mission_raw::IsMissionFinishedRequest* request, ::mavsdk::rpc::mission_raw::IsMissionFinishedResponse* response) { return this->IsMissionFinished(context, request, response); }));}
     void SetMessageAllocatorFor_IsMissionFinished(
         ::grpc::MessageAllocator< ::mavsdk::rpc::mission_raw::IsMissionFinishedRequest, ::mavsdk::rpc::mission_raw::IsMissionFinishedResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(19);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(21);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::mission_raw::IsMissionFinishedRequest, ::mavsdk::rpc::mission_raw::IsMissionFinishedResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -1742,7 +1924,7 @@ class MissionRawService final {
     virtual ::grpc::ServerUnaryReactor* IsMissionFinished(
       ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::IsMissionFinishedRequest* /*request*/, ::mavsdk::rpc::mission_raw::IsMissionFinishedResponse* /*response*/)  { return nullptr; }
   };
-  typedef WithCallbackMethod_UploadMission<WithCallbackMethod_SubscribeUploadMissionWithProgress<WithCallbackMethod_UploadGeofence<WithCallbackMethod_UploadRallyPoints<WithCallbackMethod_CancelMissionUpload<WithCallbackMethod_DownloadMission<WithCallbackMethod_DownloadGeofence<WithCallbackMethod_DownloadRallypoints<WithCallbackMethod_CancelMissionDownload<WithCallbackMethod_StartMission<WithCallbackMethod_PauseMission<WithCallbackMethod_ClearMission<WithCallbackMethod_SetCurrentMissionItem<WithCallbackMethod_SubscribeMissionProgress<WithCallbackMethod_SubscribeMissionChanged<WithCallbackMethod_ImportQgroundcontrolMission<WithCallbackMethod_ImportQgroundcontrolMissionFromString<WithCallbackMethod_ImportMissionPlannerMission<WithCallbackMethod_ImportMissionPlannerMissionFromString<WithCallbackMethod_IsMissionFinished<Service > > > > > > > > > > > > > > > > > > > > CallbackService;
+  typedef WithCallbackMethod_UploadMission<WithCallbackMethod_SubscribeUploadMissionWithProgress<WithCallbackMethod_UploadGeofence<WithCallbackMethod_UploadRallyPoints<WithCallbackMethod_CancelMissionUpload<WithCallbackMethod_DownloadMission<WithCallbackMethod_DownloadGeofence<WithCallbackMethod_DownloadRallypoints<WithCallbackMethod_CancelMissionDownload<WithCallbackMethod_StartMission<WithCallbackMethod_PauseMission<WithCallbackMethod_ClearMission<WithCallbackMethod_SetCurrentMissionItem<WithCallbackMethod_SubscribeMissionProgress<WithCallbackMethod_SubscribeMissionChanged<WithCallbackMethod_SubscribeGeofenceChanged<WithCallbackMethod_SubscribeRallyPointsChanged<WithCallbackMethod_ImportQgroundcontrolMission<WithCallbackMethod_ImportQgroundcontrolMissionFromString<WithCallbackMethod_ImportMissionPlannerMission<WithCallbackMethod_ImportMissionPlannerMissionFromString<WithCallbackMethod_IsMissionFinished<Service > > > > > > > > > > > > > > > > > > > > > > CallbackService;
   typedef CallbackService ExperimentalCallbackService;
   template <class BaseClass>
   class WithGenericMethod_UploadMission : public BaseClass {
@@ -2000,12 +2182,46 @@ class MissionRawService final {
     }
   };
   template <class BaseClass>
+  class WithGenericMethod_SubscribeGeofenceChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithGenericMethod_SubscribeGeofenceChanged() {
+      ::grpc::Service::MarkMethodGeneric(15);
+    }
+    ~WithGenericMethod_SubscribeGeofenceChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeGeofenceChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+  };
+  template <class BaseClass>
+  class WithGenericMethod_SubscribeRallyPointsChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithGenericMethod_SubscribeRallyPointsChanged() {
+      ::grpc::Service::MarkMethodGeneric(16);
+    }
+    ~WithGenericMethod_SubscribeRallyPointsChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeRallyPointsChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+  };
+  template <class BaseClass>
   class WithGenericMethod_ImportQgroundcontrolMission : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_ImportQgroundcontrolMission() {
-      ::grpc::Service::MarkMethodGeneric(15);
+      ::grpc::Service::MarkMethodGeneric(17);
     }
     ~WithGenericMethod_ImportQgroundcontrolMission() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2022,7 +2238,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_ImportQgroundcontrolMissionFromString() {
-      ::grpc::Service::MarkMethodGeneric(16);
+      ::grpc::Service::MarkMethodGeneric(18);
     }
     ~WithGenericMethod_ImportQgroundcontrolMissionFromString() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2039,7 +2255,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_ImportMissionPlannerMission() {
-      ::grpc::Service::MarkMethodGeneric(17);
+      ::grpc::Service::MarkMethodGeneric(19);
     }
     ~WithGenericMethod_ImportMissionPlannerMission() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2056,7 +2272,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_ImportMissionPlannerMissionFromString() {
-      ::grpc::Service::MarkMethodGeneric(18);
+      ::grpc::Service::MarkMethodGeneric(20);
     }
     ~WithGenericMethod_ImportMissionPlannerMissionFromString() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2073,7 +2289,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_IsMissionFinished() {
-      ::grpc::Service::MarkMethodGeneric(19);
+      ::grpc::Service::MarkMethodGeneric(21);
     }
     ~WithGenericMethod_IsMissionFinished() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2385,12 +2601,52 @@ class MissionRawService final {
     }
   };
   template <class BaseClass>
+  class WithRawMethod_SubscribeGeofenceChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawMethod_SubscribeGeofenceChanged() {
+      ::grpc::Service::MarkMethodRaw(15);
+    }
+    ~WithRawMethod_SubscribeGeofenceChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeGeofenceChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestSubscribeGeofenceChanged(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncWriter< ::grpc::ByteBuffer>* writer, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncServerStreaming(15, context, request, writer, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
+  class WithRawMethod_SubscribeRallyPointsChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawMethod_SubscribeRallyPointsChanged() {
+      ::grpc::Service::MarkMethodRaw(16);
+    }
+    ~WithRawMethod_SubscribeRallyPointsChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeRallyPointsChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestSubscribeRallyPointsChanged(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncWriter< ::grpc::ByteBuffer>* writer, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncServerStreaming(16, context, request, writer, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
   class WithRawMethod_ImportQgroundcontrolMission : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_ImportQgroundcontrolMission() {
-      ::grpc::Service::MarkMethodRaw(15);
+      ::grpc::Service::MarkMethodRaw(17);
     }
     ~WithRawMethod_ImportQgroundcontrolMission() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2401,7 +2657,7 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestImportQgroundcontrolMission(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(15, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(17, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -2410,7 +2666,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_ImportQgroundcontrolMissionFromString() {
-      ::grpc::Service::MarkMethodRaw(16);
+      ::grpc::Service::MarkMethodRaw(18);
     }
     ~WithRawMethod_ImportQgroundcontrolMissionFromString() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2421,7 +2677,7 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestImportQgroundcontrolMissionFromString(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(16, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(18, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -2430,7 +2686,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_ImportMissionPlannerMission() {
-      ::grpc::Service::MarkMethodRaw(17);
+      ::grpc::Service::MarkMethodRaw(19);
     }
     ~WithRawMethod_ImportMissionPlannerMission() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2441,7 +2697,7 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestImportMissionPlannerMission(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(17, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(19, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -2450,7 +2706,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_ImportMissionPlannerMissionFromString() {
-      ::grpc::Service::MarkMethodRaw(18);
+      ::grpc::Service::MarkMethodRaw(20);
     }
     ~WithRawMethod_ImportMissionPlannerMissionFromString() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2461,7 +2717,7 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestImportMissionPlannerMissionFromString(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(18, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(20, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -2470,7 +2726,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_IsMissionFinished() {
-      ::grpc::Service::MarkMethodRaw(19);
+      ::grpc::Service::MarkMethodRaw(21);
     }
     ~WithRawMethod_IsMissionFinished() override {
       BaseClassMustBeDerivedFromService(this);
@@ -2481,7 +2737,7 @@ class MissionRawService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestIsMissionFinished(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(19, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(21, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -2815,12 +3071,56 @@ class MissionRawService final {
       ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/)  { return nullptr; }
   };
   template <class BaseClass>
+  class WithRawCallbackMethod_SubscribeGeofenceChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawCallbackMethod_SubscribeGeofenceChanged() {
+      ::grpc::Service::MarkMethodRawCallback(15,
+          new ::grpc::internal::CallbackServerStreamingHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const::grpc::ByteBuffer* request) { return this->SubscribeGeofenceChanged(context, request); }));
+    }
+    ~WithRawCallbackMethod_SubscribeGeofenceChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeGeofenceChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerWriteReactor< ::grpc::ByteBuffer>* SubscribeGeofenceChanged(
+      ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/)  { return nullptr; }
+  };
+  template <class BaseClass>
+  class WithRawCallbackMethod_SubscribeRallyPointsChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawCallbackMethod_SubscribeRallyPointsChanged() {
+      ::grpc::Service::MarkMethodRawCallback(16,
+          new ::grpc::internal::CallbackServerStreamingHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const::grpc::ByteBuffer* request) { return this->SubscribeRallyPointsChanged(context, request); }));
+    }
+    ~WithRawCallbackMethod_SubscribeRallyPointsChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status SubscribeRallyPointsChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerWriteReactor< ::grpc::ByteBuffer>* SubscribeRallyPointsChanged(
+      ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/)  { return nullptr; }
+  };
+  template <class BaseClass>
   class WithRawCallbackMethod_ImportQgroundcontrolMission : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_ImportQgroundcontrolMission() {
-      ::grpc::Service::MarkMethodRawCallback(15,
+      ::grpc::Service::MarkMethodRawCallback(17,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->ImportQgroundcontrolMission(context, request, response); }));
@@ -2842,7 +3142,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_ImportQgroundcontrolMissionFromString() {
-      ::grpc::Service::MarkMethodRawCallback(16,
+      ::grpc::Service::MarkMethodRawCallback(18,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->ImportQgroundcontrolMissionFromString(context, request, response); }));
@@ -2864,7 +3164,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_ImportMissionPlannerMission() {
-      ::grpc::Service::MarkMethodRawCallback(17,
+      ::grpc::Service::MarkMethodRawCallback(19,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->ImportMissionPlannerMission(context, request, response); }));
@@ -2886,7 +3186,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_ImportMissionPlannerMissionFromString() {
-      ::grpc::Service::MarkMethodRawCallback(18,
+      ::grpc::Service::MarkMethodRawCallback(20,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->ImportMissionPlannerMissionFromString(context, request, response); }));
@@ -2908,7 +3208,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_IsMissionFinished() {
-      ::grpc::Service::MarkMethodRawCallback(19,
+      ::grpc::Service::MarkMethodRawCallback(21,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->IsMissionFinished(context, request, response); }));
@@ -3254,7 +3554,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_ImportQgroundcontrolMission() {
-      ::grpc::Service::MarkMethodStreamed(15,
+      ::grpc::Service::MarkMethodStreamed(17,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse>(
             [this](::grpc::ServerContext* context,
@@ -3281,7 +3581,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_ImportQgroundcontrolMissionFromString() {
-      ::grpc::Service::MarkMethodStreamed(16,
+      ::grpc::Service::MarkMethodStreamed(18,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse>(
             [this](::grpc::ServerContext* context,
@@ -3308,7 +3608,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_ImportMissionPlannerMission() {
-      ::grpc::Service::MarkMethodStreamed(17,
+      ::grpc::Service::MarkMethodStreamed(19,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionResponse>(
             [this](::grpc::ServerContext* context,
@@ -3335,7 +3635,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_ImportMissionPlannerMissionFromString() {
-      ::grpc::Service::MarkMethodStreamed(18,
+      ::grpc::Service::MarkMethodStreamed(20,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringResponse>(
             [this](::grpc::ServerContext* context,
@@ -3362,7 +3662,7 @@ class MissionRawService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_IsMissionFinished() {
-      ::grpc::Service::MarkMethodStreamed(19,
+      ::grpc::Service::MarkMethodStreamed(21,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::mission_raw::IsMissionFinishedRequest, ::mavsdk::rpc::mission_raw::IsMissionFinishedResponse>(
             [this](::grpc::ServerContext* context,
@@ -3465,8 +3765,62 @@ class MissionRawService final {
     // replace default version of method with split streamed
     virtual ::grpc::Status StreamedSubscribeMissionChanged(::grpc::ServerContext* context, ::grpc::ServerSplitStreamer< ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest,::mavsdk::rpc::mission_raw::MissionChangedResponse>* server_split_streamer) = 0;
   };
-  typedef WithSplitStreamingMethod_SubscribeUploadMissionWithProgress<WithSplitStreamingMethod_SubscribeMissionProgress<WithSplitStreamingMethod_SubscribeMissionChanged<Service > > > SplitStreamedService;
-  typedef WithStreamedUnaryMethod_UploadMission<WithSplitStreamingMethod_SubscribeUploadMissionWithProgress<WithStreamedUnaryMethod_UploadGeofence<WithStreamedUnaryMethod_UploadRallyPoints<WithStreamedUnaryMethod_CancelMissionUpload<WithStreamedUnaryMethod_DownloadMission<WithStreamedUnaryMethod_DownloadGeofence<WithStreamedUnaryMethod_DownloadRallypoints<WithStreamedUnaryMethod_CancelMissionDownload<WithStreamedUnaryMethod_StartMission<WithStreamedUnaryMethod_PauseMission<WithStreamedUnaryMethod_ClearMission<WithStreamedUnaryMethod_SetCurrentMissionItem<WithSplitStreamingMethod_SubscribeMissionProgress<WithSplitStreamingMethod_SubscribeMissionChanged<WithStreamedUnaryMethod_ImportQgroundcontrolMission<WithStreamedUnaryMethod_ImportQgroundcontrolMissionFromString<WithStreamedUnaryMethod_ImportMissionPlannerMission<WithStreamedUnaryMethod_ImportMissionPlannerMissionFromString<WithStreamedUnaryMethod_IsMissionFinished<Service > > > > > > > > > > > > > > > > > > > > StreamedService;
+  template <class BaseClass>
+  class WithSplitStreamingMethod_SubscribeGeofenceChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithSplitStreamingMethod_SubscribeGeofenceChanged() {
+      ::grpc::Service::MarkMethodStreamed(15,
+        new ::grpc::internal::SplitServerStreamingHandler<
+          ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest, ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>(
+            [this](::grpc::ServerContext* context,
+                   ::grpc::ServerSplitStreamer<
+                     ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest, ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* streamer) {
+                       return this->StreamedSubscribeGeofenceChanged(context,
+                         streamer);
+                  }));
+    }
+    ~WithSplitStreamingMethod_SubscribeGeofenceChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable regular version of this method
+    ::grpc::Status SubscribeGeofenceChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    // replace default version of method with split streamed
+    virtual ::grpc::Status StreamedSubscribeGeofenceChanged(::grpc::ServerContext* context, ::grpc::ServerSplitStreamer< ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest,::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* server_split_streamer) = 0;
+  };
+  template <class BaseClass>
+  class WithSplitStreamingMethod_SubscribeRallyPointsChanged : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithSplitStreamingMethod_SubscribeRallyPointsChanged() {
+      ::grpc::Service::MarkMethodStreamed(16,
+        new ::grpc::internal::SplitServerStreamingHandler<
+          ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest, ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>(
+            [this](::grpc::ServerContext* context,
+                   ::grpc::ServerSplitStreamer<
+                     ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest, ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* streamer) {
+                       return this->StreamedSubscribeRallyPointsChanged(context,
+                         streamer);
+                  }));
+    }
+    ~WithSplitStreamingMethod_SubscribeRallyPointsChanged() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable regular version of this method
+    ::grpc::Status SubscribeRallyPointsChanged(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* /*request*/, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    // replace default version of method with split streamed
+    virtual ::grpc::Status StreamedSubscribeRallyPointsChanged(::grpc::ServerContext* context, ::grpc::ServerSplitStreamer< ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest,::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* server_split_streamer) = 0;
+  };
+  typedef WithSplitStreamingMethod_SubscribeUploadMissionWithProgress<WithSplitStreamingMethod_SubscribeMissionProgress<WithSplitStreamingMethod_SubscribeMissionChanged<WithSplitStreamingMethod_SubscribeGeofenceChanged<WithSplitStreamingMethod_SubscribeRallyPointsChanged<Service > > > > > SplitStreamedService;
+  typedef WithStreamedUnaryMethod_UploadMission<WithSplitStreamingMethod_SubscribeUploadMissionWithProgress<WithStreamedUnaryMethod_UploadGeofence<WithStreamedUnaryMethod_UploadRallyPoints<WithStreamedUnaryMethod_CancelMissionUpload<WithStreamedUnaryMethod_DownloadMission<WithStreamedUnaryMethod_DownloadGeofence<WithStreamedUnaryMethod_DownloadRallypoints<WithStreamedUnaryMethod_CancelMissionDownload<WithStreamedUnaryMethod_StartMission<WithStreamedUnaryMethod_PauseMission<WithStreamedUnaryMethod_ClearMission<WithStreamedUnaryMethod_SetCurrentMissionItem<WithSplitStreamingMethod_SubscribeMissionProgress<WithSplitStreamingMethod_SubscribeMissionChanged<WithSplitStreamingMethod_SubscribeGeofenceChanged<WithSplitStreamingMethod_SubscribeRallyPointsChanged<WithStreamedUnaryMethod_ImportQgroundcontrolMission<WithStreamedUnaryMethod_ImportQgroundcontrolMissionFromString<WithStreamedUnaryMethod_ImportMissionPlannerMission<WithStreamedUnaryMethod_ImportMissionPlannerMissionFromString<WithStreamedUnaryMethod_IsMissionFinished<Service > > > > > > > > > > > > > > > > > > > > > > StreamedService;
 };
 
 }  // namespace mission_raw

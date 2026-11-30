@@ -177,6 +177,28 @@ void MissionRaw::unsubscribe_mission_changed(MissionChangedHandle handle)
     _impl->unsubscribe_mission_changed(handle);
 }
 
+MissionRaw::GeofenceChangedHandle
+MissionRaw::subscribe_geofence_changed(const GeofenceChangedCallback& callback)
+{
+    return _impl->subscribe_geofence_changed(callback);
+}
+
+void MissionRaw::unsubscribe_geofence_changed(GeofenceChangedHandle handle)
+{
+    _impl->unsubscribe_geofence_changed(handle);
+}
+
+MissionRaw::RallyPointsChangedHandle
+MissionRaw::subscribe_rally_points_changed(const RallyPointsChangedCallback& callback)
+{
+    return _impl->subscribe_rally_points_changed(callback);
+}
+
+void MissionRaw::unsubscribe_rally_points_changed(RallyPointsChangedHandle handle)
+{
+    _impl->unsubscribe_rally_points_changed(handle);
+}
+
 std::pair<MissionRaw::Result, MissionRaw::MissionImportData>
 MissionRaw::import_qgroundcontrol_mission(std::string qgc_plan_path) const
 {

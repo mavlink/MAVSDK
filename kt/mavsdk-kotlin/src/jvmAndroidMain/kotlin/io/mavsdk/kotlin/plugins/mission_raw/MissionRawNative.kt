@@ -269,6 +269,46 @@ private class MissionRawNativeImpl(private val handle: Long) : MissionRawNative 
         lifecycle.read { activeSubscriptions.remove(subscriptionHandle)?.invoke() }
     }
 
+    override fun subscribeGeofenceChanged(callback: (Boolean) -> Unit): Long = withOpen {
+        val subscriptionHandle =
+            NativeMissionRaw.subscribeGeofenceChanged(
+                handle,
+                NativeMissionRaw.GeofenceChangedCallback { value -> callback(value) },
+            )
+        if (subscriptionHandle != 0L) {
+            activeSubscriptions[subscriptionHandle] = {
+                NativeMissionRaw.unsubscribeGeofenceChanged(handle, subscriptionHandle)
+            }
+        }
+        subscriptionHandle
+    }
+
+    override fun unsubscribeGeofenceChanged(subscriptionHandle: Long) {
+        // No destroyed check: flow cancellation races teardown, and destroy() already
+        // drained the map, so this is a no-op rather than an error after close.
+        lifecycle.read { activeSubscriptions.remove(subscriptionHandle)?.invoke() }
+    }
+
+    override fun subscribeRallyPointsChanged(callback: (Boolean) -> Unit): Long = withOpen {
+        val subscriptionHandle =
+            NativeMissionRaw.subscribeRallyPointsChanged(
+                handle,
+                NativeMissionRaw.RallyPointsChangedCallback { value -> callback(value) },
+            )
+        if (subscriptionHandle != 0L) {
+            activeSubscriptions[subscriptionHandle] = {
+                NativeMissionRaw.unsubscribeRallyPointsChanged(handle, subscriptionHandle)
+            }
+        }
+        subscriptionHandle
+    }
+
+    override fun unsubscribeRallyPointsChanged(subscriptionHandle: Long) {
+        // No destroyed check: flow cancellation races teardown, and destroy() already
+        // drained the map, so this is a no-op rather than an error after close.
+        lifecycle.read { activeSubscriptions.remove(subscriptionHandle)?.invoke() }
+    }
+
     override fun importQgroundcontrolMission(qgcPlanPath: String): MissionRaw.MissionImportData =
         withOpen {
             val value = NativeMissionRaw.importQgroundcontrolMission(handle, qgcPlanPath)

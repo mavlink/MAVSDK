@@ -644,6 +644,74 @@ public:
 
 
 
+        
+
+    /**
+     * @brief Callback type for subscribe_geofence_changed.
+     */
+    using GeofenceChangedCallback = std::function<void(bool)>;
+
+    /**
+     * @brief Handle type for subscribe_geofence_changed.
+     */
+    using GeofenceChangedHandle = Handle<bool>;
+
+    /**
+     * @brief Subscribes to geofence changed.
+     *
+     * This notification can be used to be informed if the geofence has
+     * been uploaded or changed by a ground station or companion computer.
+     *
+     * @param callback Callback to notify about change.
+     */
+    GeofenceChangedHandle subscribe_geofence_changed(const GeofenceChangedCallback& callback);
+
+    /**
+     * @brief Unsubscribe from subscribe_geofence_changed
+     */
+    void unsubscribe_geofence_changed(GeofenceChangedHandle handle);
+
+        
+
+
+
+
+
+
+        
+
+    /**
+     * @brief Callback type for subscribe_rally_points_changed.
+     */
+    using RallyPointsChangedCallback = std::function<void(bool)>;
+
+    /**
+     * @brief Handle type for subscribe_rally_points_changed.
+     */
+    using RallyPointsChangedHandle = Handle<bool>;
+
+    /**
+     * @brief Subscribes to rally points changed.
+     *
+     * This notification can be used to be informed if the rally points have
+     * been uploaded or changed by a ground station or companion computer.
+     *
+     * @param callback Callback to notify about change.
+     */
+    RallyPointsChangedHandle subscribe_rally_points_changed(const RallyPointsChangedCallback& callback);
+
+    /**
+     * @brief Unsubscribe from subscribe_rally_points_changed
+     */
+    void unsubscribe_rally_points_changed(RallyPointsChangedHandle handle);
+
+        
+
+
+
+
+
+
 
 
     /**
