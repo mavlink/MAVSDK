@@ -746,10 +746,10 @@ class RawGps:
         self.absolute_altitude_m = (
             absolute_altitude_m if absolute_altitude_m is not None else 0.0
         )
-        self.hdop = hdop if hdop is not None else 0.0
-        self.vdop = vdop if vdop is not None else 0.0
+        self.hdop = hdop if hdop is not None else float("nan")
+        self.vdop = vdop if vdop is not None else float("nan")
         self.velocity_m_s = velocity_m_s if velocity_m_s is not None else 0.0
-        self.cog_deg = cog_deg if cog_deg is not None else 0.0
+        self.cog_deg = cog_deg if cog_deg is not None else float("nan")
         self.altitude_ellipsoid_m = (
             altitude_ellipsoid_m if altitude_ellipsoid_m is not None else 0.0
         )

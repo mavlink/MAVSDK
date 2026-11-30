@@ -2014,7 +2014,7 @@ class RawGps final
   void _internal_set_absolute_altitude_m(float value);
 
   public:
-  // float hdop = 5;
+  // float hdop = 5 [(.mavsdk.options.default_value) = "NaN"];
   void clear_hdop() ;
   float hdop() const;
   void set_hdop(float value);
@@ -2024,7 +2024,7 @@ class RawGps final
   void _internal_set_hdop(float value);
 
   public:
-  // float vdop = 6;
+  // float vdop = 6 [(.mavsdk.options.default_value) = "NaN"];
   void clear_vdop() ;
   float vdop() const;
   void set_vdop(float value);
@@ -2044,7 +2044,7 @@ class RawGps final
   void _internal_set_velocity_m_s(float value);
 
   public:
-  // float cog_deg = 8;
+  // float cog_deg = 8 [(.mavsdk.options.default_value) = "NaN"];
   void clear_cog_deg() ;
   float cog_deg() const;
   void set_cog_deg(float value);
@@ -18731,7 +18731,7 @@ inline void RawGps::_internal_set_absolute_altitude_m(float value) {
   _impl_.absolute_altitude_m_ = value;
 }
 
-// float hdop = 5;
+// float hdop = 5 [(.mavsdk.options.default_value) = "NaN"];
 inline void RawGps::clear_hdop() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.hdop_ = 0;
@@ -18753,7 +18753,7 @@ inline void RawGps::_internal_set_hdop(float value) {
   _impl_.hdop_ = value;
 }
 
-// float vdop = 6;
+// float vdop = 6 [(.mavsdk.options.default_value) = "NaN"];
 inline void RawGps::clear_vdop() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.vdop_ = 0;
@@ -18797,7 +18797,7 @@ inline void RawGps::_internal_set_velocity_m_s(float value) {
   _impl_.velocity_m_s_ = value;
 }
 
-// float cog_deg = 8;
+// float cog_deg = 8 [(.mavsdk.options.default_value) = "NaN"];
 inline void RawGps::clear_cog_deg() {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.cog_deg_ = 0;
