@@ -1,9 +1,129 @@
 #include "telemetry_server_impl.hpp"
-#include "unused.hpp"
-#include <array>
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <limits>
 
 namespace mavsdk {
+
+namespace {
+
+float finite_or_nan(float value)
+{
+    return std::isfinite(value) ? value : NAN;
+}
+
+uint8_t to_mav_frame(TelemetryServer::Odometry::MavFrame frame)
+{
+    switch (frame) {
+        case TelemetryServer::Odometry::MavFrame::BodyNed:
+            return MAV_FRAME_BODY_NED;
+        case TelemetryServer::Odometry::MavFrame::VisionNed:
+            return 16; // MAV_FRAME_VISION_NED
+        case TelemetryServer::Odometry::MavFrame::EstimNed:
+            return 18; // MAV_FRAME_ESTIM_NED
+        case TelemetryServer::Odometry::MavFrame::Undef:
+            return 0;
+        default:
+            LogWarn("Unknown Odometry MavFrame {}, mapping to 0", static_cast<int>(frame));
+            return 0;
+    }
+}
+
+std::array<float, 4> to_quaternion_4(const TelemetryServer::Quaternion& q)
+{
+    if (!std::isfinite(q.w) || !std::isfinite(q.x) || !std::isfinite(q.y) || !std::isfinite(q.z)) {
+        return {NAN, NAN, NAN, NAN};
+    }
+    return {q.w, q.x, q.y, q.z};
+}
+
+std::array<float, 21> to_covariance_21(const TelemetryServer::Covariance& covariance)
+{
+    std::array<float, 21> result{};
+    if (covariance.covariance_matrix.size() == result.size()) {
+        if (std::isnan(covariance.covariance_matrix[0])) {
+            result[0] = NAN;
+            return result;
+        }
+        std::transform(
+            covariance.covariance_matrix.begin(),
+            covariance.covariance_matrix.end(),
+            result.begin(),
+            finite_or_nan);
+    } else if (
+        covariance.covariance_matrix.empty() ||
+        (covariance.covariance_matrix.size() == 1 && std::isnan(covariance.covariance_matrix[0]))) {
+        result[0] = NAN;
+    } else {
+        LogWarn(
+            "Invalid covariance size {}, expected 21; marking unknown",
+            covariance.covariance_matrix.size());
+        result[0] = NAN;
+    }
+    return result;
+}
+
+template<typename IntType> IntType to_scaled_int(double value, double scale)
+{
+    static_assert(
+        std::numeric_limits<IntType>::digits < std::numeric_limits<double>::digits,
+        "IntType must be exactly representable in double");
+    if (!std::isfinite(value)) {
+        return 0;
+    }
+    const double scaled = std::round(value * scale);
+    const double min_val = static_cast<double>(std::numeric_limits<IntType>::lowest());
+    const double max_val = static_cast<double>(std::numeric_limits<IntType>::max());
+    return static_cast<IntType>(std::clamp(scaled, min_val, max_val));
+}
+
+int16_t to_imu_temperature_cdegc(float temperature_degc)
+{
+    if (!std::isfinite(temperature_degc)) {
+        return 0;
+    }
+    const auto scaled = to_scaled_int<int16_t>(temperature_degc, 100.0);
+    return scaled == 0 ? int16_t{1} : scaled;
+}
+
+uint16_t to_highres_imu_updated_flags(const TelemetryServer::Imu& imu)
+{
+    uint16_t flags = 0;
+    if (std::isfinite(imu.acceleration_frd.forward_m_s2)) {
+        flags |= HIGHRES_IMU_UPDATED_XACC;
+    }
+    if (std::isfinite(imu.acceleration_frd.right_m_s2)) {
+        flags |= HIGHRES_IMU_UPDATED_YACC;
+    }
+    if (std::isfinite(imu.acceleration_frd.down_m_s2)) {
+        flags |= HIGHRES_IMU_UPDATED_ZACC;
+    }
+    if (std::isfinite(imu.angular_velocity_frd.forward_rad_s)) {
+        flags |= HIGHRES_IMU_UPDATED_XGYRO;
+    }
+    if (std::isfinite(imu.angular_velocity_frd.right_rad_s)) {
+        flags |= HIGHRES_IMU_UPDATED_YGYRO;
+    }
+    if (std::isfinite(imu.angular_velocity_frd.down_rad_s)) {
+        flags |= HIGHRES_IMU_UPDATED_ZGYRO;
+    }
+    if (std::isfinite(imu.magnetic_field_frd.forward_gauss)) {
+        flags |= HIGHRES_IMU_UPDATED_XMAG;
+    }
+    if (std::isfinite(imu.magnetic_field_frd.right_gauss)) {
+        flags |= HIGHRES_IMU_UPDATED_YMAG;
+    }
+    if (std::isfinite(imu.magnetic_field_frd.down_gauss)) {
+        flags |= HIGHRES_IMU_UPDATED_ZMAG;
+    }
+    if (std::isfinite(imu.temperature_degc)) {
+        flags |= HIGHRES_IMU_UPDATED_TEMPERATURE;
+    }
+    return flags;
+}
+
+} // namespace
 
 TelemetryServerImpl::TelemetryServerImpl(std::shared_ptr<ServerComponent> server_component) :
     ServerPluginImplBase(server_component)
@@ -336,10 +456,41 @@ TelemetryServerImpl::publish_status_text(TelemetryServer::StatusText status_text
 
 TelemetryServer::Result TelemetryServerImpl::publish_odometry(TelemetryServer::Odometry odometry)
 {
-    UNUSED(odometry);
+    const uint64_t time_usec = odometry.time_usec == 0 ? get_boot_time_us() : odometry.time_usec;
+    const auto q = to_quaternion_4(odometry.q);
+    const auto pose_covariance = to_covariance_21(odometry.pose_covariance);
+    const auto velocity_covariance = to_covariance_21(odometry.velocity_covariance);
 
-    // TODO :)
-    return {};
+    return _server_component_impl->queue_message(
+               [&](MavlinkAddress mavlink_address, uint8_t channel) {
+                   mavlink_message_t message;
+                   mavlink_msg_odometry_pack_chan(
+                       mavlink_address.system_id,
+                       mavlink_address.component_id,
+                       channel,
+                       &message,
+                       time_usec,
+                       to_mav_frame(odometry.frame_id),
+                       to_mav_frame(odometry.child_frame_id),
+                       finite_or_nan(odometry.position_body.x_m),
+                       finite_or_nan(odometry.position_body.y_m),
+                       finite_or_nan(odometry.position_body.z_m),
+                       q.data(),
+                       finite_or_nan(odometry.velocity_body.x_m_s),
+                       finite_or_nan(odometry.velocity_body.y_m_s),
+                       finite_or_nan(odometry.velocity_body.z_m_s),
+                       finite_or_nan(odometry.angular_velocity_body.roll_rad_s),
+                       finite_or_nan(odometry.angular_velocity_body.pitch_rad_s),
+                       finite_or_nan(odometry.angular_velocity_body.yaw_rad_s),
+                       pose_covariance.data(),
+                       velocity_covariance.data(),
+                       0,
+                       MAV_ESTIMATOR_TYPE_UNKNOWN,
+                       0);
+                   return message;
+               }) ?
+               TelemetryServer::Result::Success :
+               TelemetryServer::Result::ConnectionError;
 }
 
 TelemetryServer::Result TelemetryServerImpl::publish_position_velocity_ned(
@@ -369,34 +520,142 @@ TelemetryServer::Result TelemetryServerImpl::publish_position_velocity_ned(
 TelemetryServer::Result
 TelemetryServerImpl::publish_ground_truth(TelemetryServer::GroundTruth ground_truth)
 {
-    UNUSED(ground_truth);
+    if (!std::isfinite(ground_truth.latitude_deg) || !std::isfinite(ground_truth.longitude_deg) ||
+        !std::isfinite(ground_truth.absolute_altitude_m) || ground_truth.latitude_deg < -90.0 ||
+        ground_truth.latitude_deg > 90.0 || ground_truth.longitude_deg < -180.0 ||
+        ground_truth.longitude_deg > 180.0) {
+        LogWarn("Invalid ground truth coordinates; rejecting publish_ground_truth");
+        return TelemetryServer::Result::CommandDenied;
+    }
 
-    // TODO :)
-    return {};
+    const uint64_t timestamp_us =
+        ground_truth.timestamp_us == 0 ? get_boot_time_us() : ground_truth.timestamp_us;
+    const std::array<float, 4> attitude_quaternion{NAN, NAN, NAN, NAN};
+
+    return _server_component_impl->queue_message(
+               [&](MavlinkAddress mavlink_address, uint8_t channel) {
+                   mavlink_message_t message;
+                   mavlink_msg_hil_state_quaternion_pack_chan(
+                       mavlink_address.system_id,
+                       mavlink_address.component_id,
+                       channel,
+                       &message,
+                       timestamp_us,
+                       attitude_quaternion.data(),
+                       NAN,
+                       NAN,
+                       NAN,
+                       to_scaled_int<int32_t>(ground_truth.latitude_deg, 1e7),
+                       to_scaled_int<int32_t>(ground_truth.longitude_deg, 1e7),
+                       to_scaled_int<int32_t>(ground_truth.absolute_altitude_m, 1e3),
+                       0,
+                       0,
+                       0,
+                       0,
+                       0,
+                       0,
+                       0,
+                       0);
+                   return message;
+               }) ?
+               TelemetryServer::Result::Success :
+               TelemetryServer::Result::ConnectionError;
 }
 
 TelemetryServer::Result TelemetryServerImpl::publish_imu(TelemetryServer::Imu imu)
 {
-    UNUSED(imu);
+    const uint64_t timestamp_us = imu.timestamp_us == 0 ? get_boot_time_us() : imu.timestamp_us;
+    const uint16_t fields_updated = to_highres_imu_updated_flags(imu);
 
-    // TODO :)
-    return {};
+    return _server_component_impl->queue_message(
+               [&](MavlinkAddress mavlink_address, uint8_t channel) {
+                   mavlink_message_t message;
+                   mavlink_msg_highres_imu_pack_chan(
+                       mavlink_address.system_id,
+                       mavlink_address.component_id,
+                       channel,
+                       &message,
+                       timestamp_us,
+                       finite_or_nan(imu.acceleration_frd.forward_m_s2),
+                       finite_or_nan(imu.acceleration_frd.right_m_s2),
+                       finite_or_nan(imu.acceleration_frd.down_m_s2),
+                       finite_or_nan(imu.angular_velocity_frd.forward_rad_s),
+                       finite_or_nan(imu.angular_velocity_frd.right_rad_s),
+                       finite_or_nan(imu.angular_velocity_frd.down_rad_s),
+                       finite_or_nan(imu.magnetic_field_frd.forward_gauss),
+                       finite_or_nan(imu.magnetic_field_frd.right_gauss),
+                       finite_or_nan(imu.magnetic_field_frd.down_gauss),
+                       NAN,
+                       NAN,
+                       NAN,
+                       finite_or_nan(imu.temperature_degc),
+                       fields_updated,
+                       0);
+                   return message;
+               }) ?
+               TelemetryServer::Result::Success :
+               TelemetryServer::Result::ConnectionError;
 }
 
 TelemetryServer::Result TelemetryServerImpl::publish_scaled_imu(TelemetryServer::Imu imu)
 {
-    UNUSED(imu);
+    const uint32_t time_boot_ms = imu.timestamp_us == 0 ?
+                                      static_cast<uint32_t>(get_boot_time_ms()) :
+                                      static_cast<uint32_t>(imu.timestamp_us / 1000);
 
-    // TODO :)
-    return {};
+    return _server_component_impl->queue_message(
+               [&](MavlinkAddress mavlink_address, uint8_t channel) {
+                   mavlink_message_t message;
+                   mavlink_msg_scaled_imu_pack_chan(
+                       mavlink_address.system_id,
+                       mavlink_address.component_id,
+                       channel,
+                       &message,
+                       time_boot_ms,
+                       to_scaled_int<int16_t>(imu.acceleration_frd.forward_m_s2, 1000.0 / 9.81),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.right_m_s2, 1000.0 / 9.81),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.down_m_s2, 1000.0 / 9.81),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.forward_rad_s, 1000.0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.right_rad_s, 1000.0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.down_rad_s, 1000.0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.forward_gauss, 1000.0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.right_gauss, 1000.0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.down_gauss, 1000.0),
+                       to_imu_temperature_cdegc(imu.temperature_degc));
+                   return message;
+               }) ?
+               TelemetryServer::Result::Success :
+               TelemetryServer::Result::ConnectionError;
 }
 
 TelemetryServer::Result TelemetryServerImpl::publish_raw_imu(TelemetryServer::Imu imu)
 {
-    UNUSED(imu);
+    const uint64_t timestamp_us = imu.timestamp_us == 0 ? get_boot_time_us() : imu.timestamp_us;
 
-    // TODO :)
-    return {};
+    return _server_component_impl->queue_message(
+               [&](MavlinkAddress mavlink_address, uint8_t channel) {
+                   mavlink_message_t message;
+                   mavlink_msg_raw_imu_pack_chan(
+                       mavlink_address.system_id,
+                       mavlink_address.component_id,
+                       channel,
+                       &message,
+                       timestamp_us,
+                       to_scaled_int<int16_t>(imu.acceleration_frd.forward_m_s2, 1.0),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.right_m_s2, 1.0),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.down_m_s2, 1.0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.forward_rad_s, 1.0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.right_rad_s, 1.0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.down_rad_s, 1.0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.forward_gauss, 1.0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.right_gauss, 1.0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.down_gauss, 1.0),
+                       0,
+                       to_imu_temperature_cdegc(imu.temperature_degc));
+                   return message;
+               }) ?
+               TelemetryServer::Result::Success :
+               TelemetryServer::Result::ConnectionError;
 }
 
 TelemetryServer::Result TelemetryServerImpl::publish_unix_epoch_time(uint64_t time_us)
