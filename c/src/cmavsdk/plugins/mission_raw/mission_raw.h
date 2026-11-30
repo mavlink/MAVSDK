@@ -26,6 +26,8 @@ typedef struct mavsdk_mission_raw_s *mavsdk_mission_raw_t;
 typedef struct mavsdk_mission_raw_upload_mission_with_progress_handle_s *mavsdk_mission_raw_upload_mission_with_progress_handle_t;
 typedef struct mavsdk_mission_raw_mission_progress_handle_s *mavsdk_mission_raw_mission_progress_handle_t;
 typedef struct mavsdk_mission_raw_mission_changed_handle_s *mavsdk_mission_raw_mission_changed_handle_t;
+typedef struct mavsdk_mission_raw_geofence_changed_handle_s *mavsdk_mission_raw_geofence_changed_handle_t;
+typedef struct mavsdk_mission_raw_rally_points_changed_handle_s *mavsdk_mission_raw_rally_points_changed_handle_t;
 
 // ===== Enums =====
 
@@ -391,6 +393,8 @@ typedef void (*mavsdk_mission_raw_clear_mission_callback_t)(const mavsdk_mission
 typedef void (*mavsdk_mission_raw_set_current_mission_item_callback_t)(const mavsdk_mission_raw_result_t result, void* user_data);
 typedef void (*mavsdk_mission_raw_mission_progress_callback_t)(const mavsdk_mission_raw_mission_progress_t mission_progress, void* user_data);
 typedef void (*mavsdk_mission_raw_mission_changed_callback_t)(const bool mission_changed, void* user_data);
+typedef void (*mavsdk_mission_raw_geofence_changed_callback_t)(const bool geofence_changed, void* user_data);
+typedef void (*mavsdk_mission_raw_rally_points_changed_callback_t)(const bool rally_points_changed, void* user_data);
 
 // ===== MissionRaw Creation/Destruction =====
 CMAVSDK_EXPORT mavsdk_mission_raw_t mavsdk_mission_raw_create(mavsdk_system_t system);
@@ -836,6 +840,70 @@ CMAVSDK_EXPORT mavsdk_mission_raw_mission_changed_handle_t mavsdk_mission_raw_su
 CMAVSDK_EXPORT void mavsdk_mission_raw_unsubscribe_mission_changed(
     mavsdk_mission_raw_t mission_raw,
     mavsdk_mission_raw_mission_changed_handle_t);
+
+
+/**
+ * @brief Subscribes to geofence changed.
+ * 
+ *  This notification can be used to be informed if the geofence has
+ *  been uploaded or changed by a ground station or companion computer.
+ * 
+ *  @param callback Callback to notify about change.
+ *
+ * @param mission_raw The mission_raw instance.
+ *
+ * @param callback Function to call when new data is available.
+ * @param user_data User data to pass to the callback.
+ * @return Handle for this subscription. Use mavsdk_mission_raw_unsubscribe_geofence_changed() to unsubscribe.
+ */
+CMAVSDK_EXPORT mavsdk_mission_raw_geofence_changed_handle_t mavsdk_mission_raw_subscribe_geofence_changed(
+    mavsdk_mission_raw_t mission_raw,
+    mavsdk_mission_raw_geofence_changed_callback_t callback,
+    void* user_data);
+
+/**
+ * @brief Unsubscribe from 'geofence_changed' updates.
+ *
+ * Stops the subscription and frees resources associated with the handle.
+ *
+ * @param mission_raw The mission_raw instance.
+ * @param handle The subscription handle returned by mavsdk_mission_raw_subscribe_geofence_changed().
+ */
+CMAVSDK_EXPORT void mavsdk_mission_raw_unsubscribe_geofence_changed(
+    mavsdk_mission_raw_t mission_raw,
+    mavsdk_mission_raw_geofence_changed_handle_t);
+
+
+/**
+ * @brief Subscribes to rally points changed.
+ * 
+ *  This notification can be used to be informed if the rally points have
+ *  been uploaded or changed by a ground station or companion computer.
+ * 
+ *  @param callback Callback to notify about change.
+ *
+ * @param mission_raw The mission_raw instance.
+ *
+ * @param callback Function to call when new data is available.
+ * @param user_data User data to pass to the callback.
+ * @return Handle for this subscription. Use mavsdk_mission_raw_unsubscribe_rally_points_changed() to unsubscribe.
+ */
+CMAVSDK_EXPORT mavsdk_mission_raw_rally_points_changed_handle_t mavsdk_mission_raw_subscribe_rally_points_changed(
+    mavsdk_mission_raw_t mission_raw,
+    mavsdk_mission_raw_rally_points_changed_callback_t callback,
+    void* user_data);
+
+/**
+ * @brief Unsubscribe from 'rally_points_changed' updates.
+ *
+ * Stops the subscription and frees resources associated with the handle.
+ *
+ * @param mission_raw The mission_raw instance.
+ * @param handle The subscription handle returned by mavsdk_mission_raw_subscribe_rally_points_changed().
+ */
+CMAVSDK_EXPORT void mavsdk_mission_raw_unsubscribe_rally_points_changed(
+    mavsdk_mission_raw_t mission_raw,
+    mavsdk_mission_raw_rally_points_changed_handle_t);
 
 
 /**

@@ -39,6 +39,8 @@ static const char* MissionRawService_method_names[] = {
   "/mavsdk.rpc.mission_raw.MissionRawService/SetCurrentMissionItem",
   "/mavsdk.rpc.mission_raw.MissionRawService/SubscribeMissionProgress",
   "/mavsdk.rpc.mission_raw.MissionRawService/SubscribeMissionChanged",
+  "/mavsdk.rpc.mission_raw.MissionRawService/SubscribeGeofenceChanged",
+  "/mavsdk.rpc.mission_raw.MissionRawService/SubscribeRallyPointsChanged",
   "/mavsdk.rpc.mission_raw.MissionRawService/ImportQgroundcontrolMission",
   "/mavsdk.rpc.mission_raw.MissionRawService/ImportQgroundcontrolMissionFromString",
   "/mavsdk.rpc.mission_raw.MissionRawService/ImportMissionPlannerMission",
@@ -68,11 +70,13 @@ MissionRawService::Stub::Stub(const std::shared_ptr< ::grpc::ChannelInterface>& 
   , rpcmethod_SetCurrentMissionItem_(MissionRawService_method_names[12], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
   , rpcmethod_SubscribeMissionProgress_(MissionRawService_method_names[13], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
   , rpcmethod_SubscribeMissionChanged_(MissionRawService_method_names[14], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
-  , rpcmethod_ImportQgroundcontrolMission_(MissionRawService_method_names[15], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_ImportQgroundcontrolMissionFromString_(MissionRawService_method_names[16], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_ImportMissionPlannerMission_(MissionRawService_method_names[17], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_ImportMissionPlannerMissionFromString_(MissionRawService_method_names[18], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_IsMissionFinished_(MissionRawService_method_names[19], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_SubscribeGeofenceChanged_(MissionRawService_method_names[15], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
+  , rpcmethod_SubscribeRallyPointsChanged_(MissionRawService_method_names[16], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
+  , rpcmethod_ImportQgroundcontrolMission_(MissionRawService_method_names[17], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_ImportQgroundcontrolMissionFromString_(MissionRawService_method_names[18], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_ImportMissionPlannerMission_(MissionRawService_method_names[19], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_ImportMissionPlannerMissionFromString_(MissionRawService_method_names[20], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_IsMissionFinished_(MissionRawService_method_names[21], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
   {}
 
 ::grpc::Status MissionRawService::Stub::UploadMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::UploadMissionRequest& request, ::mavsdk::rpc::mission_raw::UploadMissionResponse* response) {
@@ -399,6 +403,38 @@ void MissionRawService::Stub::async::SubscribeMissionChanged(::grpc::ClientConte
   return ::grpc::internal::ClientAsyncReaderFactory< ::mavsdk::rpc::mission_raw::MissionChangedResponse>::Create(channel_.get(), cq, rpcmethod_SubscribeMissionChanged_, context, request, false, nullptr);
 }
 
+::grpc::ClientReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* MissionRawService::Stub::SubscribeGeofenceChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request) {
+  return ::grpc::internal::ClientReaderFactory< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>::Create(channel_.get(), rpcmethod_SubscribeGeofenceChanged_, context, request);
+}
+
+void MissionRawService::Stub::async::SubscribeGeofenceChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* reactor) {
+  ::grpc::internal::ClientCallbackReaderFactory< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>::Create(stub_->channel_.get(), stub_->rpcmethod_SubscribeGeofenceChanged_, context, request, reactor);
+}
+
+::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* MissionRawService::Stub::AsyncSubscribeGeofenceChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) {
+  return ::grpc::internal::ClientAsyncReaderFactory< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>::Create(channel_.get(), cq, rpcmethod_SubscribeGeofenceChanged_, context, request, true, tag);
+}
+
+::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* MissionRawService::Stub::PrepareAsyncSubscribeGeofenceChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest& request, ::grpc::CompletionQueue* cq) {
+  return ::grpc::internal::ClientAsyncReaderFactory< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>::Create(channel_.get(), cq, rpcmethod_SubscribeGeofenceChanged_, context, request, false, nullptr);
+}
+
+::grpc::ClientReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* MissionRawService::Stub::SubscribeRallyPointsChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request) {
+  return ::grpc::internal::ClientReaderFactory< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>::Create(channel_.get(), rpcmethod_SubscribeRallyPointsChanged_, context, request);
+}
+
+void MissionRawService::Stub::async::SubscribeRallyPointsChanged(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* reactor) {
+  ::grpc::internal::ClientCallbackReaderFactory< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>::Create(stub_->channel_.get(), stub_->rpcmethod_SubscribeRallyPointsChanged_, context, request, reactor);
+}
+
+::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* MissionRawService::Stub::AsyncSubscribeRallyPointsChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq, void* tag) {
+  return ::grpc::internal::ClientAsyncReaderFactory< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>::Create(channel_.get(), cq, rpcmethod_SubscribeRallyPointsChanged_, context, request, true, tag);
+}
+
+::grpc::ClientAsyncReader< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* MissionRawService::Stub::PrepareAsyncSubscribeRallyPointsChangedRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest& request, ::grpc::CompletionQueue* cq) {
+  return ::grpc::internal::ClientAsyncReaderFactory< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>::Create(channel_.get(), cq, rpcmethod_SubscribeRallyPointsChanged_, context, request, false, nullptr);
+}
+
 ::grpc::Status MissionRawService::Stub::ImportQgroundcontrolMission(::grpc::ClientContext* context, const ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest& request, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse* response) {
   return ::grpc::internal::BlockingUnaryCall< ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(channel_.get(), rpcmethod_ImportQgroundcontrolMission_, context, request, response);
 }
@@ -667,6 +703,26 @@ MissionRawService::Service::Service() {
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
       MissionRawService_method_names[15],
+      ::grpc::internal::RpcMethod::SERVER_STREAMING,
+      new ::grpc::internal::ServerStreamingHandler< MissionRawService::Service, ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest, ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>(
+          [](MissionRawService::Service* service,
+             ::grpc::ServerContext* ctx,
+             const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* req,
+             ::grpc::ServerWriter<::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* writer) {
+               return service->SubscribeGeofenceChanged(ctx, req, writer);
+             }, this)));
+  AddMethod(new ::grpc::internal::RpcServiceMethod(
+      MissionRawService_method_names[16],
+      ::grpc::internal::RpcMethod::SERVER_STREAMING,
+      new ::grpc::internal::ServerStreamingHandler< MissionRawService::Service, ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest, ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>(
+          [](MissionRawService::Service* service,
+             ::grpc::ServerContext* ctx,
+             const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* req,
+             ::grpc::ServerWriter<::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* writer) {
+               return service->SubscribeRallyPointsChanged(ctx, req, writer);
+             }, this)));
+  AddMethod(new ::grpc::internal::RpcServiceMethod(
+      MissionRawService_method_names[17],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< MissionRawService::Service, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](MissionRawService::Service* service,
@@ -676,7 +732,7 @@ MissionRawService::Service::Service() {
                return service->ImportQgroundcontrolMission(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      MissionRawService_method_names[16],
+      MissionRawService_method_names[18],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< MissionRawService::Service, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](MissionRawService::Service* service,
@@ -686,7 +742,7 @@ MissionRawService::Service::Service() {
                return service->ImportQgroundcontrolMissionFromString(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      MissionRawService_method_names[17],
+      MissionRawService_method_names[19],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< MissionRawService::Service, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](MissionRawService::Service* service,
@@ -696,7 +752,7 @@ MissionRawService::Service::Service() {
                return service->ImportMissionPlannerMission(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      MissionRawService_method_names[18],
+      MissionRawService_method_names[20],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< MissionRawService::Service, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringRequest, ::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](MissionRawService::Service* service,
@@ -706,7 +762,7 @@ MissionRawService::Service::Service() {
                return service->ImportMissionPlannerMissionFromString(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      MissionRawService_method_names[19],
+      MissionRawService_method_names[21],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< MissionRawService::Service, ::mavsdk::rpc::mission_raw::IsMissionFinishedRequest, ::mavsdk::rpc::mission_raw::IsMissionFinishedResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](MissionRawService::Service* service,
@@ -819,6 +875,20 @@ MissionRawService::Service::~Service() {
 }
 
 ::grpc::Status MissionRawService::Service::SubscribeMissionChanged(::grpc::ServerContext* context, const ::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::MissionChangedResponse>* writer) {
+  (void) context;
+  (void) request;
+  (void) writer;
+  return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+}
+
+::grpc::Status MissionRawService::Service::SubscribeGeofenceChanged(::grpc::ServerContext* context, const ::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::GeofenceChangedResponse>* writer) {
+  (void) context;
+  (void) request;
+  (void) writer;
+  return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+}
+
+::grpc::Status MissionRawService::Service::SubscribeRallyPointsChanged(::grpc::ServerContext* context, const ::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>* writer) {
   (void) context;
   (void) request;
   (void) writer;

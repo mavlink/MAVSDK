@@ -28,6 +28,24 @@ namespace mavsdk {
 namespace rpc {
 namespace mission_raw {
               template <typename>
+PROTOBUF_CONSTEXPR SubscribeRallyPointsChangedRequest::SubscribeRallyPointsChangedRequest(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(_class_data_.base()){}
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase() {
+}
+#endif  // PROTOBUF_CUSTOM_VTABLE
+struct SubscribeRallyPointsChangedRequestDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR SubscribeRallyPointsChangedRequestDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~SubscribeRallyPointsChangedRequestDefaultTypeInternal() {}
+  union {
+    SubscribeRallyPointsChangedRequest _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 SubscribeRallyPointsChangedRequestDefaultTypeInternal _SubscribeRallyPointsChangedRequest_default_instance_;
+              template <typename>
 PROTOBUF_CONSTEXPR SubscribeMissionProgressRequest::SubscribeMissionProgressRequest(::_pbi::ConstantInitialized)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
     : ::google::protobuf::internal::ZeroFieldsBase(_class_data_.base()){}
@@ -63,6 +81,24 @@ struct SubscribeMissionChangedRequestDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 SubscribeMissionChangedRequestDefaultTypeInternal _SubscribeMissionChangedRequest_default_instance_;
+              template <typename>
+PROTOBUF_CONSTEXPR SubscribeGeofenceChangedRequest::SubscribeGeofenceChangedRequest(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(_class_data_.base()){}
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase() {
+}
+#endif  // PROTOBUF_CUSTOM_VTABLE
+struct SubscribeGeofenceChangedRequestDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR SubscribeGeofenceChangedRequestDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~SubscribeGeofenceChangedRequestDefaultTypeInternal() {}
+  union {
+    SubscribeGeofenceChangedRequest _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 SubscribeGeofenceChangedRequestDefaultTypeInternal _SubscribeGeofenceChangedRequest_default_instance_;
               template <typename>
 PROTOBUF_CONSTEXPR StartMissionRequest::StartMissionRequest(::_pbi::ConstantInitialized)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
@@ -106,6 +142,31 @@ struct SetCurrentMissionItemRequestDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 SetCurrentMissionItemRequestDefaultTypeInternal _SetCurrentMissionItemRequest_default_instance_;
+
+inline constexpr RallyPointsChangedResponse::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : rally_points_changed_{false},
+        _cached_size_{0} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR RallyPointsChangedResponse::RallyPointsChangedResponse(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct RallyPointsChangedResponseDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR RallyPointsChangedResponseDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~RallyPointsChangedResponseDefaultTypeInternal() {}
+  union {
+    RallyPointsChangedResponse _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 RallyPointsChangedResponseDefaultTypeInternal _RallyPointsChangedResponse_default_instance_;
 
 inline constexpr ProgressData::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
@@ -391,6 +452,31 @@ struct ImportMissionPlannerMissionFromStringRequestDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 ImportMissionPlannerMissionFromStringRequestDefaultTypeInternal _ImportMissionPlannerMissionFromStringRequest_default_instance_;
+
+inline constexpr GeofenceChangedResponse::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : geofence_changed_{false},
+        _cached_size_{0} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR GeofenceChangedResponse::GeofenceChangedResponse(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct GeofenceChangedResponseDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR GeofenceChangedResponseDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~GeofenceChangedResponseDefaultTypeInternal() {}
+  union {
+    GeofenceChangedResponse _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 GeofenceChangedResponseDefaultTypeInternal _GeofenceChangedResponse_default_instance_;
               template <typename>
 PROTOBUF_CONSTEXPR DownloadRallypointsRequest::DownloadRallypointsRequest(::_pbi::ConstantInitialized)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
@@ -1428,6 +1514,40 @@ const ::uint32_t
         ~0u,  // no sizeof(Split)
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::mission_raw::MissionChangedResponse, _impl_.mission_changed_),
         ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::mission_raw::GeofenceChangedResponse, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::mission_raw::GeofenceChangedResponse, _impl_.geofence_changed_),
+        ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::mission_raw::RallyPointsChangedResponse, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::mission_raw::RallyPointsChangedResponse, _impl_.rally_points_changed_),
+        ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest, _internal_metadata_),
         ~0u,  // no _extensions_
         ~0u,  // no _oneof_case_
@@ -1635,22 +1755,26 @@ static const ::_pbi::MigrationSchema
         {256, 265, -1, sizeof(::mavsdk::rpc::mission_raw::MissionProgressResponse)},
         {266, -1, -1, sizeof(::mavsdk::rpc::mission_raw::SubscribeMissionChangedRequest)},
         {274, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionChangedResponse)},
-        {283, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest)},
-        {292, 302, -1, sizeof(::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse)},
-        {304, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest)},
-        {313, 323, -1, sizeof(::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse)},
-        {325, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionRequest)},
-        {334, 344, -1, sizeof(::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionResponse)},
-        {346, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringRequest)},
-        {355, 365, -1, sizeof(::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringResponse)},
-        {367, -1, -1, sizeof(::mavsdk::rpc::mission_raw::IsMissionFinishedRequest)},
-        {375, 385, -1, sizeof(::mavsdk::rpc::mission_raw::IsMissionFinishedResponse)},
-        {387, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionItem)},
-        {408, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionPlan)},
-        {417, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionProgress)},
-        {427, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionImportData)},
-        {438, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionRawResult)},
-        {448, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ProgressData)},
+        {283, -1, -1, sizeof(::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest)},
+        {291, -1, -1, sizeof(::mavsdk::rpc::mission_raw::GeofenceChangedResponse)},
+        {300, -1, -1, sizeof(::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest)},
+        {308, -1, -1, sizeof(::mavsdk::rpc::mission_raw::RallyPointsChangedResponse)},
+        {317, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionRequest)},
+        {326, 336, -1, sizeof(::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionResponse)},
+        {338, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringRequest)},
+        {347, 357, -1, sizeof(::mavsdk::rpc::mission_raw::ImportQgroundcontrolMissionFromStringResponse)},
+        {359, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionRequest)},
+        {368, 378, -1, sizeof(::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionResponse)},
+        {380, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringRequest)},
+        {389, 399, -1, sizeof(::mavsdk::rpc::mission_raw::ImportMissionPlannerMissionFromStringResponse)},
+        {401, -1, -1, sizeof(::mavsdk::rpc::mission_raw::IsMissionFinishedRequest)},
+        {409, 419, -1, sizeof(::mavsdk::rpc::mission_raw::IsMissionFinishedResponse)},
+        {421, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionItem)},
+        {442, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionPlan)},
+        {451, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionProgress)},
+        {461, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionImportData)},
+        {472, -1, -1, sizeof(::mavsdk::rpc::mission_raw::MissionRawResult)},
+        {482, -1, -1, sizeof(::mavsdk::rpc::mission_raw::ProgressData)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::mission_raw::_UploadMissionRequest_default_instance_._instance,
@@ -1683,6 +1807,10 @@ static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::mission_raw::_MissionProgressResponse_default_instance_._instance,
     &::mavsdk::rpc::mission_raw::_SubscribeMissionChangedRequest_default_instance_._instance,
     &::mavsdk::rpc::mission_raw::_MissionChangedResponse_default_instance_._instance,
+    &::mavsdk::rpc::mission_raw::_SubscribeGeofenceChangedRequest_default_instance_._instance,
+    &::mavsdk::rpc::mission_raw::_GeofenceChangedResponse_default_instance_._instance,
+    &::mavsdk::rpc::mission_raw::_SubscribeRallyPointsChangedRequest_default_instance_._instance,
+    &::mavsdk::rpc::mission_raw::_RallyPointsChangedResponse_default_instance_._instance,
     &::mavsdk::rpc::mission_raw::_ImportQgroundcontrolMissionRequest_default_instance_._instance,
     &::mavsdk::rpc::mission_raw::_ImportQgroundcontrolMissionResponse_default_instance_._instance,
     &::mavsdk::rpc::mission_raw::_ImportQgroundcontrolMissionFromStringRequest_default_instance_._instance,
@@ -1763,140 +1891,152 @@ const char descriptor_table_protodef_mission_5fraw_2fmission_5fraw_2eproto[] ABS
     ".mavsdk.rpc.mission_raw.MissionProgress\""
     " \n\036SubscribeMissionChangedRequest\"1\n\026Mis"
     "sionChangedResponse\022\027\n\017mission_changed\030\001"
-    " \001(\010\";\n\"ImportQgroundcontrolMissionReque"
-    "st\022\025\n\rqgc_plan_path\030\001 \001(\t\"\263\001\n#ImportQgro"
-    "undcontrolMissionResponse\022D\n\022mission_raw"
-    "_result\030\001 \001(\0132(.mavsdk.rpc.mission_raw.M"
-    "issionRawResult\022F\n\023mission_import_data\030\002"
-    " \001(\0132).mavsdk.rpc.mission_raw.MissionImp"
-    "ortData\"@\n,ImportQgroundcontrolMissionFr"
-    "omStringRequest\022\020\n\010qgc_plan\030\001 \001(\t\"\275\001\n-Im"
-    "portQgroundcontrolMissionFromStringRespo"
-    "nse\022D\n\022mission_raw_result\030\001 \001(\0132(.mavsdk"
-    ".rpc.mission_raw.MissionRawResult\022F\n\023mis"
-    "sion_import_data\030\002 \001(\0132).mavsdk.rpc.miss"
-    "ion_raw.MissionImportData\"B\n\"ImportMissi"
-    "onPlannerMissionRequest\022\034\n\024mission_plann"
-    "er_path\030\001 \001(\t\"\263\001\n#ImportMissionPlannerMi"
-    "ssionResponse\022D\n\022mission_raw_result\030\001 \001("
-    "\0132(.mavsdk.rpc.mission_raw.MissionRawRes"
-    "ult\022F\n\023mission_import_data\030\002 \001(\0132).mavsd"
-    "k.rpc.mission_raw.MissionImportData\"O\n,I"
-    "mportMissionPlannerMissionFromStringRequ"
-    "est\022\037\n\027mission_planner_mission\030\001 \001(\t\"\275\001\n"
-    "-ImportMissionPlannerMissionFromStringRe"
-    "sponse\022D\n\022mission_raw_result\030\001 \001(\0132(.mav"
-    "sdk.rpc.mission_raw.MissionRawResult\022F\n\023"
-    "mission_import_data\030\002 \001(\0132).mavsdk.rpc.m"
-    "ission_raw.MissionImportData\"\032\n\030IsMissio"
-    "nFinishedRequest\"v\n\031IsMissionFinishedRes"
-    "ponse\022D\n\022mission_raw_result\030\001 \001(\0132(.mavs"
-    "dk.rpc.mission_raw.MissionRawResult\022\023\n\013i"
-    "s_finished\030\002 \001(\010\"\330\001\n\013MissionItem\022\013\n\003seq\030"
-    "\001 \001(\r\022\r\n\005frame\030\002 \001(\r\022\017\n\007command\030\003 \001(\r\022\017\n"
-    "\007current\030\004 \001(\r\022\024\n\014autocontinue\030\005 \001(\r\022\016\n\006"
-    "param1\030\006 \001(\002\022\016\n\006param2\030\007 \001(\002\022\016\n\006param3\030\010"
-    " \001(\002\022\016\n\006param4\030\t \001(\002\022\t\n\001x\030\n \001(\005\022\t\n\001y\030\013 \001"
-    "(\005\022\t\n\001z\030\014 \001(\002\022\024\n\014mission_type\030\r \001(\r\"I\n\013M"
-    "issionPlan\022:\n\rmission_items\030\001 \003(\0132#.mavs"
-    "dk.rpc.mission_raw.MissionItem\"1\n\017Missio"
-    "nProgress\022\017\n\007current\030\001 \001(\005\022\r\n\005total\030\002 \001("
-    "\005\"\306\001\n\021MissionImportData\022:\n\rmission_items"
-    "\030\001 \003(\0132#.mavsdk.rpc.mission_raw.MissionI"
-    "tem\022;\n\016geofence_items\030\002 \003(\0132#.mavsdk.rpc"
-    ".mission_raw.MissionItem\0228\n\013rally_items\030"
-    "\003 \003(\0132#.mavsdk.rpc.mission_raw.MissionIt"
-    "em\"\360\005\n\020MissionRawResult\022\?\n\006result\030\001 \001(\0162"
-    "/.mavsdk.rpc.mission_raw.MissionRawResul"
-    "t.Result\022\022\n\nresult_str\030\002 \001(\t\"\206\005\n\006Result\022"
-    "\022\n\016RESULT_UNKNOWN\020\000\022\022\n\016RESULT_SUCCESS\020\001\022"
-    "\020\n\014RESULT_ERROR\020\002\022!\n\035RESULT_TOO_MANY_MIS"
-    "SION_ITEMS\020\003\022\017\n\013RESULT_BUSY\020\004\022\022\n\016RESULT_"
-    "TIMEOUT\020\005\022\033\n\027RESULT_INVALID_ARGUMENT\020\006\022\026"
-    "\n\022RESULT_UNSUPPORTED\020\007\022\037\n\033RESULT_NO_MISS"
-    "ION_AVAILABLE\020\010\022\035\n\031RESULT_TRANSFER_CANCE"
-    "LLED\020\t\022\"\n\036RESULT_FAILED_TO_OPEN_QGC_PLAN"
-    "\020\n\022#\n\037RESULT_FAILED_TO_PARSE_QGC_PLAN\020\013\022"
-    "\024\n\020RESULT_NO_SYSTEM\020\014\022\021\n\rRESULT_DENIED\020\r"
-    "\022&\n\"RESULT_MISSION_TYPE_NOT_CONSISTENT\020\016"
-    "\022\033\n\027RESULT_INVALID_SEQUENCE\020\017\022\032\n\026RESULT_"
-    "CURRENT_INVALID\020\020\022\031\n\025RESULT_PROTOCOL_ERR"
-    "OR\020\021\022%\n!RESULT_INT_MESSAGES_NOT_SUPPORTE"
-    "D\020\022\022.\n*RESULT_FAILED_TO_OPEN_MISSION_PLA"
-    "NNER_PLAN\020\023\022/\n+RESULT_FAILED_TO_PARSE_MI"
-    "SSION_PLANNER_PLAN\020\024\022\017\n\013RESULT_NEXT\020\025\")\n"
-    "\014ProgressData\022\031\n\010progress\030\001 \001(\002B\007\202\265\030\003NaN"
-    "2\310\025\n\021MissionRawService\022n\n\rUploadMission\022"
-    ",.mavsdk.rpc.mission_raw.UploadMissionRe"
-    "quest\032-.mavsdk.rpc.mission_raw.UploadMis"
-    "sionResponse\"\000\022\256\001\n\"SubscribeUploadMissio"
-    "nWithProgress\022A.mavsdk.rpc.mission_raw.S"
-    "ubscribeUploadMissionWithProgressRequest"
-    "\0329.mavsdk.rpc.mission_raw.UploadMissionW"
-    "ithProgressResponse\"\010\200\265\030\000\210\265\030\0010\001\022q\n\016Uploa"
-    "dGeofence\022-.mavsdk.rpc.mission_raw.Uploa"
-    "dGeofenceRequest\032..mavsdk.rpc.mission_ra"
-    "w.UploadGeofenceResponse\"\000\022z\n\021UploadRall"
-    "yPoints\0220.mavsdk.rpc.mission_raw.UploadR"
-    "allyPointsRequest\0321.mavsdk.rpc.mission_r"
-    "aw.UploadRallyPointsResponse\"\000\022\204\001\n\023Cance"
-    "lMissionUpload\0222.mavsdk.rpc.mission_raw."
-    "CancelMissionUploadRequest\0323.mavsdk.rpc."
-    "mission_raw.CancelMissionUploadResponse\""
-    "\004\200\265\030\001\022t\n\017DownloadMission\022..mavsdk.rpc.mi"
-    "ssion_raw.DownloadMissionRequest\032/.mavsd"
-    "k.rpc.mission_raw.DownloadMissionRespons"
-    "e\"\000\022w\n\020DownloadGeofence\022/.mavsdk.rpc.mis"
-    "sion_raw.DownloadGeofenceRequest\0320.mavsd"
-    "k.rpc.mission_raw.DownloadGeofenceRespon"
-    "se\"\000\022\200\001\n\023DownloadRallypoints\0222.mavsdk.rp"
-    "c.mission_raw.DownloadRallypointsRequest"
-    "\0323.mavsdk.rpc.mission_raw.DownloadRallyp"
-    "ointsResponse\"\000\022\212\001\n\025CancelMissionDownloa"
-    "d\0224.mavsdk.rpc.mission_raw.CancelMission"
-    "DownloadRequest\0325.mavsdk.rpc.mission_raw"
-    ".CancelMissionDownloadResponse\"\004\200\265\030\001\022k\n\014"
-    "StartMission\022+.mavsdk.rpc.mission_raw.St"
-    "artMissionRequest\032,.mavsdk.rpc.mission_r"
-    "aw.StartMissionResponse\"\000\022k\n\014PauseMissio"
-    "n\022+.mavsdk.rpc.mission_raw.PauseMissionR"
-    "equest\032,.mavsdk.rpc.mission_raw.PauseMis"
-    "sionResponse\"\000\022k\n\014ClearMission\022+.mavsdk."
-    "rpc.mission_raw.ClearMissionRequest\032,.ma"
-    "vsdk.rpc.mission_raw.ClearMissionRespons"
-    "e\"\000\022\206\001\n\025SetCurrentMissionItem\0224.mavsdk.r"
-    "pc.mission_raw.SetCurrentMissionItemRequ"
-    "est\0325.mavsdk.rpc.mission_raw.SetCurrentM"
-    "issionItemResponse\"\000\022\210\001\n\030SubscribeMissio"
-    "nProgress\0227.mavsdk.rpc.mission_raw.Subsc"
-    "ribeMissionProgressRequest\032/.mavsdk.rpc."
-    "mission_raw.MissionProgressResponse\"\0000\001\022"
-    "\211\001\n\027SubscribeMissionChanged\0226.mavsdk.rpc"
-    ".mission_raw.SubscribeMissionChangedRequ"
-    "est\032..mavsdk.rpc.mission_raw.MissionChan"
-    "gedResponse\"\004\200\265\030\0000\001\022\234\001\n\033ImportQgroundcon"
-    "trolMission\022:.mavsdk.rpc.mission_raw.Imp"
-    "ortQgroundcontrolMissionRequest\032;.mavsdk"
-    ".rpc.mission_raw.ImportQgroundcontrolMis"
-    "sionResponse\"\004\200\265\030\001\022\272\001\n%ImportQgroundcont"
-    "rolMissionFromString\022D.mavsdk.rpc.missio"
-    "n_raw.ImportQgroundcontrolMissionFromStr"
-    "ingRequest\032E.mavsdk.rpc.mission_raw.Impo"
-    "rtQgroundcontrolMissionFromStringRespons"
-    "e\"\004\200\265\030\001\022\234\001\n\033ImportMissionPlannerMission\022"
-    ":.mavsdk.rpc.mission_raw.ImportMissionPl"
-    "annerMissionRequest\032;.mavsdk.rpc.mission"
-    "_raw.ImportMissionPlannerMissionResponse"
-    "\"\004\200\265\030\001\022\272\001\n%ImportMissionPlannerMissionFr"
-    "omString\022D.mavsdk.rpc.mission_raw.Import"
-    "MissionPlannerMissionFromStringRequest\032E"
-    ".mavsdk.rpc.mission_raw.ImportMissionPla"
-    "nnerMissionFromStringResponse\"\004\200\265\030\001\022~\n\021I"
-    "sMissionFinished\0220.mavsdk.rpc.mission_ra"
-    "w.IsMissionFinishedRequest\0321.mavsdk.rpc."
-    "mission_raw.IsMissionFinishedResponse\"\004\200"
-    "\265\030\001B(\n\025io.mavsdk.mission_rawB\017MissionRaw"
-    "Protob\006proto3"
+    " \001(\010\"!\n\037SubscribeGeofenceChangedRequest\""
+    "3\n\027GeofenceChangedResponse\022\030\n\020geofence_c"
+    "hanged\030\001 \001(\010\"$\n\"SubscribeRallyPointsChan"
+    "gedRequest\":\n\032RallyPointsChangedResponse"
+    "\022\034\n\024rally_points_changed\030\001 \001(\010\";\n\"Import"
+    "QgroundcontrolMissionRequest\022\025\n\rqgc_plan"
+    "_path\030\001 \001(\t\"\263\001\n#ImportQgroundcontrolMiss"
+    "ionResponse\022D\n\022mission_raw_result\030\001 \001(\0132"
+    "(.mavsdk.rpc.mission_raw.MissionRawResul"
+    "t\022F\n\023mission_import_data\030\002 \001(\0132).mavsdk."
+    "rpc.mission_raw.MissionImportData\"@\n,Imp"
+    "ortQgroundcontrolMissionFromStringReques"
+    "t\022\020\n\010qgc_plan\030\001 \001(\t\"\275\001\n-ImportQgroundcon"
+    "trolMissionFromStringResponse\022D\n\022mission"
+    "_raw_result\030\001 \001(\0132(.mavsdk.rpc.mission_r"
+    "aw.MissionRawResult\022F\n\023mission_import_da"
+    "ta\030\002 \001(\0132).mavsdk.rpc.mission_raw.Missio"
+    "nImportData\"B\n\"ImportMissionPlannerMissi"
+    "onRequest\022\034\n\024mission_planner_path\030\001 \001(\t\""
+    "\263\001\n#ImportMissionPlannerMissionResponse\022"
+    "D\n\022mission_raw_result\030\001 \001(\0132(.mavsdk.rpc"
+    ".mission_raw.MissionRawResult\022F\n\023mission"
+    "_import_data\030\002 \001(\0132).mavsdk.rpc.mission_"
+    "raw.MissionImportData\"O\n,ImportMissionPl"
+    "annerMissionFromStringRequest\022\037\n\027mission"
+    "_planner_mission\030\001 \001(\t\"\275\001\n-ImportMission"
+    "PlannerMissionFromStringResponse\022D\n\022miss"
+    "ion_raw_result\030\001 \001(\0132(.mavsdk.rpc.missio"
+    "n_raw.MissionRawResult\022F\n\023mission_import"
+    "_data\030\002 \001(\0132).mavsdk.rpc.mission_raw.Mis"
+    "sionImportData\"\032\n\030IsMissionFinishedReque"
+    "st\"v\n\031IsMissionFinishedResponse\022D\n\022missi"
+    "on_raw_result\030\001 \001(\0132(.mavsdk.rpc.mission"
+    "_raw.MissionRawResult\022\023\n\013is_finished\030\002 \001"
+    "(\010\"\330\001\n\013MissionItem\022\013\n\003seq\030\001 \001(\r\022\r\n\005frame"
+    "\030\002 \001(\r\022\017\n\007command\030\003 \001(\r\022\017\n\007current\030\004 \001(\r"
+    "\022\024\n\014autocontinue\030\005 \001(\r\022\016\n\006param1\030\006 \001(\002\022\016"
+    "\n\006param2\030\007 \001(\002\022\016\n\006param3\030\010 \001(\002\022\016\n\006param4"
+    "\030\t \001(\002\022\t\n\001x\030\n \001(\005\022\t\n\001y\030\013 \001(\005\022\t\n\001z\030\014 \001(\002\022"
+    "\024\n\014mission_type\030\r \001(\r\"I\n\013MissionPlan\022:\n\r"
+    "mission_items\030\001 \003(\0132#.mavsdk.rpc.mission"
+    "_raw.MissionItem\"1\n\017MissionProgress\022\017\n\007c"
+    "urrent\030\001 \001(\005\022\r\n\005total\030\002 \001(\005\"\306\001\n\021MissionI"
+    "mportData\022:\n\rmission_items\030\001 \003(\0132#.mavsd"
+    "k.rpc.mission_raw.MissionItem\022;\n\016geofenc"
+    "e_items\030\002 \003(\0132#.mavsdk.rpc.mission_raw.M"
+    "issionItem\0228\n\013rally_items\030\003 \003(\0132#.mavsdk"
+    ".rpc.mission_raw.MissionItem\"\360\005\n\020Mission"
+    "RawResult\022\?\n\006result\030\001 \001(\0162/.mavsdk.rpc.m"
+    "ission_raw.MissionRawResult.Result\022\022\n\nre"
+    "sult_str\030\002 \001(\t\"\206\005\n\006Result\022\022\n\016RESULT_UNKN"
+    "OWN\020\000\022\022\n\016RESULT_SUCCESS\020\001\022\020\n\014RESULT_ERRO"
+    "R\020\002\022!\n\035RESULT_TOO_MANY_MISSION_ITEMS\020\003\022\017"
+    "\n\013RESULT_BUSY\020\004\022\022\n\016RESULT_TIMEOUT\020\005\022\033\n\027R"
+    "ESULT_INVALID_ARGUMENT\020\006\022\026\n\022RESULT_UNSUP"
+    "PORTED\020\007\022\037\n\033RESULT_NO_MISSION_AVAILABLE\020"
+    "\010\022\035\n\031RESULT_TRANSFER_CANCELLED\020\t\022\"\n\036RESU"
+    "LT_FAILED_TO_OPEN_QGC_PLAN\020\n\022#\n\037RESULT_F"
+    "AILED_TO_PARSE_QGC_PLAN\020\013\022\024\n\020RESULT_NO_S"
+    "YSTEM\020\014\022\021\n\rRESULT_DENIED\020\r\022&\n\"RESULT_MIS"
+    "SION_TYPE_NOT_CONSISTENT\020\016\022\033\n\027RESULT_INV"
+    "ALID_SEQUENCE\020\017\022\032\n\026RESULT_CURRENT_INVALI"
+    "D\020\020\022\031\n\025RESULT_PROTOCOL_ERROR\020\021\022%\n!RESULT"
+    "_INT_MESSAGES_NOT_SUPPORTED\020\022\022.\n*RESULT_"
+    "FAILED_TO_OPEN_MISSION_PLANNER_PLAN\020\023\022/\n"
+    "+RESULT_FAILED_TO_PARSE_MISSION_PLANNER_"
+    "PLAN\020\024\022\017\n\013RESULT_NEXT\020\025\")\n\014ProgressData\022"
+    "\031\n\010progress\030\001 \001(\002B\007\202\265\030\003NaN2\357\027\n\021MissionRa"
+    "wService\022n\n\rUploadMission\022,.mavsdk.rpc.m"
+    "ission_raw.UploadMissionRequest\032-.mavsdk"
+    ".rpc.mission_raw.UploadMissionResponse\"\000"
+    "\022\256\001\n\"SubscribeUploadMissionWithProgress\022"
+    "A.mavsdk.rpc.mission_raw.SubscribeUpload"
+    "MissionWithProgressRequest\0329.mavsdk.rpc."
+    "mission_raw.UploadMissionWithProgressRes"
+    "ponse\"\010\200\265\030\000\210\265\030\0010\001\022q\n\016UploadGeofence\022-.ma"
+    "vsdk.rpc.mission_raw.UploadGeofenceReque"
+    "st\032..mavsdk.rpc.mission_raw.UploadGeofen"
+    "ceResponse\"\000\022z\n\021UploadRallyPoints\0220.mavs"
+    "dk.rpc.mission_raw.UploadRallyPointsRequ"
+    "est\0321.mavsdk.rpc.mission_raw.UploadRally"
+    "PointsResponse\"\000\022\204\001\n\023CancelMissionUpload"
+    "\0222.mavsdk.rpc.mission_raw.CancelMissionU"
+    "ploadRequest\0323.mavsdk.rpc.mission_raw.Ca"
+    "ncelMissionUploadResponse\"\004\200\265\030\001\022t\n\017Downl"
+    "oadMission\022..mavsdk.rpc.mission_raw.Down"
+    "loadMissionRequest\032/.mavsdk.rpc.mission_"
+    "raw.DownloadMissionResponse\"\000\022w\n\020Downloa"
+    "dGeofence\022/.mavsdk.rpc.mission_raw.Downl"
+    "oadGeofenceRequest\0320.mavsdk.rpc.mission_"
+    "raw.DownloadGeofenceResponse\"\000\022\200\001\n\023Downl"
+    "oadRallypoints\0222.mavsdk.rpc.mission_raw."
+    "DownloadRallypointsRequest\0323.mavsdk.rpc."
+    "mission_raw.DownloadRallypointsResponse\""
+    "\000\022\212\001\n\025CancelMissionDownload\0224.mavsdk.rpc"
+    ".mission_raw.CancelMissionDownloadReques"
+    "t\0325.mavsdk.rpc.mission_raw.CancelMission"
+    "DownloadResponse\"\004\200\265\030\001\022k\n\014StartMission\022+"
+    ".mavsdk.rpc.mission_raw.StartMissionRequ"
+    "est\032,.mavsdk.rpc.mission_raw.StartMissio"
+    "nResponse\"\000\022k\n\014PauseMission\022+.mavsdk.rpc"
+    ".mission_raw.PauseMissionRequest\032,.mavsd"
+    "k.rpc.mission_raw.PauseMissionResponse\"\000"
+    "\022k\n\014ClearMission\022+.mavsdk.rpc.mission_ra"
+    "w.ClearMissionRequest\032,.mavsdk.rpc.missi"
+    "on_raw.ClearMissionResponse\"\000\022\206\001\n\025SetCur"
+    "rentMissionItem\0224.mavsdk.rpc.mission_raw"
+    ".SetCurrentMissionItemRequest\0325.mavsdk.r"
+    "pc.mission_raw.SetCurrentMissionItemResp"
+    "onse\"\000\022\210\001\n\030SubscribeMissionProgress\0227.ma"
+    "vsdk.rpc.mission_raw.SubscribeMissionPro"
+    "gressRequest\032/.mavsdk.rpc.mission_raw.Mi"
+    "ssionProgressResponse\"\0000\001\022\211\001\n\027SubscribeM"
+    "issionChanged\0226.mavsdk.rpc.mission_raw.S"
+    "ubscribeMissionChangedRequest\032..mavsdk.r"
+    "pc.mission_raw.MissionChangedResponse\"\004\200"
+    "\265\030\0000\001\022\214\001\n\030SubscribeGeofenceChanged\0227.mav"
+    "sdk.rpc.mission_raw.SubscribeGeofenceCha"
+    "ngedRequest\032/.mavsdk.rpc.mission_raw.Geo"
+    "fenceChangedResponse\"\004\200\265\030\0000\001\022\225\001\n\033Subscri"
+    "beRallyPointsChanged\022:.mavsdk.rpc.missio"
+    "n_raw.SubscribeRallyPointsChangedRequest"
+    "\0322.mavsdk.rpc.mission_raw.RallyPointsCha"
+    "ngedResponse\"\004\200\265\030\0000\001\022\234\001\n\033ImportQgroundco"
+    "ntrolMission\022:.mavsdk.rpc.mission_raw.Im"
+    "portQgroundcontrolMissionRequest\032;.mavsd"
+    "k.rpc.mission_raw.ImportQgroundcontrolMi"
+    "ssionResponse\"\004\200\265\030\001\022\272\001\n%ImportQgroundcon"
+    "trolMissionFromString\022D.mavsdk.rpc.missi"
+    "on_raw.ImportQgroundcontrolMissionFromSt"
+    "ringRequest\032E.mavsdk.rpc.mission_raw.Imp"
+    "ortQgroundcontrolMissionFromStringRespon"
+    "se\"\004\200\265\030\001\022\234\001\n\033ImportMissionPlannerMission"
+    "\022:.mavsdk.rpc.mission_raw.ImportMissionP"
+    "lannerMissionRequest\032;.mavsdk.rpc.missio"
+    "n_raw.ImportMissionPlannerMissionRespons"
+    "e\"\004\200\265\030\001\022\272\001\n%ImportMissionPlannerMissionF"
+    "romString\022D.mavsdk.rpc.mission_raw.Impor"
+    "tMissionPlannerMissionFromStringRequest\032"
+    "E.mavsdk.rpc.mission_raw.ImportMissionPl"
+    "annerMissionFromStringResponse\"\004\200\265\030\001\022~\n\021"
+    "IsMissionFinished\0220.mavsdk.rpc.mission_r"
+    "aw.IsMissionFinishedRequest\0321.mavsdk.rpc"
+    ".mission_raw.IsMissionFinishedResponse\"\004"
+    "\200\265\030\001B(\n\025io.mavsdk.mission_rawB\017MissionRa"
+    "wProtob\006proto3"
 };
 static const ::_pbi::DescriptorTable* const descriptor_table_mission_5fraw_2fmission_5fraw_2eproto_deps[1] =
     {
@@ -1906,13 +2046,13 @@ static ::absl::once_flag descriptor_table_mission_5fraw_2fmission_5fraw_2eproto_
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_mission_5fraw_2fmission_5fraw_2eproto = {
     false,
     false,
-    7773,
+    8254,
     descriptor_table_protodef_mission_5fraw_2fmission_5fraw_2eproto,
     "mission_raw/mission_raw.proto",
     &descriptor_table_mission_5fraw_2fmission_5fraw_2eproto_once,
     descriptor_table_mission_5fraw_2fmission_5fraw_2eproto_deps,
     1,
-    46,
+    50,
     schemas,
     file_default_instances,
     TableStruct_mission_5fraw_2fmission_5fraw_2eproto::offsets,
@@ -8068,6 +8208,624 @@ void MissionChangedResponse::InternalSwap(MissionChangedResponse* PROTOBUF_RESTR
 }
 
 ::google::protobuf::Metadata MissionChangedResponse::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class SubscribeGeofenceChangedRequest::_Internal {
+ public:
+};
+
+SubscribeGeofenceChangedRequest::SubscribeGeofenceChangedRequest(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.mission_raw.SubscribeGeofenceChangedRequest)
+}
+SubscribeGeofenceChangedRequest::SubscribeGeofenceChangedRequest(
+    ::google::protobuf::Arena* arena,
+    const SubscribeGeofenceChangedRequest& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SubscribeGeofenceChangedRequest* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.mission_raw.SubscribeGeofenceChangedRequest)
+}
+
+inline void* SubscribeGeofenceChangedRequest::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) SubscribeGeofenceChangedRequest(arena);
+}
+constexpr auto SubscribeGeofenceChangedRequest::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(SubscribeGeofenceChangedRequest),
+                                            alignof(SubscribeGeofenceChangedRequest));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull SubscribeGeofenceChangedRequest::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_SubscribeGeofenceChangedRequest_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &SubscribeGeofenceChangedRequest::MergeImpl,
+        ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<SubscribeGeofenceChangedRequest>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &SubscribeGeofenceChangedRequest::SharedDtor,
+        ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<SubscribeGeofenceChangedRequest>(), &SubscribeGeofenceChangedRequest::ByteSizeLong,
+            &SubscribeGeofenceChangedRequest::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(SubscribeGeofenceChangedRequest, _impl_._cached_size_),
+        false,
+    },
+    &SubscribeGeofenceChangedRequest::kDescriptorMethods,
+    &descriptor_table_mission_5fraw_2fmission_5fraw_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* SubscribeGeofenceChangedRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 0, 0, 0, 2> SubscribeGeofenceChangedRequest::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    0, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967295,  // skipmap
+    offsetof(decltype(_table_), field_names),  // no field_entries
+    0,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::mission_raw::SubscribeGeofenceChangedRequest>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    {::_pbi::TcParser::MiniParse, {}},
+  }}, {{
+    65535, 65535
+  }},
+  // no field_entries, or aux_entries
+  {{
+  }},
+};
+
+
+
+
+
+
+
+
+::google::protobuf::Metadata SubscribeGeofenceChangedRequest::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class GeofenceChangedResponse::_Internal {
+ public:
+};
+
+GeofenceChangedResponse::GeofenceChangedResponse(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.mission_raw.GeofenceChangedResponse)
+}
+GeofenceChangedResponse::GeofenceChangedResponse(
+    ::google::protobuf::Arena* arena, const GeofenceChangedResponse& from)
+    : GeofenceChangedResponse(arena) {
+  MergeFrom(from);
+}
+inline PROTOBUF_NDEBUG_INLINE GeofenceChangedResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void GeofenceChangedResponse::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.geofence_changed_ = {};
+}
+GeofenceChangedResponse::~GeofenceChangedResponse() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.mission_raw.GeofenceChangedResponse)
+  SharedDtor(*this);
+}
+inline void GeofenceChangedResponse::SharedDtor(MessageLite& self) {
+  GeofenceChangedResponse& this_ = static_cast<GeofenceChangedResponse&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+inline void* GeofenceChangedResponse::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) GeofenceChangedResponse(arena);
+}
+constexpr auto GeofenceChangedResponse::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GeofenceChangedResponse),
+                                            alignof(GeofenceChangedResponse));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull GeofenceChangedResponse::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_GeofenceChangedResponse_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &GeofenceChangedResponse::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<GeofenceChangedResponse>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &GeofenceChangedResponse::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<GeofenceChangedResponse>(), &GeofenceChangedResponse::ByteSizeLong,
+            &GeofenceChangedResponse::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(GeofenceChangedResponse, _impl_._cached_size_),
+        false,
+    },
+    &GeofenceChangedResponse::kDescriptorMethods,
+    &descriptor_table_mission_5fraw_2fmission_5fraw_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* GeofenceChangedResponse::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 0, 0, 2> GeofenceChangedResponse::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::mission_raw::GeofenceChangedResponse>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // bool geofence_changed = 1;
+    {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(GeofenceChangedResponse, _impl_.geofence_changed_), 63>(),
+     {8, 63, 0, PROTOBUF_FIELD_OFFSET(GeofenceChangedResponse, _impl_.geofence_changed_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // bool geofence_changed = 1;
+    {PROTOBUF_FIELD_OFFSET(GeofenceChangedResponse, _impl_.geofence_changed_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kBool)},
+  }},
+  // no aux_entries
+  {{
+  }},
+};
+
+PROTOBUF_NOINLINE void GeofenceChangedResponse::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.mission_raw.GeofenceChangedResponse)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  _impl_.geofence_changed_ = false;
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* GeofenceChangedResponse::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const GeofenceChangedResponse& this_ = static_cast<const GeofenceChangedResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* GeofenceChangedResponse::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const GeofenceChangedResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.mission_raw.GeofenceChangedResponse)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          // bool geofence_changed = 1;
+          if (this_._internal_geofence_changed() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteBoolToArray(
+                1, this_._internal_geofence_changed(), target);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.mission_raw.GeofenceChangedResponse)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t GeofenceChangedResponse::ByteSizeLong(const MessageLite& base) {
+          const GeofenceChangedResponse& this_ = static_cast<const GeofenceChangedResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t GeofenceChangedResponse::ByteSizeLong() const {
+          const GeofenceChangedResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.mission_raw.GeofenceChangedResponse)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // bool geofence_changed = 1;
+            if (this_._internal_geofence_changed() != 0) {
+              total_size += 2;
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void GeofenceChangedResponse::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<GeofenceChangedResponse*>(&to_msg);
+  auto& from = static_cast<const GeofenceChangedResponse&>(from_msg);
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.mission_raw.GeofenceChangedResponse)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  if (from._internal_geofence_changed() != 0) {
+    _this->_impl_.geofence_changed_ = from._impl_.geofence_changed_;
+  }
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void GeofenceChangedResponse::CopyFrom(const GeofenceChangedResponse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.mission_raw.GeofenceChangedResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GeofenceChangedResponse::InternalSwap(GeofenceChangedResponse* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+        swap(_impl_.geofence_changed_, other->_impl_.geofence_changed_);
+}
+
+::google::protobuf::Metadata GeofenceChangedResponse::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class SubscribeRallyPointsChangedRequest::_Internal {
+ public:
+};
+
+SubscribeRallyPointsChangedRequest::SubscribeRallyPointsChangedRequest(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.mission_raw.SubscribeRallyPointsChangedRequest)
+}
+SubscribeRallyPointsChangedRequest::SubscribeRallyPointsChangedRequest(
+    ::google::protobuf::Arena* arena,
+    const SubscribeRallyPointsChangedRequest& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SubscribeRallyPointsChangedRequest* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.mission_raw.SubscribeRallyPointsChangedRequest)
+}
+
+inline void* SubscribeRallyPointsChangedRequest::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) SubscribeRallyPointsChangedRequest(arena);
+}
+constexpr auto SubscribeRallyPointsChangedRequest::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(SubscribeRallyPointsChangedRequest),
+                                            alignof(SubscribeRallyPointsChangedRequest));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull SubscribeRallyPointsChangedRequest::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_SubscribeRallyPointsChangedRequest_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &SubscribeRallyPointsChangedRequest::MergeImpl,
+        ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<SubscribeRallyPointsChangedRequest>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &SubscribeRallyPointsChangedRequest::SharedDtor,
+        ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<SubscribeRallyPointsChangedRequest>(), &SubscribeRallyPointsChangedRequest::ByteSizeLong,
+            &SubscribeRallyPointsChangedRequest::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(SubscribeRallyPointsChangedRequest, _impl_._cached_size_),
+        false,
+    },
+    &SubscribeRallyPointsChangedRequest::kDescriptorMethods,
+    &descriptor_table_mission_5fraw_2fmission_5fraw_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* SubscribeRallyPointsChangedRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 0, 0, 0, 2> SubscribeRallyPointsChangedRequest::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    0, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967295,  // skipmap
+    offsetof(decltype(_table_), field_names),  // no field_entries
+    0,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::mission_raw::SubscribeRallyPointsChangedRequest>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    {::_pbi::TcParser::MiniParse, {}},
+  }}, {{
+    65535, 65535
+  }},
+  // no field_entries, or aux_entries
+  {{
+  }},
+};
+
+
+
+
+
+
+
+
+::google::protobuf::Metadata SubscribeRallyPointsChangedRequest::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class RallyPointsChangedResponse::_Internal {
+ public:
+};
+
+RallyPointsChangedResponse::RallyPointsChangedResponse(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.mission_raw.RallyPointsChangedResponse)
+}
+RallyPointsChangedResponse::RallyPointsChangedResponse(
+    ::google::protobuf::Arena* arena, const RallyPointsChangedResponse& from)
+    : RallyPointsChangedResponse(arena) {
+  MergeFrom(from);
+}
+inline PROTOBUF_NDEBUG_INLINE RallyPointsChangedResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void RallyPointsChangedResponse::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.rally_points_changed_ = {};
+}
+RallyPointsChangedResponse::~RallyPointsChangedResponse() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.mission_raw.RallyPointsChangedResponse)
+  SharedDtor(*this);
+}
+inline void RallyPointsChangedResponse::SharedDtor(MessageLite& self) {
+  RallyPointsChangedResponse& this_ = static_cast<RallyPointsChangedResponse&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+inline void* RallyPointsChangedResponse::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) RallyPointsChangedResponse(arena);
+}
+constexpr auto RallyPointsChangedResponse::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(RallyPointsChangedResponse),
+                                            alignof(RallyPointsChangedResponse));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull RallyPointsChangedResponse::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_RallyPointsChangedResponse_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &RallyPointsChangedResponse::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<RallyPointsChangedResponse>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &RallyPointsChangedResponse::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<RallyPointsChangedResponse>(), &RallyPointsChangedResponse::ByteSizeLong,
+            &RallyPointsChangedResponse::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(RallyPointsChangedResponse, _impl_._cached_size_),
+        false,
+    },
+    &RallyPointsChangedResponse::kDescriptorMethods,
+    &descriptor_table_mission_5fraw_2fmission_5fraw_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* RallyPointsChangedResponse::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 0, 0, 2> RallyPointsChangedResponse::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::mission_raw::RallyPointsChangedResponse>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // bool rally_points_changed = 1;
+    {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(RallyPointsChangedResponse, _impl_.rally_points_changed_), 63>(),
+     {8, 63, 0, PROTOBUF_FIELD_OFFSET(RallyPointsChangedResponse, _impl_.rally_points_changed_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // bool rally_points_changed = 1;
+    {PROTOBUF_FIELD_OFFSET(RallyPointsChangedResponse, _impl_.rally_points_changed_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kBool)},
+  }},
+  // no aux_entries
+  {{
+  }},
+};
+
+PROTOBUF_NOINLINE void RallyPointsChangedResponse::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.mission_raw.RallyPointsChangedResponse)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  _impl_.rally_points_changed_ = false;
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* RallyPointsChangedResponse::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const RallyPointsChangedResponse& this_ = static_cast<const RallyPointsChangedResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* RallyPointsChangedResponse::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const RallyPointsChangedResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.mission_raw.RallyPointsChangedResponse)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          // bool rally_points_changed = 1;
+          if (this_._internal_rally_points_changed() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteBoolToArray(
+                1, this_._internal_rally_points_changed(), target);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.mission_raw.RallyPointsChangedResponse)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t RallyPointsChangedResponse::ByteSizeLong(const MessageLite& base) {
+          const RallyPointsChangedResponse& this_ = static_cast<const RallyPointsChangedResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t RallyPointsChangedResponse::ByteSizeLong() const {
+          const RallyPointsChangedResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.mission_raw.RallyPointsChangedResponse)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // bool rally_points_changed = 1;
+            if (this_._internal_rally_points_changed() != 0) {
+              total_size += 2;
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void RallyPointsChangedResponse::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<RallyPointsChangedResponse*>(&to_msg);
+  auto& from = static_cast<const RallyPointsChangedResponse&>(from_msg);
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.mission_raw.RallyPointsChangedResponse)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  if (from._internal_rally_points_changed() != 0) {
+    _this->_impl_.rally_points_changed_ = from._impl_.rally_points_changed_;
+  }
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void RallyPointsChangedResponse::CopyFrom(const RallyPointsChangedResponse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.mission_raw.RallyPointsChangedResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void RallyPointsChangedResponse::InternalSwap(RallyPointsChangedResponse* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+        swap(_impl_.rally_points_changed_, other->_impl_.rally_points_changed_);
+}
+
+::google::protobuf::Metadata RallyPointsChangedResponse::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================

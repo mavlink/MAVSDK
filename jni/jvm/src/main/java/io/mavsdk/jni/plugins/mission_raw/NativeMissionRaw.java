@@ -174,6 +174,16 @@ public final class NativeMissionRaw {
         void invoke(boolean value);
     }
 
+    @FunctionalInterface
+    public interface GeofenceChangedCallback {
+        void invoke(boolean value);
+    }
+
+    @FunctionalInterface
+    public interface RallyPointsChangedCallback {
+        void invoke(boolean value);
+    }
+
     public static native long create(long systemHandle);
 
     public static native void destroy(long pluginHandle);
@@ -233,6 +243,14 @@ public final class NativeMissionRaw {
     public static native long subscribeMissionChanged(long pluginHandle, MissionChangedCallback callback);
 
     public static native void unsubscribeMissionChanged(long pluginHandle, long subscriptionHandle);
+
+    public static native long subscribeGeofenceChanged(long pluginHandle, GeofenceChangedCallback callback);
+
+    public static native void unsubscribeGeofenceChanged(long pluginHandle, long subscriptionHandle);
+
+    public static native long subscribeRallyPointsChanged(long pluginHandle, RallyPointsChangedCallback callback);
+
+    public static native void unsubscribeRallyPointsChanged(long pluginHandle, long subscriptionHandle);
 
     public static native MissionImportData importQgroundcontrolMission(long pluginHandle, String qgcPlanPath);
 

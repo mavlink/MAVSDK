@@ -428,6 +428,34 @@ class MissionRaw internal constructor(private val native: MissionRawNative) {
     }
 
     /**
+     * Subscribes to geofence changed.
+     *
+     * This notification can be used to be informed if the geofence has been uploaded or changed by
+     * a ground station or companion computer.
+     *
+     * @param callback Callback to notify about change.
+     * @return Geofence has changed
+     */
+    fun subscribeGeofenceChanged(): Flow<Boolean> = callbackFlow {
+        val subscriptionHandle = native.subscribeGeofenceChanged() { value -> trySend(value) }
+        awaitClose { native.unsubscribeGeofenceChanged(subscriptionHandle) }
+    }
+
+    /**
+     * Subscribes to rally points changed.
+     *
+     * This notification can be used to be informed if the rally points have been uploaded or
+     * changed by a ground station or companion computer.
+     *
+     * @param callback Callback to notify about change.
+     * @return Rally points have changed
+     */
+    fun subscribeRallyPointsChanged(): Flow<Boolean> = callbackFlow {
+        val subscriptionHandle = native.subscribeRallyPointsChanged() { value -> trySend(value) }
+        awaitClose { native.unsubscribeRallyPointsChanged(subscriptionHandle) }
+    }
+
+    /**
      * Import a QGroundControl missions in JSON .plan format, from a file.
      *
      * Supported:
@@ -542,6 +570,14 @@ internal interface MissionRawNative {
     fun subscribeMissionChanged(callback: (Boolean) -> Unit): Long
 
     fun unsubscribeMissionChanged(subscriptionHandle: Long)
+
+    fun subscribeGeofenceChanged(callback: (Boolean) -> Unit): Long
+
+    fun unsubscribeGeofenceChanged(subscriptionHandle: Long)
+
+    fun subscribeRallyPointsChanged(callback: (Boolean) -> Unit): Long
+
+    fun unsubscribeRallyPointsChanged(subscriptionHandle: Long)
 
     fun importQgroundcontrolMission(qgcPlanPath: String): MissionRaw.MissionImportData
 

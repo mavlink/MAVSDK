@@ -35,6 +35,10 @@ std::function< void([MissionProgress](structmavsdk_1_1_mission_raw_1_1_mission_p
 [Handle](classmavsdk_1_1_handle.md)< [MissionProgress](structmavsdk_1_1_mission_raw_1_1_mission_progress.md) > [MissionProgressHandle](#classmavsdk_1_1_mission_raw_1a34e0eaf9922daa5d27d2b044eae7885c) | [Handle](classmavsdk_1_1_handle.md) type for subscribe_mission_progress.
 std::function< void(bool)> [MissionChangedCallback](#classmavsdk_1_1_mission_raw_1ac22d81eefc5e883cdb6baf792a7487e6) | Callback type for subscribe_mission_changed.
 [Handle](classmavsdk_1_1_handle.md)< bool > [MissionChangedHandle](#classmavsdk_1_1_mission_raw_1a46da6d8a53822fd5fbd7b2a414624c5c) | [Handle](classmavsdk_1_1_handle.md) type for subscribe_mission_changed.
+std::function< void(bool)> [GeofenceChangedCallback](#classmavsdk_1_1_mission_raw_1a3ea2e4d15f661769c7cf9131d47816ef) | Callback type for subscribe_geofence_changed.
+[Handle](classmavsdk_1_1_handle.md)< bool > [GeofenceChangedHandle](#classmavsdk_1_1_mission_raw_1a1169e4c29cc4d8c606b81a37c9e0fbf1) | [Handle](classmavsdk_1_1_handle.md) type for subscribe_geofence_changed.
+std::function< void(bool)> [RallyPointsChangedCallback](#classmavsdk_1_1_mission_raw_1a66fe4cf07a5bdfcf7889243dd6d88a02) | Callback type for subscribe_rally_points_changed.
+[Handle](classmavsdk_1_1_handle.md)< bool > [RallyPointsChangedHandle](#classmavsdk_1_1_mission_raw_1ab416a801f7a5fb2fa414cf3e720ee8d2) | [Handle](classmavsdk_1_1_handle.md) type for subscribe_rally_points_changed.
 
 ## Public Member Functions
 
@@ -73,6 +77,10 @@ void | [unsubscribe_mission_progress](#classmavsdk_1_1_mission_raw_1ac46f08b5270
 [MissionProgress](structmavsdk_1_1_mission_raw_1_1_mission_progress.md) | [mission_progress](#classmavsdk_1_1_mission_raw_1a3200dea1094926a4dd54f079f21b94e1) () const | Poll for '[MissionProgress](structmavsdk_1_1_mission_raw_1_1_mission_progress.md)' (blocking).
 [MissionChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a46da6d8a53822fd5fbd7b2a414624c5c) | [subscribe_mission_changed](#classmavsdk_1_1_mission_raw_1ad4a2991e1a8f9423270af4220309edfb) (const [MissionChangedCallback](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1ac22d81eefc5e883cdb6baf792a7487e6) & callback) | Subscribes to mission changed.
 void | [unsubscribe_mission_changed](#classmavsdk_1_1_mission_raw_1ac6cd7602b2e5b46ad0ea1cf8bf602a0c) ([MissionChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a46da6d8a53822fd5fbd7b2a414624c5c) handle) | Unsubscribe from subscribe_mission_changed.
+[GeofenceChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a1169e4c29cc4d8c606b81a37c9e0fbf1) | [subscribe_geofence_changed](#classmavsdk_1_1_mission_raw_1a78f5f0bb4c02de8ddc6f39f0668b8254) (const [GeofenceChangedCallback](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a3ea2e4d15f661769c7cf9131d47816ef) & callback) | Subscribes to geofence changed.
+void | [unsubscribe_geofence_changed](#classmavsdk_1_1_mission_raw_1a9a53ff2c5ae5d8e98bf70d3227f75e11) ([GeofenceChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a1169e4c29cc4d8c606b81a37c9e0fbf1) handle) | Unsubscribe from subscribe_geofence_changed.
+[RallyPointsChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1ab416a801f7a5fb2fa414cf3e720ee8d2) | [subscribe_rally_points_changed](#classmavsdk_1_1_mission_raw_1a14f6df1abbed89bfe8f539e56b9bce65) (const [RallyPointsChangedCallback](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a66fe4cf07a5bdfcf7889243dd6d88a02) & callback) | Subscribes to rally points changed.
+void | [unsubscribe_rally_points_changed](#classmavsdk_1_1_mission_raw_1af5452fd4c0d5c8c464152eceeccb6b3c) ([RallyPointsChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1ab416a801f7a5fb2fa414cf3e720ee8d2) handle) | Unsubscribe from subscribe_rally_points_changed.
 std::pair< [Result](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a7ea2a624818ebb5a3e209cc275d58eaf), [MissionRaw::MissionImportData](structmavsdk_1_1_mission_raw_1_1_mission_import_data.md) > | [import_qgroundcontrol_mission](#classmavsdk_1_1_mission_raw_1a2a4ca261c37737e691c6954693d6d0a5) (std::string qgc_plan_path)const | Import a QGroundControl missions in JSON .plan format, from a file.
 std::pair< [Result](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a7ea2a624818ebb5a3e209cc275d58eaf), [MissionRaw::MissionImportData](structmavsdk_1_1_mission_raw_1_1_mission_import_data.md) > | [import_qgroundcontrol_mission_from_string](#classmavsdk_1_1_mission_raw_1a4a1b55650120d8af0ce7fa037f6b5ce9) (std::string qgc_plan)const | Import a QGroundControl missions in JSON .plan format, from a string.
 std::pair< [Result](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a7ea2a624818ebb5a3e209cc275d58eaf), [MissionRaw::MissionImportData](structmavsdk_1_1_mission_raw_1_1_mission_import_data.md) > | [import_mission_planner_mission](#classmavsdk_1_1_mission_raw_1abf8ac0f813d4dff4f0fe3acce0b39163) (std::string mission_planner_path)const | Import a [Mission](classmavsdk_1_1_mission.md) Planner mission in QGC WPL 110 format, from a file.
@@ -233,6 +241,46 @@ using mavsdk::MissionRaw::MissionChangedHandle =  Handle<bool>
 
 
 [Handle](classmavsdk_1_1_handle.md) type for subscribe_mission_changed.
+
+
+### typedef GeofenceChangedCallback {#classmavsdk_1_1_mission_raw_1a3ea2e4d15f661769c7cf9131d47816ef}
+
+```cpp
+using mavsdk::MissionRaw::GeofenceChangedCallback =  std::function<void(bool)>
+```
+
+
+Callback type for subscribe_geofence_changed.
+
+
+### typedef GeofenceChangedHandle {#classmavsdk_1_1_mission_raw_1a1169e4c29cc4d8c606b81a37c9e0fbf1}
+
+```cpp
+using mavsdk::MissionRaw::GeofenceChangedHandle =  Handle<bool>
+```
+
+
+[Handle](classmavsdk_1_1_handle.md) type for subscribe_geofence_changed.
+
+
+### typedef RallyPointsChangedCallback {#classmavsdk_1_1_mission_raw_1a66fe4cf07a5bdfcf7889243dd6d88a02}
+
+```cpp
+using mavsdk::MissionRaw::RallyPointsChangedCallback =  std::function<void(bool)>
+```
+
+
+Callback type for subscribe_rally_points_changed.
+
+
+### typedef RallyPointsChangedHandle {#classmavsdk_1_1_mission_raw_1ab416a801f7a5fb2fa414cf3e720ee8d2}
+
+```cpp
+using mavsdk::MissionRaw::RallyPointsChangedHandle =  Handle<bool>
+```
+
+
+[Handle](classmavsdk_1_1_handle.md) type for subscribe_rally_points_changed.
 
 
 ## Member Enumeration Documentation
@@ -711,6 +759,68 @@ Unsubscribe from subscribe_mission_changed.
 **Parameters**
 
 * [MissionChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a46da6d8a53822fd5fbd7b2a414624c5c) **handle** - 
+
+### subscribe_geofence_changed() {#classmavsdk_1_1_mission_raw_1a78f5f0bb4c02de8ddc6f39f0668b8254}
+```cpp
+GeofenceChangedHandle mavsdk::MissionRaw::subscribe_geofence_changed(const GeofenceChangedCallback &callback)
+```
+
+
+Subscribes to geofence changed.
+
+This notification can be used to be informed if the geofence has been uploaded or changed by a ground station or companion computer.
+
+**Parameters**
+
+* const [GeofenceChangedCallback](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a3ea2e4d15f661769c7cf9131d47816ef)& **callback** - Callback to notify about change.
+
+**Returns**
+
+&emsp;[GeofenceChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a1169e4c29cc4d8c606b81a37c9e0fbf1) - 
+
+### unsubscribe_geofence_changed() {#classmavsdk_1_1_mission_raw_1a9a53ff2c5ae5d8e98bf70d3227f75e11}
+```cpp
+void mavsdk::MissionRaw::unsubscribe_geofence_changed(GeofenceChangedHandle handle)
+```
+
+
+Unsubscribe from subscribe_geofence_changed.
+
+
+**Parameters**
+
+* [GeofenceChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a1169e4c29cc4d8c606b81a37c9e0fbf1) **handle** - 
+
+### subscribe_rally_points_changed() {#classmavsdk_1_1_mission_raw_1a14f6df1abbed89bfe8f539e56b9bce65}
+```cpp
+RallyPointsChangedHandle mavsdk::MissionRaw::subscribe_rally_points_changed(const RallyPointsChangedCallback &callback)
+```
+
+
+Subscribes to rally points changed.
+
+This notification can be used to be informed if the rally points have been uploaded or changed by a ground station or companion computer.
+
+**Parameters**
+
+* const [RallyPointsChangedCallback](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1a66fe4cf07a5bdfcf7889243dd6d88a02)& **callback** - Callback to notify about change.
+
+**Returns**
+
+&emsp;[RallyPointsChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1ab416a801f7a5fb2fa414cf3e720ee8d2) - 
+
+### unsubscribe_rally_points_changed() {#classmavsdk_1_1_mission_raw_1af5452fd4c0d5c8c464152eceeccb6b3c}
+```cpp
+void mavsdk::MissionRaw::unsubscribe_rally_points_changed(RallyPointsChangedHandle handle)
+```
+
+
+Unsubscribe from subscribe_rally_points_changed.
+
+
+**Parameters**
+
+* [RallyPointsChangedHandle](classmavsdk_1_1_mission_raw.md#classmavsdk_1_1_mission_raw_1ab416a801f7a5fb2fa414cf3e720ee8d2) **handle** - 
 
 ### import_qgroundcontrol_mission() {#classmavsdk_1_1_mission_raw_1a2a4ca261c37737e691c6954693d6d0a5}
 ```cpp

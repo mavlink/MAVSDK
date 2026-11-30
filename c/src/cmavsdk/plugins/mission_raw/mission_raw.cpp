@@ -1022,6 +1022,84 @@ void mavsdk_mission_raw_unsubscribe_mission_changed(
 }
 
 
+// GeofenceChanged async
+mavsdk_mission_raw_geofence_changed_handle_t mavsdk_mission_raw_subscribe_geofence_changed(
+    mavsdk_mission_raw_t mission_raw,
+    mavsdk_mission_raw_geofence_changed_callback_t callback,
+    void* user_data)
+{
+    auto wrapper = reinterpret_cast<mavsdk_mission_raw_wrapper*>(mission_raw);
+
+    auto cpp_handle =    wrapper->cpp_plugin->subscribe_geofence_changed(
+        [callback, user_data](
+            bool value) {
+                if (callback) {
+                    callback(
+                        value,
+                        user_data);
+                }
+        });
+
+    auto cpp_handle_ptr = new mavsdk::MissionRaw::GeofenceChangedHandle(std::move(cpp_handle));
+
+    return reinterpret_cast<mavsdk_mission_raw_geofence_changed_handle_t>(cpp_handle_ptr);
+}
+
+void mavsdk_mission_raw_unsubscribe_geofence_changed(
+    mavsdk_mission_raw_t mission_raw,
+    mavsdk_mission_raw_geofence_changed_handle_t handle)
+{
+    if (mission_raw == nullptr || handle == nullptr) {
+        return;
+    }
+
+    auto wrapper = reinterpret_cast<mavsdk_mission_raw_wrapper*>(mission_raw);
+    auto cpp_handle = reinterpret_cast<mavsdk::MissionRaw::GeofenceChangedHandle*>(handle);
+
+    wrapper->cpp_plugin->unsubscribe_geofence_changed(std::move(*cpp_handle));
+    delete cpp_handle;
+}
+
+
+// RallyPointsChanged async
+mavsdk_mission_raw_rally_points_changed_handle_t mavsdk_mission_raw_subscribe_rally_points_changed(
+    mavsdk_mission_raw_t mission_raw,
+    mavsdk_mission_raw_rally_points_changed_callback_t callback,
+    void* user_data)
+{
+    auto wrapper = reinterpret_cast<mavsdk_mission_raw_wrapper*>(mission_raw);
+
+    auto cpp_handle =    wrapper->cpp_plugin->subscribe_rally_points_changed(
+        [callback, user_data](
+            bool value) {
+                if (callback) {
+                    callback(
+                        value,
+                        user_data);
+                }
+        });
+
+    auto cpp_handle_ptr = new mavsdk::MissionRaw::RallyPointsChangedHandle(std::move(cpp_handle));
+
+    return reinterpret_cast<mavsdk_mission_raw_rally_points_changed_handle_t>(cpp_handle_ptr);
+}
+
+void mavsdk_mission_raw_unsubscribe_rally_points_changed(
+    mavsdk_mission_raw_t mission_raw,
+    mavsdk_mission_raw_rally_points_changed_handle_t handle)
+{
+    if (mission_raw == nullptr || handle == nullptr) {
+        return;
+    }
+
+    auto wrapper = reinterpret_cast<mavsdk_mission_raw_wrapper*>(mission_raw);
+    auto cpp_handle = reinterpret_cast<mavsdk::MissionRaw::RallyPointsChangedHandle*>(handle);
+
+    wrapper->cpp_plugin->unsubscribe_rally_points_changed(std::move(*cpp_handle));
+    delete cpp_handle;
+}
+
+
 
 // ImportQgroundcontrolMission sync
 mavsdk_mission_raw_result_t

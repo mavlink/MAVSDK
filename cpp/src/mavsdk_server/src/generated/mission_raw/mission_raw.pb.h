@@ -93,6 +93,9 @@ extern DownloadRallypointsRequestDefaultTypeInternal _DownloadRallypointsRequest
 class DownloadRallypointsResponse;
 struct DownloadRallypointsResponseDefaultTypeInternal;
 extern DownloadRallypointsResponseDefaultTypeInternal _DownloadRallypointsResponse_default_instance_;
+class GeofenceChangedResponse;
+struct GeofenceChangedResponseDefaultTypeInternal;
+extern GeofenceChangedResponseDefaultTypeInternal _GeofenceChangedResponse_default_instance_;
 class ImportMissionPlannerMissionFromStringRequest;
 struct ImportMissionPlannerMissionFromStringRequestDefaultTypeInternal;
 extern ImportMissionPlannerMissionFromStringRequestDefaultTypeInternal _ImportMissionPlannerMissionFromStringRequest_default_instance_;
@@ -153,6 +156,9 @@ extern PauseMissionResponseDefaultTypeInternal _PauseMissionResponse_default_ins
 class ProgressData;
 struct ProgressDataDefaultTypeInternal;
 extern ProgressDataDefaultTypeInternal _ProgressData_default_instance_;
+class RallyPointsChangedResponse;
+struct RallyPointsChangedResponseDefaultTypeInternal;
+extern RallyPointsChangedResponseDefaultTypeInternal _RallyPointsChangedResponse_default_instance_;
 class SetCurrentMissionItemRequest;
 struct SetCurrentMissionItemRequestDefaultTypeInternal;
 extern SetCurrentMissionItemRequestDefaultTypeInternal _SetCurrentMissionItemRequest_default_instance_;
@@ -165,12 +171,18 @@ extern StartMissionRequestDefaultTypeInternal _StartMissionRequest_default_insta
 class StartMissionResponse;
 struct StartMissionResponseDefaultTypeInternal;
 extern StartMissionResponseDefaultTypeInternal _StartMissionResponse_default_instance_;
+class SubscribeGeofenceChangedRequest;
+struct SubscribeGeofenceChangedRequestDefaultTypeInternal;
+extern SubscribeGeofenceChangedRequestDefaultTypeInternal _SubscribeGeofenceChangedRequest_default_instance_;
 class SubscribeMissionChangedRequest;
 struct SubscribeMissionChangedRequestDefaultTypeInternal;
 extern SubscribeMissionChangedRequestDefaultTypeInternal _SubscribeMissionChangedRequest_default_instance_;
 class SubscribeMissionProgressRequest;
 struct SubscribeMissionProgressRequestDefaultTypeInternal;
 extern SubscribeMissionProgressRequestDefaultTypeInternal _SubscribeMissionProgressRequest_default_instance_;
+class SubscribeRallyPointsChangedRequest;
+struct SubscribeRallyPointsChangedRequestDefaultTypeInternal;
+extern SubscribeRallyPointsChangedRequestDefaultTypeInternal _SubscribeRallyPointsChangedRequest_default_instance_;
 class SubscribeUploadMissionWithProgressRequest;
 struct SubscribeUploadMissionWithProgressRequestDefaultTypeInternal;
 extern SubscribeUploadMissionWithProgressRequestDefaultTypeInternal _SubscribeUploadMissionWithProgressRequest_default_instance_;
@@ -263,6 +275,152 @@ inline bool MissionRawResult_Result_Parse(absl::string_view name, MissionRawResu
 // ===================================================================
 
 
+// -------------------------------------------------------------------
+
+class SubscribeRallyPointsChangedRequest final
+    : public ::google::protobuf::internal::ZeroFieldsBase
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.mission_raw.SubscribeRallyPointsChangedRequest) */ {
+ public:
+  inline SubscribeRallyPointsChangedRequest() : SubscribeRallyPointsChangedRequest(nullptr) {}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SubscribeRallyPointsChangedRequest* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SubscribeRallyPointsChangedRequest));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR SubscribeRallyPointsChangedRequest(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline SubscribeRallyPointsChangedRequest(const SubscribeRallyPointsChangedRequest& from) : SubscribeRallyPointsChangedRequest(nullptr, from) {}
+  inline SubscribeRallyPointsChangedRequest(SubscribeRallyPointsChangedRequest&& from) noexcept
+      : SubscribeRallyPointsChangedRequest(nullptr, std::move(from)) {}
+  inline SubscribeRallyPointsChangedRequest& operator=(const SubscribeRallyPointsChangedRequest& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SubscribeRallyPointsChangedRequest& operator=(SubscribeRallyPointsChangedRequest&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const SubscribeRallyPointsChangedRequest& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const SubscribeRallyPointsChangedRequest* internal_default_instance() {
+    return reinterpret_cast<const SubscribeRallyPointsChangedRequest*>(
+        &_SubscribeRallyPointsChangedRequest_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 32;
+  friend void swap(SubscribeRallyPointsChangedRequest& a, SubscribeRallyPointsChangedRequest& b) { a.Swap(&b); }
+  inline void Swap(SubscribeRallyPointsChangedRequest* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SubscribeRallyPointsChangedRequest* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  SubscribeRallyPointsChangedRequest* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::internal::ZeroFieldsBase::DefaultConstruct<SubscribeRallyPointsChangedRequest>(arena);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::CopyFrom;
+  inline void CopyFrom(const SubscribeRallyPointsChangedRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::CopyImpl(*this, from);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::MergeFrom;
+  void MergeFrom(const SubscribeRallyPointsChangedRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::MergeImpl(*this, from);
+  }
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.mission_raw.SubscribeRallyPointsChangedRequest"; }
+
+ protected:
+  explicit SubscribeRallyPointsChangedRequest(::google::protobuf::Arena* arena);
+  SubscribeRallyPointsChangedRequest(::google::protobuf::Arena* arena, const SubscribeRallyPointsChangedRequest& from);
+  SubscribeRallyPointsChangedRequest(::google::protobuf::Arena* arena, SubscribeRallyPointsChangedRequest&& from) noexcept
+      : SubscribeRallyPointsChangedRequest(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.mission_raw.SubscribeRallyPointsChangedRequest)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 0, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const SubscribeRallyPointsChangedRequest& from_msg);
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  friend struct ::TableStruct_mission_5fraw_2fmission_5fraw_2eproto;
+};
 // -------------------------------------------------------------------
 
 class SubscribeMissionProgressRequest final
@@ -551,6 +709,152 @@ class SubscribeMissionChangedRequest final
     inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
                           ::google::protobuf::Arena* arena, const Impl_& from,
                           const SubscribeMissionChangedRequest& from_msg);
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  friend struct ::TableStruct_mission_5fraw_2fmission_5fraw_2eproto;
+};
+// -------------------------------------------------------------------
+
+class SubscribeGeofenceChangedRequest final
+    : public ::google::protobuf::internal::ZeroFieldsBase
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.mission_raw.SubscribeGeofenceChangedRequest) */ {
+ public:
+  inline SubscribeGeofenceChangedRequest() : SubscribeGeofenceChangedRequest(nullptr) {}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SubscribeGeofenceChangedRequest* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SubscribeGeofenceChangedRequest));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR SubscribeGeofenceChangedRequest(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline SubscribeGeofenceChangedRequest(const SubscribeGeofenceChangedRequest& from) : SubscribeGeofenceChangedRequest(nullptr, from) {}
+  inline SubscribeGeofenceChangedRequest(SubscribeGeofenceChangedRequest&& from) noexcept
+      : SubscribeGeofenceChangedRequest(nullptr, std::move(from)) {}
+  inline SubscribeGeofenceChangedRequest& operator=(const SubscribeGeofenceChangedRequest& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SubscribeGeofenceChangedRequest& operator=(SubscribeGeofenceChangedRequest&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const SubscribeGeofenceChangedRequest& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const SubscribeGeofenceChangedRequest* internal_default_instance() {
+    return reinterpret_cast<const SubscribeGeofenceChangedRequest*>(
+        &_SubscribeGeofenceChangedRequest_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 30;
+  friend void swap(SubscribeGeofenceChangedRequest& a, SubscribeGeofenceChangedRequest& b) { a.Swap(&b); }
+  inline void Swap(SubscribeGeofenceChangedRequest* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SubscribeGeofenceChangedRequest* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  SubscribeGeofenceChangedRequest* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::internal::ZeroFieldsBase::DefaultConstruct<SubscribeGeofenceChangedRequest>(arena);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::CopyFrom;
+  inline void CopyFrom(const SubscribeGeofenceChangedRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::CopyImpl(*this, from);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::MergeFrom;
+  void MergeFrom(const SubscribeGeofenceChangedRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::MergeImpl(*this, from);
+  }
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.mission_raw.SubscribeGeofenceChangedRequest"; }
+
+ protected:
+  explicit SubscribeGeofenceChangedRequest(::google::protobuf::Arena* arena);
+  SubscribeGeofenceChangedRequest(::google::protobuf::Arena* arena, const SubscribeGeofenceChangedRequest& from);
+  SubscribeGeofenceChangedRequest(::google::protobuf::Arena* arena, SubscribeGeofenceChangedRequest&& from) noexcept
+      : SubscribeGeofenceChangedRequest(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.mission_raw.SubscribeGeofenceChangedRequest)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 0, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const SubscribeGeofenceChangedRequest& from_msg);
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   friend struct ::TableStruct_mission_5fraw_2fmission_5fraw_2eproto;
@@ -894,6 +1198,197 @@ class SetCurrentMissionItemRequest final
 };
 // -------------------------------------------------------------------
 
+class RallyPointsChangedResponse final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.mission_raw.RallyPointsChangedResponse) */ {
+ public:
+  inline RallyPointsChangedResponse() : RallyPointsChangedResponse(nullptr) {}
+  ~RallyPointsChangedResponse() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(RallyPointsChangedResponse* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(RallyPointsChangedResponse));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR RallyPointsChangedResponse(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline RallyPointsChangedResponse(const RallyPointsChangedResponse& from) : RallyPointsChangedResponse(nullptr, from) {}
+  inline RallyPointsChangedResponse(RallyPointsChangedResponse&& from) noexcept
+      : RallyPointsChangedResponse(nullptr, std::move(from)) {}
+  inline RallyPointsChangedResponse& operator=(const RallyPointsChangedResponse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline RallyPointsChangedResponse& operator=(RallyPointsChangedResponse&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const RallyPointsChangedResponse& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const RallyPointsChangedResponse* internal_default_instance() {
+    return reinterpret_cast<const RallyPointsChangedResponse*>(
+        &_RallyPointsChangedResponse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 33;
+  friend void swap(RallyPointsChangedResponse& a, RallyPointsChangedResponse& b) { a.Swap(&b); }
+  inline void Swap(RallyPointsChangedResponse* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(RallyPointsChangedResponse* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  RallyPointsChangedResponse* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<RallyPointsChangedResponse>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const RallyPointsChangedResponse& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const RallyPointsChangedResponse& from) { RallyPointsChangedResponse::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(RallyPointsChangedResponse* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.mission_raw.RallyPointsChangedResponse"; }
+
+ protected:
+  explicit RallyPointsChangedResponse(::google::protobuf::Arena* arena);
+  RallyPointsChangedResponse(::google::protobuf::Arena* arena, const RallyPointsChangedResponse& from);
+  RallyPointsChangedResponse(::google::protobuf::Arena* arena, RallyPointsChangedResponse&& from) noexcept
+      : RallyPointsChangedResponse(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kRallyPointsChangedFieldNumber = 1,
+  };
+  // bool rally_points_changed = 1;
+  void clear_rally_points_changed() ;
+  bool rally_points_changed() const;
+  void set_rally_points_changed(bool value);
+
+  private:
+  bool _internal_rally_points_changed() const;
+  void _internal_set_rally_points_changed(bool value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.mission_raw.RallyPointsChangedResponse)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const RallyPointsChangedResponse& from_msg);
+    bool rally_points_changed_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_mission_5fraw_2fmission_5fraw_2eproto;
+};
+// -------------------------------------------------------------------
+
 class ProgressData final
     : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:mavsdk.rpc.mission_raw.ProgressData) */ {
@@ -954,7 +1449,7 @@ class ProgressData final
     return reinterpret_cast<const ProgressData*>(
         &_ProgressData_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 45;
+  static constexpr int kIndexInFileMessages = 49;
   friend void swap(ProgressData& a, ProgressData& b) { a.Swap(&b); }
   inline void Swap(ProgressData* other) {
     if (other == this) return;
@@ -1291,7 +1786,7 @@ class MissionRawResult final
     return reinterpret_cast<const MissionRawResult*>(
         &_MissionRawResult_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 44;
+  static constexpr int kIndexInFileMessages = 48;
   friend void swap(MissionRawResult& a, MissionRawResult& b) { a.Swap(&b); }
   inline void Swap(MissionRawResult* other) {
     if (other == this) return;
@@ -1539,7 +2034,7 @@ class MissionProgress final
     return reinterpret_cast<const MissionProgress*>(
         &_MissionProgress_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 42;
+  static constexpr int kIndexInFileMessages = 46;
   friend void swap(MissionProgress& a, MissionProgress& b) { a.Swap(&b); }
   inline void Swap(MissionProgress* other) {
     if (other == this) return;
@@ -1742,7 +2237,7 @@ class MissionItem final
     return reinterpret_cast<const MissionItem*>(
         &_MissionItem_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 40;
+  static constexpr int kIndexInFileMessages = 44;
   friend void swap(MissionItem& a, MissionItem& b) { a.Swap(&b); }
   inline void Swap(MissionItem* other) {
     if (other == this) return;
@@ -2267,7 +2762,7 @@ class IsMissionFinishedRequest final
     return reinterpret_cast<const IsMissionFinishedRequest*>(
         &_IsMissionFinishedRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 38;
+  static constexpr int kIndexInFileMessages = 42;
   friend void swap(IsMissionFinishedRequest& a, IsMissionFinishedRequest& b) { a.Swap(&b); }
   inline void Swap(IsMissionFinishedRequest* other) {
     if (other == this) return;
@@ -2414,7 +2909,7 @@ class ImportQgroundcontrolMissionRequest final
     return reinterpret_cast<const ImportQgroundcontrolMissionRequest*>(
         &_ImportQgroundcontrolMissionRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 30;
+  static constexpr int kIndexInFileMessages = 34;
   friend void swap(ImportQgroundcontrolMissionRequest& a, ImportQgroundcontrolMissionRequest& b) { a.Swap(&b); }
   inline void Swap(ImportQgroundcontrolMissionRequest* other) {
     if (other == this) return;
@@ -2611,7 +3106,7 @@ class ImportQgroundcontrolMissionFromStringRequest final
     return reinterpret_cast<const ImportQgroundcontrolMissionFromStringRequest*>(
         &_ImportQgroundcontrolMissionFromStringRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 32;
+  static constexpr int kIndexInFileMessages = 36;
   friend void swap(ImportQgroundcontrolMissionFromStringRequest& a, ImportQgroundcontrolMissionFromStringRequest& b) { a.Swap(&b); }
   inline void Swap(ImportQgroundcontrolMissionFromStringRequest* other) {
     if (other == this) return;
@@ -2808,7 +3303,7 @@ class ImportMissionPlannerMissionRequest final
     return reinterpret_cast<const ImportMissionPlannerMissionRequest*>(
         &_ImportMissionPlannerMissionRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 34;
+  static constexpr int kIndexInFileMessages = 38;
   friend void swap(ImportMissionPlannerMissionRequest& a, ImportMissionPlannerMissionRequest& b) { a.Swap(&b); }
   inline void Swap(ImportMissionPlannerMissionRequest* other) {
     if (other == this) return;
@@ -3005,7 +3500,7 @@ class ImportMissionPlannerMissionFromStringRequest final
     return reinterpret_cast<const ImportMissionPlannerMissionFromStringRequest*>(
         &_ImportMissionPlannerMissionFromStringRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 36;
+  static constexpr int kIndexInFileMessages = 40;
   friend void swap(ImportMissionPlannerMissionFromStringRequest& a, ImportMissionPlannerMissionFromStringRequest& b) { a.Swap(&b); }
   inline void Swap(ImportMissionPlannerMissionFromStringRequest* other) {
     if (other == this) return;
@@ -3134,6 +3629,197 @@ class ImportMissionPlannerMissionFromStringRequest final
                           ::google::protobuf::Arena* arena, const Impl_& from,
                           const ImportMissionPlannerMissionFromStringRequest& from_msg);
     ::google::protobuf::internal::ArenaStringPtr mission_planner_mission_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_mission_5fraw_2fmission_5fraw_2eproto;
+};
+// -------------------------------------------------------------------
+
+class GeofenceChangedResponse final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.mission_raw.GeofenceChangedResponse) */ {
+ public:
+  inline GeofenceChangedResponse() : GeofenceChangedResponse(nullptr) {}
+  ~GeofenceChangedResponse() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(GeofenceChangedResponse* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(GeofenceChangedResponse));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR GeofenceChangedResponse(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline GeofenceChangedResponse(const GeofenceChangedResponse& from) : GeofenceChangedResponse(nullptr, from) {}
+  inline GeofenceChangedResponse(GeofenceChangedResponse&& from) noexcept
+      : GeofenceChangedResponse(nullptr, std::move(from)) {}
+  inline GeofenceChangedResponse& operator=(const GeofenceChangedResponse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline GeofenceChangedResponse& operator=(GeofenceChangedResponse&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const GeofenceChangedResponse& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const GeofenceChangedResponse* internal_default_instance() {
+    return reinterpret_cast<const GeofenceChangedResponse*>(
+        &_GeofenceChangedResponse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 31;
+  friend void swap(GeofenceChangedResponse& a, GeofenceChangedResponse& b) { a.Swap(&b); }
+  inline void Swap(GeofenceChangedResponse* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(GeofenceChangedResponse* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  GeofenceChangedResponse* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<GeofenceChangedResponse>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const GeofenceChangedResponse& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const GeofenceChangedResponse& from) { GeofenceChangedResponse::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(GeofenceChangedResponse* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.mission_raw.GeofenceChangedResponse"; }
+
+ protected:
+  explicit GeofenceChangedResponse(::google::protobuf::Arena* arena);
+  GeofenceChangedResponse(::google::protobuf::Arena* arena, const GeofenceChangedResponse& from);
+  GeofenceChangedResponse(::google::protobuf::Arena* arena, GeofenceChangedResponse&& from) noexcept
+      : GeofenceChangedResponse(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kGeofenceChangedFieldNumber = 1,
+  };
+  // bool geofence_changed = 1;
+  void clear_geofence_changed() ;
+  bool geofence_changed() const;
+  void set_geofence_changed(bool value);
+
+  private:
+  bool _internal_geofence_changed() const;
+  void _internal_set_geofence_changed(bool value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.mission_raw.GeofenceChangedResponse)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const GeofenceChangedResponse& from_msg);
+    bool geofence_changed_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -6265,7 +6951,7 @@ class MissionPlan final
     return reinterpret_cast<const MissionPlan*>(
         &_MissionPlan_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 41;
+  static constexpr int kIndexInFileMessages = 45;
   friend void swap(MissionPlan& a, MissionPlan& b) { a.Swap(&b); }
   inline void Swap(MissionPlan* other) {
     if (other == this) return;
@@ -6463,7 +7149,7 @@ class MissionImportData final
     return reinterpret_cast<const MissionImportData*>(
         &_MissionImportData_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 43;
+  static constexpr int kIndexInFileMessages = 47;
   friend void swap(MissionImportData& a, MissionImportData& b) { a.Swap(&b); }
   inline void Swap(MissionImportData* other) {
     if (other == this) return;
@@ -6699,7 +7385,7 @@ class IsMissionFinishedResponse final
     return reinterpret_cast<const IsMissionFinishedResponse*>(
         &_IsMissionFinishedResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 39;
+  static constexpr int kIndexInFileMessages = 43;
   friend void swap(IsMissionFinishedResponse& a, IsMissionFinishedResponse& b) { a.Swap(&b); }
   inline void Swap(IsMissionFinishedResponse* other) {
     if (other == this) return;
@@ -8344,7 +9030,7 @@ class ImportQgroundcontrolMissionResponse final
     return reinterpret_cast<const ImportQgroundcontrolMissionResponse*>(
         &_ImportQgroundcontrolMissionResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 31;
+  static constexpr int kIndexInFileMessages = 35;
   friend void swap(ImportQgroundcontrolMissionResponse& a, ImportQgroundcontrolMissionResponse& b) { a.Swap(&b); }
   inline void Swap(ImportQgroundcontrolMissionResponse* other) {
     if (other == this) return;
@@ -8558,7 +9244,7 @@ class ImportQgroundcontrolMissionFromStringResponse final
     return reinterpret_cast<const ImportQgroundcontrolMissionFromStringResponse*>(
         &_ImportQgroundcontrolMissionFromStringResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 33;
+  static constexpr int kIndexInFileMessages = 37;
   friend void swap(ImportQgroundcontrolMissionFromStringResponse& a, ImportQgroundcontrolMissionFromStringResponse& b) { a.Swap(&b); }
   inline void Swap(ImportQgroundcontrolMissionFromStringResponse* other) {
     if (other == this) return;
@@ -8772,7 +9458,7 @@ class ImportMissionPlannerMissionResponse final
     return reinterpret_cast<const ImportMissionPlannerMissionResponse*>(
         &_ImportMissionPlannerMissionResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 35;
+  static constexpr int kIndexInFileMessages = 39;
   friend void swap(ImportMissionPlannerMissionResponse& a, ImportMissionPlannerMissionResponse& b) { a.Swap(&b); }
   inline void Swap(ImportMissionPlannerMissionResponse* other) {
     if (other == this) return;
@@ -8986,7 +9672,7 @@ class ImportMissionPlannerMissionFromStringResponse final
     return reinterpret_cast<const ImportMissionPlannerMissionFromStringResponse*>(
         &_ImportMissionPlannerMissionFromStringResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 37;
+  static constexpr int kIndexInFileMessages = 41;
   friend void swap(ImportMissionPlannerMissionFromStringResponse& a, ImportMissionPlannerMissionFromStringResponse& b) { a.Swap(&b); }
   inline void Swap(ImportMissionPlannerMissionFromStringResponse* other) {
     if (other == this) return;
@@ -11143,6 +11829,66 @@ inline bool MissionChangedResponse::_internal_mission_changed() const {
 inline void MissionChangedResponse::_internal_set_mission_changed(bool value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.mission_changed_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// SubscribeGeofenceChangedRequest
+
+// -------------------------------------------------------------------
+
+// GeofenceChangedResponse
+
+// bool geofence_changed = 1;
+inline void GeofenceChangedResponse::clear_geofence_changed() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.geofence_changed_ = false;
+}
+inline bool GeofenceChangedResponse::geofence_changed() const {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.mission_raw.GeofenceChangedResponse.geofence_changed)
+  return _internal_geofence_changed();
+}
+inline void GeofenceChangedResponse::set_geofence_changed(bool value) {
+  _internal_set_geofence_changed(value);
+  // @@protoc_insertion_point(field_set:mavsdk.rpc.mission_raw.GeofenceChangedResponse.geofence_changed)
+}
+inline bool GeofenceChangedResponse::_internal_geofence_changed() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.geofence_changed_;
+}
+inline void GeofenceChangedResponse::_internal_set_geofence_changed(bool value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.geofence_changed_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// SubscribeRallyPointsChangedRequest
+
+// -------------------------------------------------------------------
+
+// RallyPointsChangedResponse
+
+// bool rally_points_changed = 1;
+inline void RallyPointsChangedResponse::clear_rally_points_changed() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.rally_points_changed_ = false;
+}
+inline bool RallyPointsChangedResponse::rally_points_changed() const {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.mission_raw.RallyPointsChangedResponse.rally_points_changed)
+  return _internal_rally_points_changed();
+}
+inline void RallyPointsChangedResponse::set_rally_points_changed(bool value) {
+  _internal_set_rally_points_changed(value);
+  // @@protoc_insertion_point(field_set:mavsdk.rpc.mission_raw.RallyPointsChangedResponse.rally_points_changed)
+}
+inline bool RallyPointsChangedResponse::_internal_rally_points_changed() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.rally_points_changed_;
+}
+inline void RallyPointsChangedResponse::_internal_set_rally_points_changed(bool value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.rally_points_changed_ = value;
 }
 
 // -------------------------------------------------------------------

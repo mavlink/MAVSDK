@@ -321,6 +321,60 @@ class MissionRawAsync:
         finally:
             self._plugin.unsubscribe_mission_changed(handle)
 
+    async def subscribe_geofence_changed(self) -> AsyncGenerator[bool, None]:
+        """
+               Subscribes to geofence changed.
+
+        This notification can be used to be informed if the geofence has
+        been uploaded or changed by a ground station or companion computer.
+
+        @param callback Callback to notify about change.
+
+               Yields
+               ------
+                : bool
+                    The next update
+        """
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+
+        def callback(data, _user_data):
+            loop.call_soon_threadsafe(queue.put_nowait, data)
+
+        handle = self._plugin.subscribe_geofence_changed(callback)
+        try:
+            while True:
+                yield await queue.get()
+        finally:
+            self._plugin.unsubscribe_geofence_changed(handle)
+
+    async def subscribe_rally_points_changed(self) -> AsyncGenerator[bool, None]:
+        """
+               Subscribes to rally points changed.
+
+        This notification can be used to be informed if the rally points have
+        been uploaded or changed by a ground station or companion computer.
+
+        @param callback Callback to notify about change.
+
+               Yields
+               ------
+                : bool
+                    The next update
+        """
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+
+        def callback(data, _user_data):
+            loop.call_soon_threadsafe(queue.put_nowait, data)
+
+        handle = self._plugin.subscribe_rally_points_changed(callback)
+        try:
+            while True:
+                yield await queue.get()
+        finally:
+            self._plugin.unsubscribe_rally_points_changed(handle)
+
     async def import_qgroundcontrol_mission(self, qgc_plan_path):
         """
                Import a QGroundControl missions in JSON .plan format, from a file.
