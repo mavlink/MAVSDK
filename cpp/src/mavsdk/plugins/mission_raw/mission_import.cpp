@@ -1,7 +1,10 @@
 #include "log.hpp"
 #include "mission_import.hpp"
 #include "mavlink_include.hpp"
+#include "geometry.hpp"
+#include <array>
 #include <cmath> // for `std::round`
+#include <limits>
 #include <sstream> // for `std::stringstream`
 
 namespace mavsdk {
@@ -66,6 +69,122 @@ uint32_t frame_without_int(uint32_t frame)
         default:
             return frame;
     }
+}
+
+// Builds an item the way QGC's MissionItem does: params 5 and 6 are degrees for
+// global frames and plain values otherwise.
+MissionRaw::MissionItem
+create_item(uint32_t command, uint32_t frame, const std::array<double, 7>& params)
+{
+    const auto to_x_y = [frame](double value) {
+        if (!std::isfinite(value)) {
+            return 0;
+        }
+        if (frame == MAV_FRAME_MISSION) {
+            return static_cast<int32_t>(value);
+        }
+        return static_cast<int32_t>(std::round(value * 1e7));
+    };
+
+    MissionRaw::MissionItem item{};
+    item.command = command;
+    item.frame = frame;
+    item.autocontinue = 1;
+    item.mission_type = MAV_MISSION_TYPE_MISSION;
+    item.param1 = static_cast<float>(params[0]);
+    item.param2 = static_cast<float>(params[1]);
+    item.param3 = static_cast<float>(params[2]);
+    item.param4 = static_cast<float>(params[3]);
+    item.x = to_x_y(params[4]);
+    item.y = to_x_y(params[5]);
+    item.z = static_cast<float>(params[6]);
+    return item;
+}
+
+// Reads a [lat, lon, alt] array as QGC saves coordinates.
+bool read_coordinate(const nlohmann::json& j, double& lat, double& lon, double& alt)
+{
+    if (!j.is_array() || j.size() != 3 || !j[0].is_number() || !j[1].is_number() ||
+        !j[2].is_number()) {
+        return false;
+    }
+    lat = j[0].get<double>();
+    lon = j[1].get<double>();
+    alt = j[2].get<double>();
+    return true;
+}
+
+// Moves every edge of the polygon outward by distance and joins neighbouring
+// edges where they intersect, keeping the vertex order. This is the flight
+// path QGC's structure scan flies around the structure outline.
+std::optional<std::vector<geometry::CoordinateTransformation::GlobalCoordinate>> offset_polygon(
+    const std::vector<geometry::CoordinateTransformation::GlobalCoordinate>& polygon,
+    double distance)
+{
+    using Global = geometry::CoordinateTransformation::GlobalCoordinate;
+    struct Point {
+        double east;
+        double north;
+    };
+
+    const geometry::CoordinateTransformation ct(polygon[0]);
+    std::vector<Point> points;
+    for (const auto& vertex : polygon) {
+        const auto local = ct.local_from_global(vertex);
+        points.push_back({local.east_m, local.north_m});
+    }
+
+    const auto count = points.size();
+    double twice_area = 0.0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& a = points[i];
+        const auto& b = points[(i + 1) % count];
+        twice_area += a.east * b.north - b.east * a.north;
+    }
+    if (twice_area == 0.0) {
+        return std::nullopt;
+    }
+    // Outward is to the right of each edge for a counter-clockwise polygon.
+    const double side = twice_area > 0.0 ? 1.0 : -1.0;
+
+    // Unit direction and outward normal of the edge starting at each vertex.
+    std::vector<Point> directions;
+    std::vector<Point> normals;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& a = points[i];
+        const auto& b = points[(i + 1) % count];
+        const double length = std::hypot(b.east - a.east, b.north - a.north);
+        if (length <= 0.0) {
+            return std::nullopt;
+        }
+        const Point direction{(b.east - a.east) / length, (b.north - a.north) / length};
+        directions.push_back(direction);
+        normals.push_back({side * direction.north, -side * direction.east});
+    }
+
+    std::vector<Global> result;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto previous = (i + count - 1) % count;
+        const Point p1{
+            points[i].east + normals[previous].east * distance,
+            points[i].north + normals[previous].north * distance};
+        const Point p2{
+            points[i].east + normals[i].east * distance,
+            points[i].north + normals[i].north * distance};
+        const auto& d1 = directions[previous];
+        const auto& d2 = directions[i];
+
+        Point vertex = p2;
+        const double cross = d1.east * d2.north - d1.north * d2.east;
+        if (std::abs(cross) > 1e-9) {
+            const double t =
+                ((p2.east - p1.east) * d2.north - (p2.north - p1.north) * d2.east) / cross;
+            vertex = {p1.east + d1.east * t, p1.north + d1.north * t};
+        }
+        result.push_back(ct.global_from_local({vertex.north, vertex.east}));
+    }
+
+    return result;
 }
 
 } // namespace
@@ -161,7 +280,7 @@ MissionImport::import_mission(const nlohmann::json& root, Autopilot autopilot)
             }
 
         } else if (type.is_string() && type.get<std::string>() == "ComplexItem") {
-            const auto maybe_items = import_complex_mission_items(json_item);
+            const auto maybe_items = import_complex_mission_items(json_item, autopilot);
             if (maybe_items.has_value()) {
                 mission_items.insert(
                     mission_items.end(), maybe_items.value().begin(), maybe_items.value().end());
@@ -383,7 +502,7 @@ MissionImport::import_simple_mission_item(const nlohmann::json& json_item)
 }
 
 std::optional<std::vector<MissionRaw::MissionItem>>
-MissionImport::import_complex_mission_items(const nlohmann::json& json_item)
+MissionImport::import_complex_mission_items(const nlohmann::json& json_item, Autopilot autopilot)
 {
     const auto& complex_item_type = json_at(json_item, "complexItemType");
     if (complex_item_type.empty()) {
@@ -391,11 +510,26 @@ MissionImport::import_complex_mission_items(const nlohmann::json& json_item)
         return std::nullopt;
     }
 
-    if (complex_item_type != "survey") {
-        LogErr("Field complexItemType: {} not supported", json_to_string(complex_item_type));
-        return std::nullopt;
+    if (complex_item_type == "survey") {
+        return import_survey(json_item);
+    }
+    if (complex_item_type == "StructureScan") {
+        return import_structure_scan(json_item, autopilot);
+    }
+    if (complex_item_type == "fwLandingPattern") {
+        return import_landing_pattern(json_item, false);
+    }
+    if (complex_item_type == "vtolLandingPattern") {
+        return import_landing_pattern(json_item, true);
     }
 
+    LogErr("Field complexItemType: {} not supported", json_to_string(complex_item_type));
+    return std::nullopt;
+}
+
+std::optional<std::vector<MissionRaw::MissionItem>>
+MissionImport::import_survey(const nlohmann::json& json_item)
+{
     const auto& version = json_at(json_item, "version");
     if (version.empty()) {
         LogErr("Version of complexItem not found");
@@ -431,6 +565,300 @@ MissionImport::import_complex_mission_items(const nlohmann::json& json_item)
         if (maybe_item.has_value()) {
             mission_items.push_back(maybe_item.value());
         }
+    }
+
+    return {mission_items};
+}
+
+std::optional<std::vector<MissionRaw::MissionItem>>
+MissionImport::import_structure_scan(const nlohmann::json& json_item, Autopilot autopilot)
+{
+    // The .plan only stores the scan settings, so the items are generated the
+    // same way QGC's StructureScanComplexItem does it.
+    const int supported_version = 3;
+    const int found_version = json_get_int(json_at(json_item, "version"));
+    if (found_version != supported_version) {
+        LogErr(
+            "StructureScan version not supported, found version: {}, supported: {}",
+            found_version,
+            supported_version);
+        return std::nullopt;
+    }
+
+    const auto& camera_calc = json_at(json_item, "CameraCalc");
+    const auto& footprint_frontal = json_at(camera_calc, "AdjustedFootprintFrontal");
+    const auto& footprint_side = json_at(camera_calc, "AdjustedFootprintSide");
+    const auto& distance_to_surface = json_at(camera_calc, "DistanceToSurface");
+    const auto& entrance_alt = json_at(json_item, "EntranceAltitude");
+    const auto& scan_bottom_alt = json_at(json_item, "ScanBottomAlt");
+    const auto& structure_height = json_at(json_item, "StructureHeight");
+    const auto& layers = json_at(json_item, "Layers");
+    const auto& gimbal_pitch = json_at(json_item, "GimbalPitch");
+    const auto& start_from_top = json_at(json_item, "StartFromTop");
+
+    if (!footprint_frontal.is_number() || !footprint_side.is_number() ||
+        !distance_to_surface.is_number() || !entrance_alt.is_number() ||
+        !scan_bottom_alt.is_number() || !structure_height.is_number() || !layers.is_number() ||
+        !gimbal_pitch.is_number() || !start_from_top.is_boolean()) {
+        LogErr("Missing StructureScan field.");
+        return std::nullopt;
+    }
+
+    using Global = geometry::CoordinateTransformation::GlobalCoordinate;
+    std::vector<Global> structure_polygon;
+    for (const auto& vertex : json_at(json_item, "polygon")) {
+        if (!vertex.is_array() || vertex.size() < 2 || !vertex[0].is_number() ||
+            !vertex[1].is_number()) {
+            LogErr("Invalid StructureScan polygon vertex.");
+            return std::nullopt;
+        }
+        structure_polygon.push_back({vertex[0].get<double>(), vertex[1].get<double>()});
+    }
+    if (structure_polygon.size() < 3) {
+        LogErr("StructureScan polygon needs at least 3 vertices.");
+        return std::nullopt;
+    }
+
+    const auto maybe_flight_polygon =
+        offset_polygon(structure_polygon, distance_to_surface.get<double>());
+    if (!maybe_flight_polygon.has_value()) {
+        LogErr("Unable to calculate StructureScan flight path.");
+        return std::nullopt;
+    }
+    const auto& flight_polygon = maybe_flight_polygon.value();
+
+    // ArduPilot has no DO_SET_ROI_WPNEXT_OFFSET, so the heading is set for each leg.
+    const bool wp_next_offset_roi = autopilot != Autopilot::ArduPilot;
+    const double pitch = gimbal_pitch.get<double>();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    const auto waypoint = [nan](const Global& coordinate, double altitude) {
+        return create_item(
+            MAV_CMD_NAV_WAYPOINT,
+            MAV_FRAME_GLOBAL_RELATIVE_ALT,
+            {0.0, 0.0, 0.0, nan, coordinate.latitude_deg, coordinate.longitude_deg, altitude});
+    };
+    const auto gimbal_pitch_item = [](double value) {
+        return create_item(
+            MAV_CMD_DO_MOUNT_CONTROL,
+            MAV_FRAME_MISSION,
+            {value,
+             0.0,
+             0.0,
+             0.0,
+             0.0,
+             0.0,
+             static_cast<double>(MAV_MOUNT_MODE_MAVLINK_TARGETING)});
+    };
+    const auto camera_trigger_distance = [](double distance, double trigger_now) {
+        return create_item(
+            MAV_CMD_DO_SET_CAM_TRIGG_DIST,
+            MAV_FRAME_MISSION,
+            {distance, 0.0, trigger_now, 0.0, 0.0, 0.0, 0.0});
+    };
+
+    // Whether the structure is to the right of the flight path.
+    double twice_area = 0.0;
+    for (std::size_t i = 0; i < flight_polygon.size(); ++i) {
+        const auto& a = flight_polygon[i];
+        const auto& b = flight_polygon[(i + 1) % flight_polygon.size()];
+        twice_area += (b.longitude_deg - a.longitude_deg) * (b.latitude_deg + a.latitude_deg);
+    }
+    const double structure_side = twice_area >= 0.0 ? 90.0 : -90.0;
+
+    std::vector<MissionRaw::MissionItem> mission_items;
+
+    const auto& entrance = flight_polygon[0];
+    mission_items.push_back(waypoint(entrance, entrance_alt.get<double>()));
+
+    if (wp_next_offset_roi) {
+        mission_items.push_back(create_item(
+            MAV_CMD_DO_SET_ROI_WPNEXT_OFFSET,
+            MAV_FRAME_MISSION,
+            {0.0, 0.0, 0.0, 0.0, pitch, 0.0, 90.0}));
+    } else {
+        mission_items.push_back(gimbal_pitch_item(pitch));
+    }
+
+    const bool from_top = start_from_top.get<bool>();
+    const double half_layer_height = footprint_frontal.get<double>() / 2.0;
+    double layer_altitude = from_top ? structure_height.get<double>() - half_layer_height :
+                                       scan_bottom_alt.get<double>() + half_layer_height;
+
+    const auto vertex_count = flight_polygon.size();
+    const int layer_count = static_cast<int>(layers.get<double>());
+    for (int layer = 0; layer < layer_count; ++layer) {
+        // Each layer flies all the way around, back to the first vertex.
+        for (std::size_t processed = 0; processed <= vertex_count; ++processed) {
+            const auto& vertex = flight_polygon[processed % vertex_count];
+            mission_items.push_back(waypoint(vertex, layer_altitude));
+
+            if (processed == 0) {
+                mission_items.push_back(camera_trigger_distance(footprint_side.get<double>(), 1.0));
+            }
+
+            if (!wp_next_offset_roi && processed < vertex_count) {
+                const auto& next = flight_polygon[(processed + 1) % vertex_count];
+                mission_items.push_back(gimbal_pitch_item(pitch));
+
+                const geometry::CoordinateTransformation ct(vertex);
+                const auto local = ct.local_from_global(next);
+                const double azimuth =
+                    std::atan2(local.east_m, local.north_m) * 180.0 / 3.14159265358979323846;
+                const double heading = std::fmod(azimuth + structure_side + 720.0, 360.0);
+                mission_items.push_back(create_item(
+                    MAV_CMD_CONDITION_YAW,
+                    MAV_FRAME_MISSION,
+                    {heading, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}));
+            }
+        }
+
+        mission_items.push_back(camera_trigger_distance(0.0, 0.0));
+
+        layer_altitude += from_top ? -2.0 * half_layer_height : 2.0 * half_layer_height;
+    }
+
+    if (wp_next_offset_roi) {
+        mission_items.push_back(create_item(
+            MAV_CMD_DO_SET_ROI_NONE, MAV_FRAME_MISSION, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}));
+    } else {
+        mission_items.push_back(gimbal_pitch_item(0.0));
+    }
+
+    mission_items.push_back(waypoint(entrance, entrance_alt.get<double>()));
+
+    return {mission_items};
+}
+
+std::optional<std::vector<MissionRaw::MissionItem>>
+MissionImport::import_landing_pattern(const nlohmann::json& json_item, bool vtol)
+{
+    // The .plan only stores the pattern settings, so the items are generated
+    // the same way QGC's LandingComplexItem does it.
+    const int found_version = json_get_int(json_at(json_item, "version"));
+    const bool deprecated_relative_alt_keys = !vtol && found_version == 1;
+    if (!(found_version == 1 || (!vtol && found_version == 2))) {
+        LogErr(
+            "{} version not supported, found version: {}",
+            vtol ? "vtolLandingPattern" : "fwLandingPattern",
+            found_version);
+        return std::nullopt;
+    }
+
+    bool altitudes_are_relative;
+    if (deprecated_relative_alt_keys) {
+        const auto& loiter_relative = json_at(json_item, "loiterAltitudeRelative");
+        const auto& land_relative = json_at(json_item, "landAltitudeRelative");
+        if (!loiter_relative.is_boolean() || !land_relative.is_boolean()) {
+            LogErr("Missing landing pattern altitude frame.");
+            return std::nullopt;
+        }
+        // QGC falls back to relative altitudes if the two differ.
+        altitudes_are_relative = loiter_relative.get<bool>() == land_relative.get<bool>() ?
+                                     loiter_relative.get<bool>() :
+                                     true;
+    } else {
+        const auto& relative = json_at(json_item, "altitudesAreRelative");
+        if (!relative.is_boolean()) {
+            LogErr("Missing landing pattern altitude frame.");
+            return std::nullopt;
+        }
+        altitudes_are_relative = relative.get<bool>();
+    }
+
+    double approach_lat, approach_lon, approach_alt;
+    const auto& approach_json = json_at(json_item, "landingApproachCoordinate").is_null() ?
+                                    json_at(json_item, "loiterCoordinate") :
+                                    json_at(json_item, "landingApproachCoordinate");
+    if (!read_coordinate(approach_json, approach_lat, approach_lon, approach_alt)) {
+        LogErr("Missing or invalid landing pattern approach coordinate.");
+        return std::nullopt;
+    }
+
+    double land_lat, land_lon, land_alt;
+    if (!read_coordinate(json_at(json_item, "landCoordinate"), land_lat, land_lon, land_alt)) {
+        LogErr("Missing or invalid landing pattern land coordinate.");
+        return std::nullopt;
+    }
+
+    const auto& loiter_radius = json_at(json_item, "loiterRadius");
+    const auto& loiter_clockwise = json_at(json_item, "loiterClockwise");
+    if (!loiter_radius.is_number() || !loiter_clockwise.is_boolean()) {
+        LogErr("Missing landing pattern loiter field.");
+        return std::nullopt;
+    }
+
+    const auto optional_bool = [&json_item](const char* key, bool default_value) {
+        const auto& value = json_at(json_item, key);
+        return value.is_boolean() ? value.get<bool>() : default_value;
+    };
+    const bool use_do_change_speed = optional_bool("useDoChangeSpeed", false);
+    const bool use_loiter_to_alt = optional_bool("useLoiterToAlt", true);
+    const bool stop_taking_photos = optional_bool("stopTakingPhotos", false);
+    const bool stop_taking_video = optional_bool("stopVideoPhotos", false);
+
+    const auto& final_approach_speed = json_at(json_item, "finalApproachSpeed");
+    if (use_do_change_speed && !final_approach_speed.is_number()) {
+        LogErr("Missing landing pattern finalApproachSpeed.");
+        return std::nullopt;
+    }
+
+    const uint32_t frame =
+        altitudes_are_relative ? MAV_FRAME_GLOBAL_RELATIVE_ALT : MAV_FRAME_GLOBAL;
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    std::vector<MissionRaw::MissionItem> mission_items;
+
+    // Neither PX4 nor ArduPilot 4.2 and later use the DO_LAND_START coordinate,
+    // and PX4 rejects DO_LAND_START in a global frame, so QGC sends it without one.
+    mission_items.push_back(
+        create_item(MAV_CMD_DO_LAND_START, MAV_FRAME_MISSION, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}));
+
+    if (use_do_change_speed) {
+        mission_items.push_back(create_item(
+            MAV_CMD_DO_CHANGE_SPEED,
+            MAV_FRAME_MISSION,
+            {static_cast<double>(SPEED_TYPE_AIRSPEED),
+             final_approach_speed.get<double>(),
+             -1.0,
+             0.0,
+             0.0,
+             0.0,
+             0.0}));
+    }
+
+    if (stop_taking_photos) {
+        mission_items.push_back(create_item(
+            MAV_CMD_DO_SET_CAM_TRIGG_DIST, MAV_FRAME_MISSION, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}));
+        mission_items.push_back(create_item(
+            MAV_CMD_IMAGE_STOP_CAPTURE, MAV_FRAME_MISSION, {0.0, nan, nan, nan, nan, nan, nan}));
+    }
+
+    if (stop_taking_video) {
+        mission_items.push_back(create_item(
+            MAV_CMD_VIDEO_STOP_CAPTURE, MAV_FRAME_MISSION, {0.0, nan, nan, nan, nan, nan, nan}));
+    }
+
+    if (use_loiter_to_alt) {
+        const double radius =
+            loiter_radius.get<double>() * (loiter_clockwise.get<bool>() ? 1.0 : -1.0);
+        mission_items.push_back(create_item(
+            MAV_CMD_NAV_LOITER_TO_ALT,
+            frame,
+            {1.0, radius, 0.0, 1.0, approach_lat, approach_lon, approach_alt}));
+    } else {
+        mission_items.push_back(create_item(
+            MAV_CMD_NAV_WAYPOINT,
+            frame,
+            {0.0, 0.0, 0.0, nan, approach_lat, approach_lon, approach_alt}));
+    }
+
+    if (vtol) {
+        mission_items.push_back(create_item(
+            MAV_CMD_NAV_VTOL_LAND, frame, {0.0, 0.0, 0.0, nan, land_lat, land_lon, land_alt}));
+    } else {
+        mission_items.push_back(create_item(
+            MAV_CMD_NAV_LAND, frame, {0.0, 0.0, 0.0, 0.0, land_lat, land_lon, land_alt}));
     }
 
     return {mission_items};

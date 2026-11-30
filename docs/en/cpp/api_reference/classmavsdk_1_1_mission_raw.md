@@ -724,9 +724,13 @@ Supported:
 <ul>
 <li><p>Waypoints</p>
 </li>
-<li><p>Survey Not supported:</p>
+<li><p>Survey</p>
 </li>
 <li><p>Structure Scan</p>
+</li>
+<li><p>Fixed-wing and VTOL landing patterns Not supported:</p>
+</li>
+<li><p>Corridor Scan</p>
 </li>
 </ul>
 
@@ -753,9 +757,13 @@ Supported:
 <ul>
 <li><p>Waypoints</p>
 </li>
-<li><p>Survey Not supported:</p>
+<li><p>Survey</p>
 </li>
 <li><p>Structure Scan</p>
+</li>
+<li><p>Fixed-wing and VTOL landing patterns Not supported:</p>
+</li>
+<li><p>Corridor Scan</p>
 </li>
 </ul>
 
