@@ -20,17 +20,23 @@ if (NOT MAVLINK_DIALECT)
     set(MAVLINK_DIALECT "ardupilotmega")
 endif()
 
-execute_process(
-    COMMAND git describe --abbrev=8 --dirty --always --tags
-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    OUTPUT_VARIABLE VERSION_STR
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    RESULT_VARIABLE GITVER
-)
+set(MAVSDK_VERSION "" CACHE STRING "Version to use instead of git describe, e.g. v4.3.0")
 
-if (NOT GITVER EQUAL "0")
-    message(STATUS "No git version found. Falling back to empty version no")
-    set(VERSION_STR "0.0.0")
+if (MAVSDK_VERSION)
+    set(VERSION_STR "${MAVSDK_VERSION}")
+else()
+    execute_process(
+        COMMAND git describe --abbrev=8 --dirty --always --tags
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        OUTPUT_VARIABLE VERSION_STR
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        RESULT_VARIABLE GITVER
+    )
+
+    if (NOT GITVER EQUAL "0")
+        message(STATUS "No git version found. Falling back to empty version no")
+        set(VERSION_STR "0.0.0")
+    endif()
 endif()
 
 message(STATUS "Version: ${VERSION_STR}")
