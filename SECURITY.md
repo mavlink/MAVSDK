@@ -48,12 +48,11 @@ MAVLink traffic is untrusted. MAVSDK should handle any MAVLink input, whether
 malformed, unexpected, out of order, or malicious, without memory corruption,
 crashes, or hangs.
 
-MAVSDK does not implement MAVLink message signing yet, so MAVLink as used by
-MAVSDK has no authentication: any party able to send packets on the link can
-impersonate a vehicle, a ground station or a companion computer. Spoofed but
-well-formed MAVLink messages being accepted as genuine is therefore expected
-behavior and not a vulnerability in MAVSDK. Secure the link itself (e.g. an
-encrypted radio or VPN) if this matters for your use case.
+By default, MAVLink has no authentication: any party able to send packets on the link can impersonate a vehicle, a ground station or a companion computer. Without message signing, spoofed but well-formed MAVLink messages being accepted as genuine is therefore expected behavior and not a vulnerability in MAVSDK.
+
+Since v4.2.0, MAVSDK supports [MAVLink 2 message signing](https://mavsdk.mavlink.io/main/en/cpp/guide/message_signing.html). It is disabled by default and not available in mavsdk_server. With signing enabled, incoming messages without a valid signature must be dropped, so a way around that is a vulnerability. The limitations described in the signing guide, such as the replay window after a restart, are known and not vulnerabilities.
+
+Signing authenticates messages but does not encrypt them. Secure the link itself (e.g. an encrypted radio or VPN) if you need confidentiality, or if you can't use signing.
 
 ### Not secured: mavsdk_server and gRPC
 
@@ -76,10 +75,7 @@ authentication or encryption will not be treated as vulnerabilities.
 
 As a rough guide:
 
-- **High:** breaking a security mechanism MAVSDK provides. Once MAVLink message
-  signing is supported, this would be e.g. signing not being enforced or
-  verified correctly, allowing unsigned or forged messages to be accepted when
-  signing is enabled.
+- **High:** breaking a security mechanism MAVSDK provides, e.g. unsigned, forged or replayed messages being accepted when message signing is enabled.
 - **Medium:** memory corruption (e.g. buffer overflows) triggered by untrusted
   MAVLink input.
 - **Low:** crashes, hangs, or excessive resource use (denial of service)
