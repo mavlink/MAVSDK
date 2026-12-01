@@ -40,21 +40,3 @@ TEST(StringUtils, StartsWithLongerPrefixRejected)
     EXPECT_FALSE(starts_with("ab", "abc"));
     EXPECT_EQ(strip_prefix("ab", "abc"), "ab");
 }
-
-TEST(StringUtils, StringFromCharArrayTerminated)
-{
-    const char array[8] = {'a', 'b', 'c', '\0', 'd', 'e', 'f', 'g'};
-    EXPECT_EQ(string_from_char_array(array), "abc");
-}
-
-TEST(StringUtils, StringFromCharArrayNotTerminated)
-{
-    const char array[4] = {'a', 'b', 'c', 'd'};
-    EXPECT_EQ(string_from_char_array(array), "abcd");
-}
-
-TEST(StringUtils, StringFromCharArrayEmpty)
-{
-    const char array[4] = {};
-    EXPECT_EQ(string_from_char_array(array), "");
-}

@@ -1314,6 +1314,9 @@ void CameraImpl::process_camera_image_captured(const mavlink_message_t& message)
     mavlink_camera_image_captured_t image_captured;
     mavlink_msg_camera_image_captured_decode(&message, &image_captured);
 
+    // Make sure all strings are zero terminated, so we don't overrun anywhere.
+    image_captured.file_url[sizeof(image_captured.file_url) - 1] = '\0';
+
     std::lock_guard lock(_mutex);
     auto maybe_potential_camera =
         maybe_potential_camera_for_component_id_with_lock(message.compid, image_captured.camera_id);
@@ -1346,7 +1349,7 @@ void CameraImpl::process_camera_image_captured(const mavlink_message_t& message)
     capture_info.attitude_euler_angle.roll_deg = euler.roll_deg;
     capture_info.attitude_euler_angle.pitch_deg = euler.pitch_deg;
     capture_info.attitude_euler_angle.yaw_deg = euler.yaw_deg;
-    capture_info.file_url = string_from_char_array(image_captured.file_url);
+    capture_info.file_url = std::string(image_captured.file_url);
     capture_info.is_success = (image_captured.capture_result == 1);
     capture_info.index = image_captured.image_index;
 
@@ -1733,6 +1736,9 @@ void CameraImpl::process_video_information(const mavlink_message_t& message)
     mavlink_video_stream_information_t received_video_info;
     mavlink_msg_video_stream_information_decode(&message, &received_video_info);
 
+    // Make sure all strings are zero terminated, so we don't overrun anywhere.
+    received_video_info.uri[sizeof(received_video_info.uri) - 1] = '\0';
+
     std::lock_guard lock(_mutex);
     auto maybe_potential_camera = maybe_potential_camera_for_component_id_with_lock(
         message.compid, received_video_info.camera_device_id);
@@ -1760,7 +1766,7 @@ void CameraImpl::process_video_information(const mavlink_message_t& message)
     video_stream_info.bit_rate_b_s = received_video_info.bitrate;
     video_stream_info.rotation_deg = received_video_info.rotation;
     video_stream_info.horizontal_fov_deg = static_cast<float>(received_video_info.hfov);
-    video_stream_info.uri = string_from_char_array(received_video_info.uri);
+    video_stream_info.uri = received_video_info.uri;
     camera.video_stream_info.stream_id = received_video_info.stream_id;
     camera.received_video_stream_info = true;
 

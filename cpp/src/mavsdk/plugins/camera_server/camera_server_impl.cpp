@@ -390,8 +390,9 @@ CameraServer::Result CameraServerImpl::respond_take_photo(
             capture_info.attitude_quaternion.z,
         };
 
-        // There needs to be enough data to be copied mavlink internal.
-        capture_info.file_url.resize(205);
+        // There needs to be enough data to be copied mavlink internal, including the zero
+        // termination added by c_str().
+        capture_info.file_url.resize(sizeof(mavlink_camera_image_captured_t::file_url) - 1);
 
         // TODO: this should be a broadcast message
         _server_component_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
@@ -1233,10 +1234,10 @@ CameraServerImpl::send_camera_information(const MavlinkCommandReceiver::CommandL
         capability_flags |= CAMERA_CAP_FLAGS::CAMERA_CAP_FLAGS_HAS_BASIC_FOCUS;
     }
 
-    _information.vendor_name.resize(sizeof(mavlink_camera_information_t::vendor_name));
-    _information.model_name.resize(sizeof(mavlink_camera_information_t::model_name));
+    _information.vendor_name.resize(sizeof(mavlink_camera_information_t::vendor_name) - 1);
+    _information.model_name.resize(sizeof(mavlink_camera_information_t::model_name) - 1);
     _information.definition_file_uri.resize(
-        sizeof(mavlink_camera_information_t::cam_definition_uri));
+        sizeof(mavlink_camera_information_t::cam_definition_uri) - 1);
 
     _server_component_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
         mavlink_message_t message{};
@@ -2107,7 +2108,7 @@ std::optional<mavlink_command_ack_t> CameraServerImpl::process_video_stream_info
 
         const char name[32] = "";
 
-        _video_streaming.rtsp_uri.resize(sizeof(mavlink_video_stream_information_t::uri));
+        _video_streaming.rtsp_uri.resize(sizeof(mavlink_video_stream_information_t::uri) - 1);
 
         _server_component_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
             mavlink_message_t msg{};
