@@ -64,7 +64,7 @@ std::array<float, 21> to_covariance_21(const TelemetryServer::Covariance& covari
     return result;
 }
 
-template<typename IntType> IntType to_scaled_int(double value, double scale, IntType invalid = 0)
+template<typename IntType> IntType to_scaled_int(double value, double scale, IntType invalid)
 {
     static_assert(
         std::numeric_limits<IntType>::digits < std::numeric_limits<double>::digits,
@@ -83,7 +83,7 @@ int16_t to_imu_temperature_cdegc(float temperature_degc)
     if (!std::isfinite(temperature_degc)) {
         return 0;
     }
-    const auto scaled = to_scaled_int<int16_t>(temperature_degc, 100.0);
+    const auto scaled = to_scaled_int<int16_t>(temperature_degc, 100.0, 0);
     return scaled == 0 ? int16_t{1} : scaled;
 }
 
@@ -545,9 +545,9 @@ TelemetryServerImpl::publish_ground_truth(TelemetryServer::GroundTruth ground_tr
                        NAN,
                        NAN,
                        NAN,
-                       to_scaled_int<int32_t>(ground_truth.latitude_deg, 1e7),
-                       to_scaled_int<int32_t>(ground_truth.longitude_deg, 1e7),
-                       to_scaled_int<int32_t>(ground_truth.absolute_altitude_m, 1e3),
+                       to_scaled_int<int32_t>(ground_truth.latitude_deg, 1e7, 0),
+                       to_scaled_int<int32_t>(ground_truth.longitude_deg, 1e7, 0),
+                       to_scaled_int<int32_t>(ground_truth.absolute_altitude_m, 1e3, 0),
                        0,
                        0,
                        0,
@@ -612,15 +612,15 @@ TelemetryServer::Result TelemetryServerImpl::publish_scaled_imu(TelemetryServer:
                        channel,
                        &message,
                        time_boot_ms,
-                       to_scaled_int<int16_t>(imu.acceleration_frd.forward_m_s2, 1000.0 / 9.81),
-                       to_scaled_int<int16_t>(imu.acceleration_frd.right_m_s2, 1000.0 / 9.81),
-                       to_scaled_int<int16_t>(imu.acceleration_frd.down_m_s2, 1000.0 / 9.81),
-                       to_scaled_int<int16_t>(imu.angular_velocity_frd.forward_rad_s, 1000.0),
-                       to_scaled_int<int16_t>(imu.angular_velocity_frd.right_rad_s, 1000.0),
-                       to_scaled_int<int16_t>(imu.angular_velocity_frd.down_rad_s, 1000.0),
-                       to_scaled_int<int16_t>(imu.magnetic_field_frd.forward_gauss, 1000.0),
-                       to_scaled_int<int16_t>(imu.magnetic_field_frd.right_gauss, 1000.0),
-                       to_scaled_int<int16_t>(imu.magnetic_field_frd.down_gauss, 1000.0),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.forward_m_s2, 1000.0 / 9.81, 0),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.right_m_s2, 1000.0 / 9.81, 0),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.down_m_s2, 1000.0 / 9.81, 0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.forward_rad_s, 1000.0, 0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.right_rad_s, 1000.0, 0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.down_rad_s, 1000.0, 0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.forward_gauss, 1000.0, 0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.right_gauss, 1000.0, 0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.down_gauss, 1000.0, 0),
                        to_imu_temperature_cdegc(imu.temperature_degc));
                    return message;
                }) ?
@@ -641,15 +641,15 @@ TelemetryServer::Result TelemetryServerImpl::publish_raw_imu(TelemetryServer::Im
                        channel,
                        &message,
                        timestamp_us,
-                       to_scaled_int<int16_t>(imu.acceleration_frd.forward_m_s2, 1.0),
-                       to_scaled_int<int16_t>(imu.acceleration_frd.right_m_s2, 1.0),
-                       to_scaled_int<int16_t>(imu.acceleration_frd.down_m_s2, 1.0),
-                       to_scaled_int<int16_t>(imu.angular_velocity_frd.forward_rad_s, 1.0),
-                       to_scaled_int<int16_t>(imu.angular_velocity_frd.right_rad_s, 1.0),
-                       to_scaled_int<int16_t>(imu.angular_velocity_frd.down_rad_s, 1.0),
-                       to_scaled_int<int16_t>(imu.magnetic_field_frd.forward_gauss, 1.0),
-                       to_scaled_int<int16_t>(imu.magnetic_field_frd.right_gauss, 1.0),
-                       to_scaled_int<int16_t>(imu.magnetic_field_frd.down_gauss, 1.0),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.forward_m_s2, 1.0, 0),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.right_m_s2, 1.0, 0),
+                       to_scaled_int<int16_t>(imu.acceleration_frd.down_m_s2, 1.0, 0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.forward_rad_s, 1.0, 0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.right_rad_s, 1.0, 0),
+                       to_scaled_int<int16_t>(imu.angular_velocity_frd.down_rad_s, 1.0, 0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.forward_gauss, 1.0, 0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.right_gauss, 1.0, 0),
+                       to_scaled_int<int16_t>(imu.magnetic_field_frd.down_gauss, 1.0, 0),
                        0,
                        to_imu_temperature_cdegc(imu.temperature_degc));
                    return message;
