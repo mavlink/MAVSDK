@@ -448,6 +448,12 @@ private:
 
     CallEveryHandler::Cookie _homepos_cookie{};
 
+    // ArduPilot doesn't send SYS_STATUS and EKF_STATUS_REPORT unless asked, so we request
+    // them whenever no SYS_STATUS has arrived for a while.
+    void request_health_if_missing();
+    std::atomic_bool _sys_status_received{false};
+    CallEveryHandler::Cookie _health_request_cookie{};
+
     Telemetry::EulerAngle extractOrientation(mavlink_distance_sensor_t distance_sensor_msg);
 
     enum class MavSensorOrientation {
