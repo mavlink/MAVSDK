@@ -30,6 +30,7 @@ add_executable(system_tests_runner
     telemetry_rc_status.cpp
     telemetry_battery.cpp
     telemetry_health_ekf.cpp
+    telemetry_health_request.cpp
     telemetry_odometry.cpp
     telemetry_server_publish.cpp
     geofence_download.cpp

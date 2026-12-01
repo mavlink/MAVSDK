@@ -204,6 +204,12 @@ void TelemetryImpl::enable()
     // We're going to retry until we have the Home Position.
     _homepos_cookie =
         _system_impl->add_call_every([this]() { request_home_position_again(); }, 2.0f);
+
+    // ArduPilot only sends health once asked for it, so we ask right away and again whenever
+    // it has gone quiet, e.g. after a reboot.
+    request_health_if_missing();
+    _health_request_cookie =
+        _system_impl->add_call_every([this]() { request_health_if_missing(); }, 5.0f);
 }
 
 void TelemetryImpl::disable()
@@ -211,6 +217,8 @@ void TelemetryImpl::disable()
     // Blocking, so that request_home_position_again() cannot still be executing once we
     // return. It takes _health_mutex, so this has to happen before we take it below.
     _system_impl->remove_call_every_blocking(_homepos_cookie);
+    _system_impl->remove_call_every_blocking(_health_request_cookie);
+    _sys_status_received = false;
     {
         std::lock_guard<std::mutex> lock(_health_mutex);
         _health.is_home_position_ok = false;
@@ -231,6 +239,23 @@ void TelemetryImpl::request_home_position_again()
         _system_impl->mavlink_request_message().request(
             MAVLINK_MSG_ID_HOME_POSITION, MAV_COMP_ID_AUTOPILOT1, nullptr);
     }
+}
+
+void TelemetryImpl::request_health_if_missing()
+{
+    // Anything received since the last check is good enough.
+    if (_sys_status_received.exchange(false)) {
+        return;
+    }
+
+    if (_system_impl->effective_autopilot() != Autopilot::ArduPilot) {
+        return;
+    }
+
+    constexpr double rate_hz = 1.0;
+    const auto ignore_result = [](MavlinkCommandSender::Result, float) {};
+    _system_impl->set_msg_rate_async(MAVLINK_MSG_ID_SYS_STATUS, rate_hz, ignore_result);
+    _system_impl->set_msg_rate_async(MAVLINK_MSG_ID_EKF_STATUS_REPORT, rate_hz, ignore_result);
 }
 
 Telemetry::Result TelemetryImpl::set_rate_position_velocity_ned(double rate_hz)
@@ -1173,6 +1198,8 @@ void TelemetryImpl::process_sys_status(const mavlink_message_t& message)
 {
     mavlink_sys_status_t sys_status;
     mavlink_msg_sys_status_decode(&message, &sys_status);
+
+    _sys_status_received = true;
 
     if (!_has_bat_status) {
         Telemetry::Battery new_battery;
