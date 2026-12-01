@@ -52,6 +52,9 @@ private:
         uint32_t remote_sysid,
         RemoteOption remote_option);
 
+    void remove_inactive_remotes_with_lock();
+    bool has_room_for_found_remote_with_lock();
+
     std::string _local_ip;
     int _local_port_number;
 
@@ -69,6 +72,7 @@ private:
     };
     std::vector<Remote> _remotes{};
     bool _had_remote{false};
+    bool _warned_too_many_remotes{false};
 
     // Asio socket — owned by this connection, driven by MavsdkImpl::_io_context
     asio::ip::udp::socket _socket;
@@ -77,6 +81,9 @@ private:
 
     // Timeout for inactive connections in seconds
     static constexpr std::chrono::seconds REMOTE_TIMEOUT{10};
+
+    // We send each message to all remotes, so limit the ones we add automatically.
+    static constexpr std::size_t MAX_FOUND_REMOTES{256};
 
     // Where we sent a heartbeat to, for on_signed_but_behind(). Only used on the io thread.
     std::map<asio::ip::udp::endpoint, std::chrono::steady_clock::time_point> _catch_up_sent{};
