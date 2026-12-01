@@ -372,15 +372,31 @@ TEST(Signing, RouterDropsUnsignedBadCrc)
         router.add_any_connection("udpout://127.0.0.1:17122", ForwardingOption::ForwardingOn),
         ConnectionResult::Success);
 
+    // On a channel that the router doesn't use.
     mavlink_message_t command{};
-    mavlink_msg_command_long_pack(
-        200, 1, &command, 1, 1, MAV_CMD_DO_SET_MODE, 0, 1, 2, 3, 4, 5, 6, 7);
-    std::vector<uint8_t> unsigned_command(MAVLINK_MAX_PACKET_LEN);
-    unsigned_command.resize(mavlink_msg_to_send_buffer(unsigned_command.data(), &command));
+    mavlink_msg_command_long_pack_chan(
+        200,
+        1,
+        MAVLINK_COMM_NUM_BUFFERS - 1,
+        &command,
+        1,
+        1,
+        MAV_CMD_DO_SET_MODE,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7);
+    std::array<uint8_t, MAVLINK_MAX_PACKET_LEN> packet{};
+    const std::size_t len = mavlink_msg_to_send_buffer(packet.data(), &command);
+    const std::vector<uint8_t> unsigned_command(packet.data(), packet.data() + len);
 
     // Unsigned, with the CRC of another dialect.
-    auto other_dialect = unsigned_command;
-    other_dialect.back() ^= 0x55;
+    packet.at(len - 1) ^= 0x55;
+    const std::vector<uint8_t> other_dialect(packet.data(), packet.data() + len);
 
     // Unsigned, followed by a bad CRC one with the same length and CRC bytes, but signed.
     auto followed_by_bad_crc = unsigned_command;
