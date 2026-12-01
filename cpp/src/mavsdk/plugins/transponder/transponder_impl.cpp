@@ -1,6 +1,7 @@
 #include "transponder_impl.hpp"
 #include "callback_list.tpp"
 #include "mavsdk_export.h"
+#include "string_utils.hpp"
 
 namespace mavsdk {
 
@@ -91,7 +92,7 @@ void TransponderImpl::process_transponder(const mavlink_message_t& message)
     adsbVehicle.heading_deg = local_adsb_vehicle.heading * 1e-2f;
     adsbVehicle.horizontal_velocity_m_s = local_adsb_vehicle.hor_velocity * 1e-2f;
     adsbVehicle.vertical_velocity_m_s = local_adsb_vehicle.ver_velocity * 1e-2f;
-    adsbVehicle.callsign = local_adsb_vehicle.callsign;
+    adsbVehicle.callsign = string_from_char_array(local_adsb_vehicle.callsign);
     adsbVehicle.emitter_type = Transponder::AdsbEmitterType(local_adsb_vehicle.emitter_type);
     adsbVehicle.squawk = local_adsb_vehicle.squawk;
     adsbVehicle.tslc_s = local_adsb_vehicle.tslc;

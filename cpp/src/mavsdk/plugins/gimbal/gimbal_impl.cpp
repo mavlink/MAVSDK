@@ -3,6 +3,7 @@
 #include "callback_list.tpp"
 #include "mavsdk_export.h"
 #include "math_utils.hpp"
+#include "string_utils.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -293,9 +294,9 @@ void GimbalImpl::process_gimbal_device_information(const mavlink_message_t& mess
 
     if (it != _gimbals.end()) {
         auto& gimbal = *it;
-        gimbal.vendor_name = gimbal_device_information.vendor_name;
-        gimbal.model_name = gimbal_device_information.model_name;
-        gimbal.custom_name = gimbal_device_information.custom_name;
+        gimbal.vendor_name = string_from_char_array(gimbal_device_information.vendor_name);
+        gimbal.model_name = string_from_char_array(gimbal_device_information.model_name);
+        gimbal.custom_name = string_from_char_array(gimbal_device_information.custom_name);
         return;
     }
 
@@ -317,9 +318,9 @@ void GimbalImpl::process_gimbal_device_information(const mavlink_message_t& mess
     GimbalItem new_item{};
     new_item.gimbal_manager_compid = manager_compid;
     new_item.gimbal_device_id = discovery.gimbal_device_id;
-    new_item.vendor_name = gimbal_device_information.vendor_name;
-    new_item.model_name = gimbal_device_information.model_name;
-    new_item.custom_name = gimbal_device_information.custom_name;
+    new_item.vendor_name = string_from_char_array(gimbal_device_information.vendor_name);
+    new_item.model_name = string_from_char_array(gimbal_device_information.model_name);
+    new_item.custom_name = string_from_char_array(gimbal_device_information.custom_name);
     _gimbals.emplace_back(std::move(new_item));
 
     if (_debugging) {
@@ -328,7 +329,7 @@ void GimbalImpl::process_gimbal_device_information(const mavlink_message_t& mess
             "GIMBAL_DEVICE_INFORMATION: {}",
             manager_compid,
             discovery.gimbal_device_id,
-            gimbal_device_information.model_name);
+            string_from_char_array(gimbal_device_information.model_name));
     }
     _gimbal_list_subscriptions.queue(gimbal_list_with_lock(), [this](const auto& func) {
         _system_impl->call_user_callback(func);
