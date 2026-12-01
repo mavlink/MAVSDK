@@ -109,6 +109,16 @@ configure_file(MAVSDKConfig.cmake.in
     "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}/MAVSDKConfig.cmake" @ONLY)
 
 # Pkg-config
+# A shared libmavsdk already has its third-party dependencies linked in and exposes none of
+# them in its headers, so consumers only need the private requirements for a static library.
+set(MAVSDK_PC_REQUIRES_PRIVATE "")
+if(NOT BUILD_SHARED_LIBS)
+    set(MAVSDK_PC_REQUIRES_PRIVATE "nlohmann_json tinyxml2")
+    if(NOT BUILD_WITHOUT_CURL)
+        string(PREPEND MAVSDK_PC_REQUIRES_PRIVATE "libcurl ")
+    endif()
+    set(MAVSDK_PC_REQUIRES_PRIVATE "Requires.private: ${MAVSDK_PC_REQUIRES_PRIVATE}")
+endif()
 configure_file(mavsdk.pc.in
     "${PROJECT_BINARY_DIR}/mavsdk.pc" @ONLY)
 
