@@ -163,8 +163,7 @@ void LogStreamingBackendPx4::process_logging_data(const mavlink_message_t& messa
             // All data can be used.
             if (logging_data.first_message_offset == 255) {
                 // This is just part that we add for now.
-                _ulog_data.insert(
-                    _ulog_data.end(), logging_data.data, logging_data.data + logging_data.length);
+                append_partial_message(logging_data.data, logging_data.length);
 
             } else {
                 // Finish the previous message.
@@ -275,10 +274,7 @@ void LogStreamingBackendPx4::process_logging_data_acked(const mavlink_message_t&
             // All data can be used.
             if (logging_data_acked.first_message_offset == 255) {
                 // This is just part that we add for now.
-                _ulog_data.insert(
-                    _ulog_data.end(),
-                    logging_data_acked.data,
-                    logging_data_acked.data + logging_data_acked.length);
+                append_partial_message(logging_data_acked.data, logging_data_acked.length);
 
             } else {
                 // Finish the previous message.
@@ -375,6 +371,21 @@ void LogStreamingBackendPx4::check_drop_state(uint16_t sequence, uint8_t first_m
             }
             break;
     }
+}
+
+void LogStreamingBackendPx4::append_partial_message(const uint8_t* data, size_t length)
+{
+    // Assumes lock.
+
+    if (_ulog_data.size() + length > max_ulog_message_size) {
+        LogWarn("ULog message too long, dropping it");
+        _ulog_data.clear();
+        // Wait for the start of the next message.
+        _drop_state = DropState::Dropped;
+        return;
+    }
+
+    _ulog_data.insert(_ulog_data.end(), data, data + length);
 }
 
 void LogStreamingBackendPx4::process_message()

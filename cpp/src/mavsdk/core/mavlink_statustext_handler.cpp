@@ -1,5 +1,6 @@
 #include "mavlink_statustext_handler.hpp"
 #include "log.hpp"
+#include <utility>
 
 namespace mavsdk {
 
@@ -11,10 +12,14 @@ MavlinkStatustextHandler::process(const mavlink_statustext_t& statustext)
     auto severity = static_cast<MAV_SEVERITY>(statustext.severity);
 
     if (statustext.id > 0) {
-        if (statustext.id != _last_id) {
+        // Chunks need to have an increasing sequence, which also limits the length of the text.
+        if (statustext.id != _last_id || statustext.chunk_seq < _last_chunk_seq) {
             _temp_multi_str = "";
             _last_chunk_seq = 0;
             _last_id = statustext.id;
+        } else if (statustext.chunk_seq == _last_chunk_seq && !_temp_multi_str.empty()) {
+            // Ignore duplicate.
+            return std::nullopt;
         }
 
         // We can recover from missing chunks in-between but not if the first or last one is lost.
@@ -30,7 +35,11 @@ MavlinkStatustextHandler::process(const mavlink_statustext_t& statustext)
             // No zero termination yet, keep going.
             return std::nullopt;
         } else {
-            return Statustext{_temp_multi_str, severity};
+            Statustext result{std::move(_temp_multi_str), severity};
+            _temp_multi_str = "";
+            _last_chunk_seq = 0;
+            _last_id = 0;
+            return result;
         }
     }
 

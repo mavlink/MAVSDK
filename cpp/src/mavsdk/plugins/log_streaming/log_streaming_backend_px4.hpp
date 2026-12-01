@@ -3,7 +3,10 @@
 #include "log_streaming_backend.hpp"
 #include "system_impl.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <mutex>
+#include <vector>
 
 namespace mavsdk {
 
@@ -34,10 +37,14 @@ private:
     void process_logging_data_acked(const mavlink_message_t& message);
     bool is_duplicate(uint16_t sequence) const;
     void check_drop_state(uint16_t sequence, uint8_t first_message);
+    void append_partial_message(const uint8_t* data, size_t length);
     void process_message();
 
     static LogStreaming::Result
     log_streaming_result_from_command_result(MavlinkCommandSender::Result result);
+
+    // 16 bytes file header, 3 bytes message header, and up to 65535 bytes payload.
+    static constexpr size_t max_ulog_message_size = 16 + 3 + 65535;
 
     SystemImpl* _system_impl{nullptr};
     DataCallback _data_callback{};

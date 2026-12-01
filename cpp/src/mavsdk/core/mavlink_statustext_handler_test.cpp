@@ -267,3 +267,57 @@ TEST(MavlinkStatustextHandler, MultiStatustextConsecutive)
         }
     }
 }
+
+namespace {
+
+mavlink_statustext_t make_chunk(uint16_t id, uint8_t chunk_seq, const std::string& text)
+{
+    mavlink_statustext_t statustext{};
+    std::memcpy(statustext.text, text.data(), std::min(text.size(), sizeof(statustext.text)));
+    statustext.id = id;
+    statustext.chunk_seq = chunk_seq;
+    return statustext;
+}
+
+} // namespace
+
+TEST(MavlinkStatustextHandler, MultiStatustextIgnoresRepeatedChunk)
+{
+    const std::string full(sizeof(mavlink_statustext_t::text), 'a');
+
+    MavlinkStatustextHandler handler;
+    for (int i = 0; i < 1000; ++i) {
+        EXPECT_FALSE(handler.process(make_chunk(42, 0, full)));
+    }
+
+    const auto result = handler.process(make_chunk(42, 1, "end"));
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result.value().text, full + "end");
+}
+
+TEST(MavlinkStatustextHandler, MultiStatustextStartsOverWhenSequenceWraps)
+{
+    const std::string full(sizeof(mavlink_statustext_t::text), 'a');
+
+    MavlinkStatustextHandler handler;
+    for (int i = 0; i < 1024; ++i) {
+        EXPECT_FALSE(handler.process(make_chunk(42, static_cast<uint8_t>(i), full)));
+    }
+
+    // Wraps once more, so only the last two chunks are left.
+    EXPECT_FALSE(handler.process(make_chunk(42, 0, full)));
+    const auto result = handler.process(make_chunk(42, 1, "end"));
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result.value().text, full + "end");
+}
+
+TEST(MavlinkStatustextHandler, MultiStatustextSameIdAfterComplete)
+{
+    MavlinkStatustextHandler handler;
+
+    for (const std::string text : {"first", "second"}) {
+        const auto result = handler.process(make_chunk(42, 0, text));
+        ASSERT_TRUE(result);
+        EXPECT_EQ(result.value().text, text);
+    }
+}
