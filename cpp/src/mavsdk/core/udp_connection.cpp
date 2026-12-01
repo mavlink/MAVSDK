@@ -183,25 +183,7 @@ std::pair<bool, std::string> UdpConnection::send_raw_bytes(const char* bytes, si
     std::lock_guard<std::mutex> lock(_remote_mutex);
 
     // Remove inactive remotes before sending messages
-    auto now = std::chrono::steady_clock::now();
-
-    _remotes.erase(
-        std::remove_if(
-            _remotes.begin(),
-            _remotes.end(),
-            [&now, this](const Remote& remote) {
-                const auto elapsed = now - remote.last_activity;
-                const bool inactive = elapsed > REMOTE_TIMEOUT;
-
-                const bool should_remove = inactive && remote.remote_option == RemoteOption::Found;
-
-                if (should_remove) {
-                    LogInfo("Removing inactive remote: {}:{}", remote.ip, remote.port_number);
-                }
-
-                return should_remove;
-            }),
-        _remotes.end());
+    remove_inactive_remotes_with_lock();
 
     if (_remotes.empty()) {
         // Nobody to send to yet (udpin before first contact) is not a failure.
@@ -255,6 +237,55 @@ std::pair<bool, std::string> UdpConnection::send_raw_bytes(const char* bytes, si
     return result;
 }
 
+void UdpConnection::remove_inactive_remotes_with_lock()
+{
+    const auto now = std::chrono::steady_clock::now();
+
+    _remotes.erase(
+        std::remove_if(
+            _remotes.begin(),
+            _remotes.end(),
+            [&now](const Remote& remote) {
+                const auto elapsed = now - remote.last_activity;
+                const bool inactive = elapsed > REMOTE_TIMEOUT;
+
+                const bool should_remove = inactive && remote.remote_option == RemoteOption::Found;
+
+                if (should_remove) {
+                    LogInfo("Removing inactive remote: {}:{}", remote.ip, remote.port_number);
+                }
+
+                return should_remove;
+            }),
+        _remotes.end());
+}
+
+bool UdpConnection::has_room_for_found_remote_with_lock()
+{
+    const auto is_full = [this]() {
+        return static_cast<std::size_t>(
+                   std::count_if(_remotes.begin(), _remotes.end(), [](const Remote& remote) {
+                       return remote.remote_option == RemoteOption::Found;
+                   })) >= MAX_FOUND_REMOTES;
+    };
+
+    if (is_full()) {
+        // They are otherwise only removed when we send something.
+        remove_inactive_remotes_with_lock();
+    }
+
+    if (is_full()) {
+        if (!_warned_too_many_remotes) {
+            LogWarn("Too many remotes, ignoring new ones (limit: {})", MAX_FOUND_REMOTES);
+            _warned_too_many_remotes = true;
+        }
+        return false;
+    }
+
+    _warned_too_many_remotes = false;
+    return true;
+}
+
 void UdpConnection::add_remote_to_keep(const std::string& remote_ip, const int remote_port)
 {
     add_remote_impl(remote_ip, remote_port, 0, RemoteOption::Fixed);
@@ -279,6 +310,10 @@ void UdpConnection::add_remote_impl(
         });
 
     if (existing_remote == _remotes.end()) {
+        if (remote_option == RemoteOption::Found && !has_room_for_found_remote_with_lock()) {
+            return;
+        }
+
         if (static_cast<int>(remote_sysid) != 0) {
             LogInfo(
                 "New system on: {}:{} (system ID: {})",
