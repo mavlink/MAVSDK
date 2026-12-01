@@ -44,3 +44,7 @@ if(NOT TARGET tinyxml2::tinyxml2)
         endif()
     endif()
 endif()
+
+if(TARGET tinyxml2::tinyxml2)
+    set(tinyxml2_FOUND TRUE)
+endif()

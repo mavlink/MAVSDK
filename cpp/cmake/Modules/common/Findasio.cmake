@@ -11,6 +11,15 @@
 find_package(asio CONFIG QUIET)
 
 if(TARGET asio::asio)
+    # MAVSDK builds with -fno-exceptions, so asio must not throw. Config files
+    # from elsewhere (e.g. vcpkg) don't set this, so make sure it's there.
+    get_target_property(_asio_defs asio::asio INTERFACE_COMPILE_DEFINITIONS)
+    if(NOT "ASIO_NO_EXCEPTIONS" IN_LIST _asio_defs)
+        set_property(TARGET asio::asio APPEND PROPERTY
+            INTERFACE_COMPILE_DEFINITIONS ASIO_STANDALONE ASIO_NO_EXCEPTIONS)
+    endif()
+    unset(_asio_defs)
+    set(asio_FOUND TRUE)
     return()
 endif()
 
