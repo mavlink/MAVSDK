@@ -38,6 +38,9 @@ template class MAVSDK_TEMPL_INST CallbackList<Camera::Storage>;
 
 // Image indices come from the camera, so cap how many missing ones we track.
 static constexpr int max_missing_images = 1000;
+// Enough for recent gaps as well as older photos requested using PhotosRange::All.
+static constexpr std::size_t max_missing_image_retries = 2 * max_missing_images;
+static constexpr std::size_t max_photos = 10000;
 
 CameraImpl::CameraImpl(System& system) : PluginImplBase(system)
 {
@@ -1356,6 +1359,11 @@ void CameraImpl::process_camera_image_captured(const mavlink_message_t& message)
     camera.capture_status.photo_list.insert(
         std::make_pair(image_captured.image_index, capture_info));
 
+    // Drop the oldest photos, so the list can't grow forever.
+    while (camera.capture_status.photo_list.size() > max_photos) {
+        camera.capture_status.photo_list.erase(camera.capture_status.photo_list.begin());
+    }
+
     // Notify user if a new image has been captured.
     if (camera.capture_info.last_advertised_image_index < capture_info.index) {
         _capture_info_callbacks.queue(
@@ -1374,6 +1382,12 @@ void CameraImpl::process_camera_image_captured(const mavlink_message_t& message)
                     camera.capture_info.missing_image_retries.end()) {
                     camera.capture_info.missing_image_retries[i] = 0;
                 }
+            }
+
+            // Give up on the oldest ones, as they can be added faster than we request them.
+            while (camera.capture_info.missing_image_retries.size() > max_missing_image_retries) {
+                camera.capture_info.missing_image_retries.erase(
+                    camera.capture_info.missing_image_retries.begin());
             }
         }
 
