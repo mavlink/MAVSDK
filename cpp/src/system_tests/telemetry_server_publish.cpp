@@ -843,3 +843,67 @@ TEST(TelemetryServerPublish, ImuZeroTemperatureSentinelDecodesAsNan)
     EXPECT_TRUE(std::isnan(scaled_fut.get().temperature_degc));
     EXPECT_TRUE(std::isnan(raw_fut.get().temperature_degc));
 }
+
+TEST(TelemetryServerPublish, RawGpsUnknownValues)
+{
+    TelemetryTestSetup setup{15233};
+
+    struct State {
+        std::mutex mtx;
+        std::vector<MavlinkDirect::MavlinkMessage> received;
+        std::promise<void> prom1;
+        std::promise<void> prom2;
+    };
+    auto state = std::make_shared<State>();
+    auto fut1 = state->prom1.get_future();
+    auto fut2 = state->prom2.get_future();
+
+    auto handle = setup.mavlink_direct->subscribe_message(
+        "GPS_RAW_INT", [state](const MavlinkDirect::MavlinkMessage& msg) {
+            std::lock_guard<std::mutex> lock(state->mtx);
+            state->received.push_back(msg);
+            if (state->received.size() == 1) {
+                state->prom1.set_value();
+            } else if (state->received.size() == 2) {
+                state->prom2.set_value();
+            }
+        });
+    auto guard = make_scope_exit([&]() { setup.mavlink_direct->unsubscribe_message(handle); });
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    TelemetryServer::GpsInfo gps_info{};
+    gps_info.num_satellites = 10;
+    gps_info.fix_type = TelemetryServer::FixType::Fix3D;
+
+    TelemetryServer::RawGps known{};
+    known.hdop = 0.29F;
+    known.vdop = 1.5F;
+    known.velocity_m_s = 12.34F;
+    known.cog_deg = 350.0F;
+    ASSERT_EQ(
+        setup.telemetry_server->publish_raw_gps(known, gps_info), TelemetryServer::Result::Success);
+    ASSERT_EQ(fut1.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+
+    TelemetryServer::RawGps unknown{};
+    unknown.velocity_m_s = NAN;
+    ASSERT_EQ(
+        setup.telemetry_server->publish_raw_gps(unknown, gps_info),
+        TelemetryServer::Result::Success);
+    ASSERT_EQ(fut2.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+
+    std::lock_guard<std::mutex> lock(state->mtx);
+    ASSERT_GE(state->received.size(), 2U);
+
+    const auto j_known = nlohmann::json::parse(state->received[0].fields_json);
+    EXPECT_EQ(j_known.at("eph").get<int>(), 29);
+    EXPECT_EQ(j_known.at("epv").get<int>(), 150);
+    EXPECT_EQ(j_known.at("vel").get<int>(), 1234);
+    EXPECT_EQ(j_known.at("cog").get<int>(), 35000);
+
+    const auto j_unknown = nlohmann::json::parse(state->received[1].fields_json);
+    EXPECT_EQ(j_unknown.at("eph").get<int>(), UINT16_MAX);
+    EXPECT_EQ(j_unknown.at("epv").get<int>(), UINT16_MAX);
+    EXPECT_EQ(j_unknown.at("vel").get<int>(), UINT16_MAX);
+    EXPECT_EQ(j_unknown.at("cog").get<int>(), UINT16_MAX);
+}
