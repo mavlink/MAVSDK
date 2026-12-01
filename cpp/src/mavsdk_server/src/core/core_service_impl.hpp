@@ -1,4 +1,6 @@
 #include <future>
+#include <mutex>
+#include <utility>
 #include <string>
 
 #include "core/core.grpc.pb.h"
@@ -90,16 +92,31 @@ private:
         grpc::ServerWriter<rpc::core::ConnectionStateResponse>* writer,
         std::mutex& connection_state_mutex)
     {
-        auto systems = _mavsdk.systems();
+        // ConnectionState carries no system id, so only report the system the
+        // plugins talk to. Sending one state per system interleaves the states
+        // of all systems on the link, e.g. a GCS or a gimbal that is always
+        // connected or not.
+        std::lock_guard<std::mutex> lock(connection_state_mutex);
 
-        for (auto system : systems) {
-            const auto rpc_connection_state_response =
-                createRpcConnectionStateResponse(system->is_connected());
-
-            std::lock_guard<std::mutex> lock(connection_state_mutex);
-            writer->Write(rpc_connection_state_response);
+        if (_served_system == nullptr) {
+            // Same choice as Mavsdk::first_autopilot(), which the plugins use.
+            for (auto system : _mavsdk.systems()) {
+                if (system->has_autopilot() && system->is_connected()) {
+                    _served_system = system;
+                    break;
+                }
+            }
         }
+
+        if (_served_system == nullptr) {
+            return;
+        }
+
+        writer->Write(createRpcConnectionStateResponse(_served_system->is_connected()));
     }
+
+    // Kept once found, so that a disconnect is still reported for it.
+    decltype(std::declval<Mavsdk>().systems())::value_type _served_system{};
 };
 
 } // namespace mavsdk_server
