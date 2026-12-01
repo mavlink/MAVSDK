@@ -272,6 +272,11 @@ void GimbalImpl::process_gimbal_device_information(const mavlink_message_t& mess
     mavlink_gimbal_device_information_t gimbal_device_information;
     mavlink_msg_gimbal_device_information_decode(&message, &gimbal_device_information);
 
+    // Make sure all strings are zero terminated, so we don't overrun anywhere.
+    gimbal_device_information.vendor_name[sizeof(gimbal_device_information.vendor_name) - 1] = '\0';
+    gimbal_device_information.model_name[sizeof(gimbal_device_information.model_name) - 1] = '\0';
+    gimbal_device_information.custom_name[sizeof(gimbal_device_information.custom_name) - 1] = '\0';
+
     if (_debugging) {
         LogDebug(
             "Got GIMBAL_DEVICE_INFORMATION from: {}/{} with gimbal_device_id: {}",

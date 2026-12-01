@@ -1314,6 +1314,9 @@ void CameraImpl::process_camera_image_captured(const mavlink_message_t& message)
     mavlink_camera_image_captured_t image_captured;
     mavlink_msg_camera_image_captured_decode(&message, &image_captured);
 
+    // Make sure all strings are zero terminated, so we don't overrun anywhere.
+    image_captured.file_url[sizeof(image_captured.file_url) - 1] = '\0';
+
     std::lock_guard lock(_mutex);
     auto maybe_potential_camera =
         maybe_potential_camera_for_component_id_with_lock(message.compid, image_captured.camera_id);
@@ -1732,6 +1735,9 @@ void CameraImpl::process_video_information(const mavlink_message_t& message)
 {
     mavlink_video_stream_information_t received_video_info;
     mavlink_msg_video_stream_information_decode(&message, &received_video_info);
+
+    // Make sure all strings are zero terminated, so we don't overrun anywhere.
+    received_video_info.uri[sizeof(received_video_info.uri) - 1] = '\0';
 
     std::lock_guard lock(_mutex);
     auto maybe_potential_camera = maybe_potential_camera_for_component_id_with_lock(
