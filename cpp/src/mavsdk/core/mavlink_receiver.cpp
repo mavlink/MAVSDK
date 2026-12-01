@@ -34,29 +34,30 @@ MavlinkReceiver::ParseResult MavlinkReceiver::parse_message()
             continue;
         }
 
+        // For signed messages, the C parser already returns BAD_CRC before the signature. Only
+        // once it has the signature as well is _last_message set, and BAD_CRC returned again.
+        if (_mavlink_status.parse_state == MAVLINK_PARSE_STATE_SIGNATURE_WAIT_BAD_CRC) {
+            continue;
+        }
+
         // Move the pointer to the datagram forward by the amount parsed.
         _datagram += (i + 1);
         // And decrease the length, so we don't overshoot in the next round.
         _datagram_len -= (i + 1);
 
-        if (parse_result == MAVLINK_FRAMING_BAD_CRC) {
-            // The C parser can only check the CRC of messages it knows. Anything else
-            // might be a valid message of a dialect only libmav knows.
-            if (mavlink_get_msg_entry(_last_message.msgid) != nullptr) {
-                // Message with bad CRC - _last_message is still populated with the parsed data
-                // Return BadCrc to indicate message should be forwarded but not processed
-                return ParseResult::BadCrc;
-            }
-            // The signature, on the other hand, doesn't depend on the dialect.
-            _signing_result = _signing.check_incoming(_last_message);
-            return _signing_result == MavlinkSigning::Result::Accepted ?
-                       ParseResult::UnknownMessage :
-                       ParseResult::BadSignature;
-        }
-
+        // The signature doesn't depend on the dialect, so check it even if the CRC is bad:
+        // these messages are forwarded too.
         _signing_result = _signing.check_incoming(_last_message);
         if (_signing_result != MavlinkSigning::Result::Accepted) {
             return ParseResult::BadSignature;
+        }
+
+        if (parse_result == MAVLINK_FRAMING_BAD_CRC) {
+            // The C parser can only check the CRC of messages it knows. Anything else
+            // might be a valid message of a dialect only libmav knows.
+            return mavlink_get_msg_entry(_last_message.msgid) != nullptr ?
+                       ParseResult::BadCrc :
+                       ParseResult::UnknownMessage;
         }
 
         if (_drop_debugging_on) {

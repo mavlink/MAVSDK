@@ -2,12 +2,13 @@
 
 #include "mavlink_include.hpp"
 #include "mavlink_signing.hpp"
+#include "mavsdk_export.h"
 #include "mavsdk_time.hpp"
 #include <cstdint>
 
 namespace mavsdk {
 
-class MavlinkReceiver {
+class MAVSDK_TEST_EXPORT MavlinkReceiver {
 public:
     enum class ParseResult {
         MessageParsed, // Valid message ready for processing and forwarding

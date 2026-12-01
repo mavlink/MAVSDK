@@ -16,6 +16,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <vector>
 #include <gtest/gtest.h>
 
 using namespace mavsdk;
@@ -352,6 +353,75 @@ TEST(Signing, RouterDropsRejected)
     setup.connect(17114);
 
     EXPECT_FALSE(setup.groundstation.first_autopilot(3.0));
+}
+
+TEST(Signing, RouterDropsUnsignedBadCrc)
+{
+    Mavsdk router{Mavsdk::Configuration{ComponentType::CompanionComputer}};
+    router.enable_signing(make_key(1));
+
+    asio::io_context io_context;
+    const auto localhost = asio::ip::make_address("127.0.0.1");
+    asio::ip::udp::socket receiver(io_context, asio::ip::udp::endpoint(localhost, 17122));
+    asio::ip::udp::socket sender(io_context, asio::ip::udp::endpoint(localhost, 0));
+
+    ASSERT_EQ(
+        router.add_any_connection("udpin://127.0.0.1:17123", ForwardingOption::ForwardingOn),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        router.add_any_connection("udpout://127.0.0.1:17122", ForwardingOption::ForwardingOn),
+        ConnectionResult::Success);
+
+    mavlink_message_t command{};
+    mavlink_msg_command_long_pack(
+        200, 1, &command, 1, 1, MAV_CMD_DO_SET_MODE, 0, 1, 2, 3, 4, 5, 6, 7);
+    std::vector<uint8_t> unsigned_command(MAVLINK_MAX_PACKET_LEN);
+    unsigned_command.resize(mavlink_msg_to_send_buffer(unsigned_command.data(), &command));
+
+    // Unsigned, with the CRC of another dialect.
+    auto other_dialect = unsigned_command;
+    other_dialect.back() ^= 0x55;
+
+    // Unsigned, followed by a bad CRC one with the same length and CRC bytes, but signed.
+    auto followed_by_bad_crc = unsigned_command;
+    auto bad_crc = unsigned_command;
+    bad_crc[2] |= MAVLINK_IFLAG_SIGNED;
+    bad_crc[MAVLINK_NUM_HEADER_BYTES] ^= 0x5A;
+    bad_crc.insert(bad_crc.end(), MAVLINK_SIGNATURE_BLOCK_LEN, 0xCC);
+    followed_by_bad_crc.insert(followed_by_bad_crc.end(), bad_crc.begin(), bad_crc.end());
+
+    unsigned heartbeats = 0;
+    unsigned commands = 0;
+    std::array<uint8_t, 2048> buffer{};
+    std::function<void()> receive = [&]() {
+        receiver.async_receive(
+            asio::buffer(buffer), [&](const asio::error_code& ec, std::size_t n) {
+                if (ec) {
+                    return;
+                }
+                // Not parsed, because what's forwarded might have a bad CRC.
+                if (n >= MAVLINK_NUM_HEADER_BYTES && buffer[0] == MAVLINK_STX) {
+                    const uint32_t msgid = buffer[7] | (buffer[8] << 8) | (buffer[9] << 16);
+                    if (msgid == MAVLINK_MSG_ID_COMMAND_LONG) {
+                        ++commands;
+                    } else if (msgid == MAVLINK_MSG_ID_HEARTBEAT) {
+                        ++heartbeats;
+                    }
+                }
+                receive();
+            });
+    };
+    receive();
+
+    const asio::ip::udp::endpoint router_endpoint(localhost, 17123);
+    for (const auto& bytes : {unsigned_command, other_dialect, followed_by_bad_crc, bad_crc}) {
+        sender.send_to(asio::buffer(bytes), router_endpoint);
+    }
+    io_context.run_for(std::chrono::milliseconds(2500));
+
+    // The router's own heartbeats show that the connection works.
+    EXPECT_GT(heartbeats, 0u);
+    EXPECT_EQ(commands, 0u);
 }
 
 TEST(Signing, RouterForwardsSignedCustomMessage)
