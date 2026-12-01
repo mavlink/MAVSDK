@@ -79,7 +79,7 @@ std::optional<json> find_parameter(const json& metadata, const std::string& name
 {
     for (const auto& parameter : metadata["parameters"]) {
         if (parameter.value("name", "") == name) {
-            return parameter;
+            return std::optional<json>{std::in_place, parameter};
         }
     }
     return std::nullopt;
