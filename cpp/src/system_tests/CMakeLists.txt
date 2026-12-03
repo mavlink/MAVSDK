@@ -5,6 +5,7 @@ add_executable(system_tests_runner
     camera_take_photo_interval.cpp
     camera_format_storage.cpp
     camera_settings.cpp
+    camera_setting_types.cpp
     camera_storage.cpp
     camera_list_cameras.cpp
     camera_video_stream.cpp
