@@ -1,4 +1,5 @@
 #include "mavlink_signing.hpp"
+#include "mavlink_receiver.hpp"
 #include "mavlink_wire.hpp"
 #include "log_callback.hpp"
 #include <gtest/gtest.h>
@@ -87,6 +88,36 @@ mavlink_message_t make_signed_by_other(
     status->signing = nullptr;
 
     return parse(to_bytes(message)).value();
+}
+
+std::vector<MavlinkReceiver::ParseResult>
+receive(MavlinkReceiver& receiver, std::vector<uint8_t> bytes)
+{
+    std::vector<MavlinkReceiver::ParseResult> results;
+    receiver.set_new_datagram(
+        reinterpret_cast<char*>(bytes.data()), static_cast<unsigned>(bytes.size()));
+    for (auto result = receiver.parse_message();
+         result != MavlinkReceiver::ParseResult::NoneAvailable;
+         result = receiver.parse_message()) {
+        results.push_back(result);
+    }
+    return results;
+}
+
+// As from a dialect where the message has different fields.
+uint8_t other_crc_extra(const mavlink_message_t& message)
+{
+    return static_cast<uint8_t>(mavlink_get_crc_extra(&message) ^ 0x55);
+}
+
+// Same length and CRC bytes, but with a different payload and a made up signature.
+std::vector<uint8_t> make_bad_crc_signed(std::vector<uint8_t> bytes)
+{
+    bytes.resize(MAVLINK_NUM_HEADER_BYTES + bytes[1] + MAVLINK_NUM_CHECKSUM_BYTES);
+    bytes[2] |= MAVLINK_IFLAG_SIGNED;
+    bytes[MAVLINK_NUM_HEADER_BYTES] ^= 0x5A;
+    bytes.insert(bytes.end(), MAVLINK_SIGNATURE_BLOCK_LEN, 0xCC);
+    return bytes;
 }
 
 constexpr uint64_t one_minute = MavlinkSigning::NEW_STREAM_TIMESTAMP_LIMIT;
@@ -411,4 +442,100 @@ TEST(MavlinkSigning, UnsignedRadioStatusNotWarned)
 
     EXPECT_EQ(warnings_for_radio_status, 0u);
     EXPECT_EQ(warnings.size(), 1u);
+}
+
+TEST(MavlinkSigning, ReceiverRejectsUnsignedBadCrc)
+{
+    MavlinkSigning signing;
+    signing.enable(make_key(1));
+    MavlinkReceiver receiver{signing};
+
+    auto bytes = to_bytes(make_attitude());
+    bytes.back() ^= 0x55;
+    EXPECT_EQ(
+        receive(receiver, bytes),
+        std::vector<MavlinkReceiver::ParseResult>{MavlinkReceiver::ParseResult::BadSignature});
+}
+
+TEST(MavlinkSigning, ReceiverRejectsForgedBadCrc)
+{
+    MavlinkSigning signing;
+    signing.enable(make_key(1));
+    MavlinkReceiver receiver{signing};
+
+    EXPECT_EQ(
+        receive(receiver, make_bad_crc_signed(to_bytes(make_attitude()))),
+        std::vector<MavlinkReceiver::ParseResult>{MavlinkReceiver::ParseResult::BadSignature});
+}
+
+TEST(MavlinkSigning, ReceiverBadCrcDoesNotBringBackUnsigned)
+{
+    MavlinkSigning signing;
+    signing.enable(make_key(1));
+    MavlinkReceiver receiver{signing};
+
+    auto bytes = to_bytes(make_attitude());
+    const auto bad_crc = make_bad_crc_signed(bytes);
+    bytes.insert(bytes.end(), bad_crc.begin(), bad_crc.end());
+
+    const std::vector<MavlinkReceiver::ParseResult> expected(
+        2, MavlinkReceiver::ParseResult::BadSignature);
+    EXPECT_EQ(receive(receiver, bytes), expected);
+}
+
+TEST(MavlinkSigning, ReceiverBadCrcDoesNotBringBackReplay)
+{
+    const auto key = make_key(1);
+    MavlinkSigning signing;
+    signing.enable(key);
+    MavlinkReceiver receiver{signing};
+
+    auto bytes = to_bytes(make_signed_by_other(key, 1, 7, MavlinkSigning::timestamp_now()));
+    EXPECT_EQ(
+        receive(receiver, bytes),
+        std::vector<MavlinkReceiver::ParseResult>{MavlinkReceiver::ParseResult::MessageParsed});
+
+    const auto bad_crc = make_bad_crc_signed(bytes);
+    bytes.insert(bytes.end(), bad_crc.begin(), bad_crc.end());
+
+    const std::vector<MavlinkReceiver::ParseResult> expected(
+        2, MavlinkReceiver::ParseResult::BadSignature);
+    EXPECT_EQ(receive(receiver, bytes), expected);
+}
+
+TEST(MavlinkSigning, ReceiverForwardsSignedBadCrcOnce)
+{
+    // Once checking the signature, and once as a router without the key.
+    for (const bool enabled : {true, false}) {
+        const auto key = make_key(1);
+        MavlinkSigning sender;
+        sender.enable(key);
+        MavlinkSigning signing;
+        if (enabled) {
+            signing.enable(key);
+        }
+        MavlinkReceiver receiver{signing};
+
+        // Something else first, which must not be forwarded again.
+        auto first = make_heartbeat();
+        sign(sender, first);
+        EXPECT_EQ(
+            receive(receiver, to_bytes(first)),
+            std::vector<MavlinkReceiver::ParseResult>{MavlinkReceiver::ParseResult::MessageParsed});
+
+        auto message = make_attitude();
+        sender.sign_outgoing(message, other_crc_extra(message));
+        const auto bytes = to_bytes(message);
+
+        // Split within the signature, as it can happen with serial or TCP.
+        const auto split = bytes.end() - 5;
+        EXPECT_TRUE(receive(receiver, {bytes.begin(), split}).empty());
+        EXPECT_EQ(
+            receive(receiver, {split, bytes.end()}),
+            std::vector<MavlinkReceiver::ParseResult>{MavlinkReceiver::ParseResult::BadCrc});
+
+        std::vector<uint8_t> forwarded(MAVLINK_MAX_PACKET_LEN);
+        forwarded.resize(mavlink_message_to_wire(forwarded.data(), receiver.get_last_message()));
+        EXPECT_EQ(forwarded, bytes);
+    }
 }
