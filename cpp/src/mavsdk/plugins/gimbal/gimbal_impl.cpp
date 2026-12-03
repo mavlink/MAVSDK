@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 #include <functional>
 
 namespace mavsdk {
@@ -272,10 +273,22 @@ void GimbalImpl::process_gimbal_device_information(const mavlink_message_t& mess
     mavlink_gimbal_device_information_t gimbal_device_information;
     mavlink_msg_gimbal_device_information_decode(&message, &gimbal_device_information);
 
-    // Make sure all strings are zero terminated, so we don't overrun anywhere.
-    gimbal_device_information.vendor_name[sizeof(gimbal_device_information.vendor_name) - 1] = '\0';
-    gimbal_device_information.model_name[sizeof(gimbal_device_information.model_name) - 1] = '\0';
-    gimbal_device_information.custom_name[sizeof(gimbal_device_information.custom_name) - 1] = '\0';
+    // Strings filling the whole field are not zero terminated, so copy them into a larger buffer.
+    char vendor_name[sizeof(gimbal_device_information.vendor_name) + 1]{};
+    std::memcpy(
+        vendor_name,
+        gimbal_device_information.vendor_name,
+        sizeof(gimbal_device_information.vendor_name));
+    char model_name[sizeof(gimbal_device_information.model_name) + 1]{};
+    std::memcpy(
+        model_name,
+        gimbal_device_information.model_name,
+        sizeof(gimbal_device_information.model_name));
+    char custom_name[sizeof(gimbal_device_information.custom_name) + 1]{};
+    std::memcpy(
+        custom_name,
+        gimbal_device_information.custom_name,
+        sizeof(gimbal_device_information.custom_name));
 
     if (_debugging) {
         LogDebug(
@@ -298,9 +311,9 @@ void GimbalImpl::process_gimbal_device_information(const mavlink_message_t& mess
 
     if (it != _gimbals.end()) {
         auto& gimbal = *it;
-        gimbal.vendor_name = gimbal_device_information.vendor_name;
-        gimbal.model_name = gimbal_device_information.model_name;
-        gimbal.custom_name = gimbal_device_information.custom_name;
+        gimbal.vendor_name = vendor_name;
+        gimbal.model_name = model_name;
+        gimbal.custom_name = custom_name;
         return;
     }
 
@@ -322,9 +335,9 @@ void GimbalImpl::process_gimbal_device_information(const mavlink_message_t& mess
     GimbalItem new_item{};
     new_item.gimbal_manager_compid = manager_compid;
     new_item.gimbal_device_id = discovery.gimbal_device_id;
-    new_item.vendor_name = gimbal_device_information.vendor_name;
-    new_item.model_name = gimbal_device_information.model_name;
-    new_item.custom_name = gimbal_device_information.custom_name;
+    new_item.vendor_name = vendor_name;
+    new_item.model_name = model_name;
+    new_item.custom_name = custom_name;
     _gimbals.emplace_back(std::move(new_item));
 
     if (_debugging) {
@@ -333,7 +346,7 @@ void GimbalImpl::process_gimbal_device_information(const mavlink_message_t& mess
             "GIMBAL_DEVICE_INFORMATION: {}",
             manager_compid,
             discovery.gimbal_device_id,
-            gimbal_device_information.model_name);
+            model_name);
     }
     _gimbal_list_subscriptions.queue(gimbal_list_with_lock(), [this](const auto& func) {
         _system_impl->call_user_callback(func);

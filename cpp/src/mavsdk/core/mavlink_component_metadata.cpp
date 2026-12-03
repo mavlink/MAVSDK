@@ -7,6 +7,7 @@
 #include <asio/post.hpp>
 
 #include <cstdlib>
+#include <cstring>
 #include <utility>
 #include <filesystem>
 #include <fstream>
@@ -113,11 +114,11 @@ void MavlinkComponentMetadata::receive_component_metadata(
     mavlink_component_metadata_t component_metadata;
     mavlink_msg_component_metadata_decode(&message, &component_metadata);
 
-    component_metadata.uri[sizeof(component_metadata.uri) - 1] = '\0';
-    _mavlink_components[message.compid].components.insert(
-        std::make_pair(
-            COMP_METADATA_TYPE_GENERAL,
-            MetadataComponent{{component_metadata.uri, component_metadata.file_crc}}));
+    // Strings filling the whole field are not zero terminated, so copy them into a larger buffer.
+    char uri[sizeof(component_metadata.uri) + 1]{};
+    std::memcpy(uri, component_metadata.uri, sizeof(component_metadata.uri));
+    _mavlink_components[message.compid].components.insert(std::make_pair(
+        COMP_METADATA_TYPE_GENERAL, MetadataComponent{{uri, component_metadata.file_crc}}));
 
     retrieve_metadata(message.compid, COMP_METADATA_TYPE_GENERAL);
 }
