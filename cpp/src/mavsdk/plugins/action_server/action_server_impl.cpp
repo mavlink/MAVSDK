@@ -5,7 +5,50 @@
 #include "px4_custom_mode.hpp"
 #include "mavsdk_export.h"
 
+#include <cmath>
+#include <limits>
+#include <optional>
+
 namespace mavsdk {
+
+namespace {
+
+std::optional<int> parse_int_param(float value)
+{
+    if (!std::isfinite(value)) {
+        return std::nullopt;
+    }
+    const double as_double = static_cast<double>(value);
+    const double rounded = std::round(as_double);
+    if (std::abs(as_double - rounded) > 1e-4 ||
+        rounded < static_cast<double>(std::numeric_limits<int>::min()) ||
+        rounded > static_cast<double>(std::numeric_limits<int>::max())) {
+        return std::nullopt;
+    }
+    return static_cast<int>(rounded);
+}
+
+bool is_reboot_action_none(float value)
+{
+    return std::isnan(value) || parse_int_param(value) == REBOOT_SHUTDOWN_ACTION_NONE;
+}
+
+std::optional<bool> parse_reboot_force_condition(float value)
+{
+    if (std::isnan(value)) {
+        return false;
+    }
+    const auto parsed = parse_int_param(value);
+    if (parsed == REBOOT_SHUTDOWN_CONDITIONS_SAFETY_INTERLOCKED) {
+        return false;
+    }
+    if (parsed == REBOOT_SHUTDOWN_CONDITIONS_FORCE) {
+        return true;
+    }
+    return std::nullopt;
+}
+
+} // namespace
 
 template class MAVSDK_TEMPL_INST CallbackList<ActionServer::Result, ActionServer::ArmDisarm>;
 template class MAVSDK_TEMPL_INST CallbackList<ActionServer::Result, ActionServer::FlightMode>;
@@ -381,13 +424,127 @@ void ActionServerImpl::init()
             _server_component_impl->send_command_ack(command_ack, message.sysid);
         },
         this);
+
+    auto handle_land = [this](const auto& command) {
+        std::lock_guard<std::mutex> lock(_callback_mutex);
+        if (_land_callbacks.empty()) {
+            return _server_component_impl->make_command_ack_message(
+                command, MAV_RESULT_UNSUPPORTED);
+        }
+        _land_callbacks.queue(ActionServer::Result::Success, true, [this](const auto& func) {
+            _server_component_impl->call_user_callback(func);
+        });
+        return _server_component_impl->make_command_ack_message(command, MAV_RESULT_ACCEPTED);
+    };
+
+    _server_component_impl->register_mavlink_command_handler(
+        MAV_CMD_NAV_LAND, MavlinkCommandReceiver::MavlinkCommandLongHandler{handle_land}, this);
+
+    _server_component_impl->register_mavlink_command_handler(
+        MAV_CMD_NAV_LAND, MavlinkCommandReceiver::MavlinkCommandIntHandler{handle_land}, this);
+
+    // ActionServer only handles autopilot reboot/shutdown actions (param1); companion/component
+    // actions (param2/param3) are left unhandled (silent on MAV_COMP_ID_ALL broadcast when
+    // param1 == NONE, UNSUPPORTED when directly addressed).
+    _server_component_impl->register_mavlink_command_handler(
+        MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
+        [this](const MavlinkCommandReceiver::CommandLong& command)
+            -> std::optional<mavlink_command_ack_t> {
+            const auto maybe_action = std::isnan(command.params.param1) ?
+                                          std::optional<int>{REBOOT_SHUTDOWN_ACTION_NONE} :
+                                          parse_int_param(command.params.param1);
+            if (!maybe_action) {
+                return _server_component_impl->make_command_ack_message(command, MAV_RESULT_DENIED);
+            }
+
+            switch (*maybe_action) {
+                case REBOOT_SHUTDOWN_ACTION_NONE:
+                    if (!is_reboot_action_none(command.params.param2) ||
+                        !is_reboot_action_none(command.params.param3)) {
+                        if (command.target_component_id == MAV_COMP_ID_ALL) {
+                            return std::nullopt;
+                        }
+                        return _server_component_impl->make_command_ack_message(
+                            command, MAV_RESULT_UNSUPPORTED);
+                    }
+                    return _server_component_impl->make_command_ack_message(
+                        command, MAV_RESULT_ACCEPTED);
+
+                case REBOOT_SHUTDOWN_ACTION_REBOOT:
+                case REBOOT_SHUTDOWN_ACTION_SHUTDOWN: {
+                    auto& callbacks = (*maybe_action == REBOOT_SHUTDOWN_ACTION_REBOOT) ?
+                                          _reboot_callbacks :
+                                          _shutdown_callbacks;
+                    std::lock_guard<std::mutex> lock(_callback_mutex);
+                    if (callbacks.empty()) {
+                        return _server_component_impl->make_command_ack_message(
+                            command, MAV_RESULT_UNSUPPORTED);
+                    }
+
+                    const auto maybe_force = parse_reboot_force_condition(command.params.param6);
+                    if (!maybe_force) {
+                        return _server_component_impl->make_command_ack_message(
+                            command, MAV_RESULT_DENIED);
+                    }
+
+                    const bool is_armed = (get_base_mode() & MAV_MODE_FLAG_SAFETY_ARMED) != 0;
+                    if (is_armed && !(*maybe_force)) {
+                        callbacks.queue(
+                            ActionServer::Result::CommandDenied, false, [this](const auto& func) {
+                                _server_component_impl->call_user_callback(func);
+                            });
+                        return _server_component_impl->make_command_ack_message(
+                            command, MAV_RESULT_DENIED);
+                    }
+
+                    callbacks.queue(ActionServer::Result::Success, true, [this](const auto& func) {
+                        _server_component_impl->call_user_callback(func);
+                    });
+                    return _server_component_impl->make_command_ack_message(
+                        command, MAV_RESULT_ACCEPTED);
+                }
+
+                case REBOOT_SHUTDOWN_ACTION_REBOOT_TO_BOOTLOADER:
+                case REBOOT_SHUTDOWN_ACTION_POWER_ON:
+                case REBOOT_SHUTDOWN_ACTION_REBOOT_TO_MASS_STORAGE:
+                    return _server_component_impl->make_command_ack_message(
+                        command, MAV_RESULT_UNSUPPORTED);
+
+                default:
+                    return _server_component_impl->make_command_ack_message(
+                        command, MAV_RESULT_DENIED);
+            }
+        },
+        this);
+
+    _server_component_impl->register_mavlink_command_handler(
+        MAV_CMD_DO_FLIGHTTERMINATION,
+        [this](const MavlinkCommandReceiver::CommandLong& command) {
+            std::lock_guard<std::mutex> lock(_callback_mutex);
+            if (_terminate_callbacks.empty()) {
+                return _server_component_impl->make_command_ack_message(
+                    command, MAV_RESULT_UNSUPPORTED);
+            }
+
+            if (std::isfinite(command.params.param1) && command.params.param1 > 0.5f) {
+                _terminate_callbacks.queue(
+                    ActionServer::Result::Success, true, [this](const auto& func) {
+                        _server_component_impl->call_user_callback(func);
+                    });
+                return _server_component_impl->make_command_ack_message(
+                    command, MAV_RESULT_ACCEPTED);
+            }
+
+            return _server_component_impl->make_command_ack_message(command, MAV_RESULT_FAILED);
+        },
+        this);
 }
 
 void ActionServerImpl::deinit()
 {
+    _server_component_impl->unregister_all_mavlink_message_handlers_blocking(this);
     _server_component_impl->unregister_all_mavlink_command_handlers(this);
     _server_component_impl->remove_call_every_blocking(_send_version_cookie);
-    _server_component_impl->unregister_all_mavlink_command_handlers(this);
 }
 
 ActionServer::ArmDisarmHandle
@@ -432,7 +589,6 @@ void ActionServerImpl::unsubscribe_takeoff(ActionServer::TakeoffHandle handle)
 ActionServer::LandHandle
 ActionServerImpl::subscribe_land(const ActionServer::LandCallback& callback)
 {
-    // TODO: implement
     std::lock_guard<std::mutex> lock(_callback_mutex);
     return _land_callbacks.subscribe(callback);
 }
@@ -446,7 +602,6 @@ void ActionServerImpl::unsubscribe_land(ActionServer::LandHandle handle)
 ActionServer::RebootHandle
 ActionServerImpl::subscribe_reboot(const ActionServer::RebootCallback& callback)
 {
-    // TODO: implement
     std::lock_guard<std::mutex> lock(_callback_mutex);
     return _reboot_callbacks.subscribe(callback);
 }
@@ -460,7 +615,6 @@ void ActionServerImpl::unsubscribe_reboot(ActionServer::RebootHandle handle)
 ActionServer::ShutdownHandle
 ActionServerImpl::subscribe_shutdown(const ActionServer::ShutdownCallback& callback)
 {
-    // TODO: implement
     std::lock_guard<std::mutex> lock(_callback_mutex);
     return _shutdown_callbacks.subscribe(callback);
 }
@@ -474,7 +628,6 @@ void ActionServerImpl::unsubscribe_shutdown(ActionServer::ShutdownHandle handle)
 ActionServer::TerminateHandle
 ActionServerImpl::subscribe_terminate(const ActionServer::TerminateCallback& callback)
 {
-    // TODO: implement
     std::lock_guard<std::mutex> lock(_callback_mutex);
     return _terminate_callbacks.subscribe(callback);
 }
