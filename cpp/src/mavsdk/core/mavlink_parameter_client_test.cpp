@@ -1,5 +1,6 @@
 #include <memory>
 #include <string>
+#include <vector>
 #include <gtest/gtest.h>
 #include <asio/io_context.hpp>
 
@@ -79,6 +80,28 @@ mavlink_message_t make_param_ext_value_custom(
     return message;
 }
 
+template<typename T>
+mavlink_message_t
+make_param_ext_value(uint8_t system_id, uint8_t component_id, const std::string& name, T value)
+{
+    ParamValue param_value;
+    param_value.set<T>(value);
+    const auto param_id = param_id_to_message_buffer(name);
+    const auto value_buf = param_value.get_128_bytes();
+
+    mavlink_message_t message{};
+    mavlink_msg_param_ext_value_pack(
+        system_id,
+        component_id,
+        &message,
+        param_id.data(),
+        value_buf.data(),
+        param_value.get_mav_param_ext_type(),
+        1,
+        0);
+    return message;
+}
+
 mavlink_message_t make_param_ext_ack(
     uint8_t system_id,
     uint8_t component_id,
@@ -150,6 +173,33 @@ protected:
         drain_io();
         message_handler.process_message(message);
         drain_io();
+    }
+
+    // Subscribes to a param using type T, has the component send a new value of that type, and
+    // expects the subscription to be called with it.
+    template<typename T>
+    void
+    expect_param_changed_called(MavlinkParameterClient& client, const std::string& name, T value)
+    {
+        bool called = false;
+        T got_value{};
+        client.subscribe_param_changed<T>(
+            name,
+            [&](T new_value) {
+                called = true;
+                got_value = new_value;
+            },
+            this);
+        drain_io();
+
+        deliver(make_param_ext_value<T>(target_system_id, peripheral_component_id, name, value));
+
+        // Unsubscribe again, the callback refers to locals.
+        client.subscribe_param_changed<T>(name, nullptr, this);
+        drain_io();
+
+        ASSERT_TRUE(called) << "No callback for " << name;
+        EXPECT_EQ(got_value, value) << "Wrong value for " << name;
     }
 
     asio::io_context io_context;
@@ -255,4 +305,62 @@ TEST_F(MavlinkParameterClientTest, AcceptsAllComponentsWhenTargetIsBroadcast)
     ASSERT_TRUE(called);
     EXPECT_EQ(got_result, Result::Success);
     EXPECT_EQ(got_value, 99);
+}
+
+TEST_F(MavlinkParameterClientTest, ParamChangedSubscriptionIsCalledForEachType)
+{
+    auto client = make_client(peripheral_component_id, true);
+
+    expect_param_changed_called<uint8_t>(*client, "TYPE_U8", 200);
+    expect_param_changed_called<int8_t>(*client, "TYPE_I8", -100);
+    expect_param_changed_called<uint16_t>(*client, "TYPE_U16", 50000);
+    expect_param_changed_called<int16_t>(*client, "TYPE_I16", -20000);
+    expect_param_changed_called<uint32_t>(*client, "TYPE_U32", 4000000000U);
+    expect_param_changed_called<int32_t>(*client, "TYPE_I32", -2000000000);
+    expect_param_changed_called<uint64_t>(*client, "TYPE_U64", 10000000000000000000ULL);
+    expect_param_changed_called<int64_t>(*client, "TYPE_I64", -5000000000LL);
+    expect_param_changed_called<float>(*client, "TYPE_F32", -2.5f);
+    expect_param_changed_called<double>(*client, "TYPE_F64", 0.1);
+    expect_param_changed_called<std::string>(*client, "TYPE_CUSTOM", "custom value");
+}
+
+TEST_F(MavlinkParameterClientTest, ParamChangedSubscriptionChecksType)
+{
+    auto client = make_client(peripheral_component_id, true);
+
+    std::vector<int> got_ints;
+    client->subscribe_param_int_changed(
+        "SOME_INT", [&](int value) { got_ints.push_back(value); }, this);
+
+    unsigned num_wrong_type_calls = 0;
+    client->subscribe_param_changed<uint32_t>(
+        "SOME_U32", [&](uint32_t) { ++num_wrong_type_calls; }, this);
+    client->subscribe_param_changed<float>(
+        "SOME_FLOAT", [&](float) { ++num_wrong_type_calls; }, this);
+    drain_io();
+
+    const auto deliver_value = [&](const std::string& name, auto value) {
+        deliver(make_param_ext_value(target_system_id, peripheral_component_id, name, value));
+    };
+
+    // An int subscription keeps being called for all integer types of up to 32 bit.
+    deliver_value("SOME_INT", uint8_t{200});
+    deliver_value("SOME_INT", int8_t{-100});
+    deliver_value("SOME_INT", uint16_t{50000});
+    deliver_value("SOME_INT", int16_t{-20000});
+    deliver_value("SOME_INT", uint32_t{70000});
+    deliver_value("SOME_INT", int32_t{-70000});
+    EXPECT_EQ(got_ints, (std::vector<int>{200, -100, 50000, -20000, 70000, -70000}));
+
+    // But not for anything else.
+    deliver_value("SOME_INT", int64_t{1});
+    deliver_value("SOME_INT", 1.0f);
+    EXPECT_EQ(got_ints.size(), 6u);
+
+    // All other subscriptions are only called for exactly their type.
+    deliver_value("SOME_U32", uint8_t{1});
+    deliver_value("SOME_U32", int32_t{1});
+    deliver_value("SOME_FLOAT", 1.0);
+    deliver_value("SOME_FLOAT", int32_t{1});
+    EXPECT_EQ(num_wrong_type_calls, 0u);
 }
