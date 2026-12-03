@@ -132,6 +132,7 @@ public:
 
     static bool
     uri_is_mavlinkftp(const std::string& uri, std::string& download_path, uint8_t& target_compid);
+    static bool uri_is_http(const std::string& uri);
     static std::string filename_from_uri(const std::string& uri);
 
 private:
