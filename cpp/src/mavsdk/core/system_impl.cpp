@@ -389,10 +389,10 @@ void SystemImpl::process_heartbeat(const mavlink_message_t& message)
     if (message.compid == MavlinkCommandSender::DEFAULT_COMPONENT_ID_AUTOPILOT) {
         _armed = (heartbeat.base_mode & MAV_MODE_FLAG_SAFETY_ARMED) != 0;
         _hitl_enabled = (heartbeat.base_mode & MAV_MODE_FLAG_HIL_ENABLED) != 0;
-    }
-    if (heartbeat.base_mode & MAV_MODE_FLAG_CUSTOM_MODE_ENABLED) {
-        _flight_mode =
-            to_flight_mode_from_custom_mode(_autopilot, _vehicle_type, heartbeat.custom_mode);
+        if (heartbeat.base_mode & MAV_MODE_FLAG_CUSTOM_MODE_ENABLED) {
+            _flight_mode = to_flight_mode_from_custom_mode(
+                effective_autopilot(), _vehicle_type, heartbeat.custom_mode);
+        }
     }
 
     set_connected();
@@ -974,7 +974,7 @@ void SystemImpl::start_mission_async(const CommandResultCallback& callback)
 std::pair<MavlinkCommandSender::Result, MavlinkCommandSender::CommandLong>
 SystemImpl::make_command_flight_mode(FlightMode flight_mode, uint8_t component_id)
 {
-    if (_autopilot == Autopilot::ArduPilot) {
+    if (effective_autopilot() == Autopilot::ArduPilot) {
         return make_command_ardupilot_mode(flight_mode, component_id);
     } else {
         return make_command_px4_mode(flight_mode, component_id);
@@ -1232,7 +1232,7 @@ void SystemImpl::set_custom_mode_async(
     command.params.maybe_param1 = static_cast<float>(mode_type);
     command.target_component_id = component_id;
 
-    if (_autopilot == Autopilot::Px4) {
+    if (effective_autopilot() == Autopilot::Px4) {
         // PX4 takes the main and sub mode as separate params rather than the packed value.
         px4::px4_custom_mode px4_mode{};
         px4_mode.data = custom_mode;
