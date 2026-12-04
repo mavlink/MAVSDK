@@ -362,7 +362,8 @@ void ModesImpl::finish_download()
 void ModesImpl::use_fallback()
 {
     _source = Source::Fallback;
-    _entries = modes_fallback(_system_impl->autopilot(), _system_impl->get_vehicle_type());
+    _entries =
+        modes_fallback(_system_impl->effective_autopilot(), _system_impl->get_vehicle_type());
     publish_available_modes();
 }
 
