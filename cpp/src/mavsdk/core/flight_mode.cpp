@@ -103,7 +103,7 @@ FlightMode to_flight_mode_from_ardupilot_plane_mode(uint32_t custom_mode)
         case ardupilot::PlaneMode::Fbwb:
             return FlightMode::FBWB;
         case ardupilot::PlaneMode::Guided:
-            return FlightMode::Guided;
+            return FlightMode::Offboard;
         case ardupilot::PlaneMode::Loiter:
             return FlightMode::Hold;
         case ardupilot::PlaneMode::Rtl:
