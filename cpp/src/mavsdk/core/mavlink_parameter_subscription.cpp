@@ -6,6 +6,33 @@
 
 namespace mavsdk {
 
+namespace {
+
+// A subscription is called if the value has exactly the type that was subscribed to.
+template<typename T>
+bool call_if_type_matches(const std::function<void(T)>& callback, const ParamValue& value)
+{
+    if (!value.is<T>()) {
+        return false;
+    }
+    callback(value.get<T>());
+    return true;
+}
+
+// An int subscription is the exception: it has always been called for every integer type of up
+// to 32 bit.
+bool call_if_type_matches(const std::function<void(int)>& callback, const ParamValue& value)
+{
+    const auto maybe_int = value.get_int();
+    if (!maybe_int) {
+        return false;
+    }
+    callback(maybe_int.value());
+    return true;
+}
+
+} // namespace
+
 void MavlinkParameterSubscription::subscribe_param_float_changed(
     const std::string& name, const ParamFloatChangedCallback& callback, const void* cookie)
 {
@@ -39,15 +66,10 @@ void MavlinkParameterSubscription::find_and_call_subscriptions_value_changed(
         LogDebug("Param {} changed to {}", param_name, value.get_string());
         // We have a subscription on this param name, now check if the subscription is for the right
         // type and call the callback when matching
-        if (std::get_if<ParamFloatChangedCallback>(&subscription.callback) && value.get_float()) {
-            std::get<ParamFloatChangedCallback>(subscription.callback)(value.get_float().value());
-        } else if (
-            std::get_if<ParamIntChangedCallback>(&subscription.callback) && value.get_int()) {
-            std::get<ParamIntChangedCallback>(subscription.callback)(value.get_int().value());
-        } else if (
-            std::get_if<ParamCustomChangedCallback>(&subscription.callback) && value.get_custom()) {
-            std::get<ParamCustomChangedCallback>(subscription.callback)(value.get_custom().value());
-        } else {
+        const bool called = std::visit(
+            [&value](const auto& callback) { return call_if_type_matches(callback, value); },
+            subscription.callback);
+        if (!called) {
             // The callback we have set is not for this type.
             LogErr("Type and callback mismatch");
         }
