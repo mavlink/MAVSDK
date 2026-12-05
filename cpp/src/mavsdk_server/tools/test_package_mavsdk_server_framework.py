@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run with Python 3 on macOS with Xcode and tree installed; no MAVSDK build needed."""
+"""Run with Python 3 on macOS with Xcode installed; no MAVSDK build needed."""
 
 import hashlib
 import os
@@ -52,7 +52,10 @@ class FrameworkPackagingTest(unittest.TestCase):
             content.mkdir(parents=True)
             (content / "Headers").mkdir()
             (content / "Headers/mavsdk_server_api.h").write_text(
-                "int mavsdk_fixture(void);\n"
+                '#include "mavsdk_export.h"\nMAVSDK_PUBLIC int mavsdk_fixture(void);\n'
+            )
+            (content / "Headers/mavsdk_export.h").write_text(
+                '#define MAVSDK_PUBLIC __attribute__((visibility("default")))\n'
             )
             (content / "Modules").mkdir()
             (content / "Modules/module.modulemap").write_text(
@@ -91,7 +94,8 @@ class FrameworkPackagingTest(unittest.TestCase):
                 *flags,
                 str(obj),
                 "-install_name",
-                "@rpath/mavsdk_server.framework/mavsdk_server",
+                "@rpath/mavsdk_server.framework/Versions/A/mavsdk_server"
+                if mac else "@rpath/mavsdk_server.framework/mavsdk_server",
                 "-o",
                 str(content / "mavsdk_server"),
             )
@@ -157,6 +161,31 @@ class FrameworkPackagingTest(unittest.TestCase):
             hashlib.sha256(archive.read_bytes()).hexdigest(),
             archive.with_suffix(".zip.sha256").read_text().strip(),
         )
+
+    def test_archive_loads_after_artifact_symlinks_are_flattened(self):
+        for name in ("macos_x64", "macos_arm64"):
+            fw = self.build / name / BACKEND / "mavsdk_server.framework"
+            current = fw / "Versions/Current"
+            current.unlink()
+            shutil.copytree(fw / "Versions/A", current)
+            (fw / "Modules").unlink()
+            executable = fw / "mavsdk_server"
+            executable.unlink()
+            shutil.copyfile(current / executable.name, executable)
+        result = self.package()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        extracted = self.root / "consumer"
+        extracted.mkdir()
+        run("ditto", "-x", "-k", str(self.build / "mavsdk_server.xcframework.zip"), str(extracted))
+        framework = extracted / self.xcframework.name / "macos-arm64_x86_64"
+        consumer = extracted / "main.swift"
+        consumer.write_text("import mavsdk_server\nprecondition(mavsdk_fixture() == 42)\n")
+        binary = extracted / "smoke"
+        run("xcrun", "swiftc", "-F", str(framework), "-Xlinker", "-rpath",
+            "-Xlinker", str(framework), str(consumer), "-o", str(binary))
+        run(str(binary))
+        self.assertEqual(uuids(framework / "mavsdk_server.framework/Versions/A/mavsdk_server"),
+                         uuids(framework / "mavsdk_server.framework/mavsdk_server"))
 
     def test_missing_dsym_fails_before_creating_xcframework(self):
         symbols = self.build / "ios" / BACKEND / DSYM

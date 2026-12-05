@@ -148,7 +148,7 @@ if(IOS OR (APPLE AND MACOS_FRAMEWORK))
         FRAMEWORK TRUE
         BUILD_WITH_INSTALL_RPATH TRUE
         INSTALL_NAME_DIR @rpath
-        PUBLIC_HEADER mavsdk_server_api.h
+        PUBLIC_HEADER "mavsdk_server_api.h;${CMAKE_CURRENT_SOURCE_DIR}/../../mavsdk/core/include/mavsdk/mavsdk_export.h"
         #XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "iPhone Developer"
         MACOSX_FRAMEWORK_INFO_PLIST ${PROJECT_SOURCE_DIR}/mavsdk_server/cmake/MacOSXFrameworkInfo.plist.in
     )
