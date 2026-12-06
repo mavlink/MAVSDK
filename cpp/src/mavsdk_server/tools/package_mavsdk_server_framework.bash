@@ -20,6 +20,26 @@ if [ -d ${BUILD_DIR}/mavsdk_server.xcframework ]; then
 fi
 
 
+# Check each input, including the slices whose headers are not retained by lipo.
+verify_export_header() {
+    if [[ ! -s "$1" ]]; then
+        echo "Missing public export header: $1" >&2
+        exit 1
+    fi
+}
+
+for backend_dir in "$IOS_BACKEND_DIR" "$IOS_SIM_X64_BACKEND_DIR" "$IOS_SIM_ARM64_BACKEND_DIR"; do
+    verify_export_header "${backend_dir}/mavsdk_server.framework/Headers/mavsdk_export.h"
+done
+
+for backend_dir in "$MACOS_X64_BACKEND_DIR" "$MACOS_ARM64_BACKEND_DIR"; do
+    # Artifact extraction may drop the top-level Headers symlink.
+    for version_dir in "${backend_dir}/mavsdk_server.framework/Versions/"*; do
+        [[ "${version_dir##*/}" == Current ]] && continue
+        verify_export_header "${version_dir}/Headers/mavsdk_export.h"
+    done
+done
+
 merge_dsyms() {
     local output_dir="$1"
     local x64_dsym="$2/mavsdk_server.framework.dSYM"
@@ -64,7 +84,7 @@ xcrun lipo -create -output ${IOS_SIM_FAT_BACKEND_DIR}/mavsdk_server.framework/ma
 
 merge_dsyms "${IOS_SIM_FAT_BACKEND_DIR}" "${IOS_SIM_X64_BACKEND_DIR}" "${IOS_SIM_ARM64_BACKEND_DIR}"
 
-tree ${IOS_SIM_FAT_BACKEND_DIR}/mavsdk_server.framework
+find "${IOS_SIM_FAT_BACKEND_DIR}/mavsdk_server.framework" -print
 
 echo "Running codesign for simulator"
 xcrun codesign --verbose --sign - ${IOS_SIM_FAT_BACKEND_DIR}/mavsdk_server.framework
@@ -74,19 +94,44 @@ xcrun codesign --verbose --sign - ${IOS_SIM_FAT_BACKEND_DIR}/mavsdk_server.frame
 echo "Running lipo for macos"
 mkdir -p ${MACOS_FAT_BACKEND_DIR}
 cp -a ${MACOS_X64_BACKEND_DIR}/mavsdk_server.framework ${MACOS_FAT_BACKEND_DIR}
-# Fix up symlinks that seem to break when github artifacts unzips the archives
-ln -s -f ${MACOS_X64_BACKEND_DIR}/mavsdk_server.framework/Versions/Current/mavsdk_server ${MACOS_X64_BACKEND_DIR}/mavsdk_server.framework/mavsdk_server
-ln -s -f ${MACOS_ARM64_BACKEND_DIR}/mavsdk_server.framework/Versions/Current/mavsdk_server ${MACOS_ARM64_BACKEND_DIR}/mavsdk_server.framework/mavsdk_server
-file ${MACOS_X64_BACKEND_DIR}/mavsdk_server.framework/mavsdk_server
-file ${MACOS_ARM64_BACKEND_DIR}/mavsdk_server.framework/mavsdk_server
+# Artifact extraction can flatten or drop framework symlinks. Merge into the
+# real version, then restore the public links before signing and archiving.
+macos_framework="${MACOS_FAT_BACKEND_DIR}/mavsdk_server.framework"
+macos_versions=()
+for candidate in "${macos_framework}/Versions/"*; do
+    if [[ -d "$candidate" && "${candidate##*/}" != Current ]]; then
+        macos_versions+=("$candidate")
+    fi
+done
+if [[ "${#macos_versions[@]}" -ne 1 ]]; then
+    echo "Expected exactly one concrete framework version" >&2
+    exit 1
+fi
+macos_version_dir="${macos_versions[0]}"
+macos_version="${macos_version_dir##*/}"
 
-xcrun lipo -create -output ${MACOS_FAT_BACKEND_DIR}/mavsdk_server.framework/mavsdk_server \
-    ${MACOS_X64_BACKEND_DIR}/mavsdk_server.framework/mavsdk_server \
-    ${MACOS_ARM64_BACKEND_DIR}/mavsdk_server.framework/mavsdk_server
+xcrun lipo -create -output "${macos_version_dir}/mavsdk_server" \
+    "${MACOS_X64_BACKEND_DIR}/mavsdk_server.framework/Versions/${macos_version}/mavsdk_server" \
+    "${MACOS_ARM64_BACKEND_DIR}/mavsdk_server.framework/Versions/${macos_version}/mavsdk_server"
+
+restore_framework_link() {
+    local path="$1"
+    local target="$2"
+    if [[ -e "$path" || -L "$path" ]]; then
+        mkdir -p "${MACOS_FAT_BACKEND_DIR}/artifact-link-backup"
+        mv "$path" "${MACOS_FAT_BACKEND_DIR}/artifact-link-backup/${path##*/}"
+    fi
+    ln -s "$target" "$path"
+}
+
+restore_framework_link "${macos_framework}/Versions/Current" "${macos_version}"
+for entry in mavsdk_server Headers Modules Resources; do
+    restore_framework_link "${macos_framework}/${entry}" "Versions/Current/${entry}"
+done
 
 merge_dsyms "${MACOS_FAT_BACKEND_DIR}" "${MACOS_X64_BACKEND_DIR}" "${MACOS_ARM64_BACKEND_DIR}"
 
-tree ${MACOS_FAT_BACKEND_DIR}/mavsdk_server.framework
+find "${macos_framework}" -print
 
 echo "Running codesign for macos"
 xcrun codesign --verbose --sign - ${MACOS_FAT_BACKEND_DIR}/mavsdk_server.framework/Versions/Current

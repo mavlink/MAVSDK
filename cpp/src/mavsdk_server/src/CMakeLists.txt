@@ -24,7 +24,9 @@ if(IOS OR (APPLE AND MACOS_FRAMEWORK))
     set_property(SOURCE module.modulemap
         PROPERTY MACOSX_PACKAGE_LOCATION "Modules")
 
-    list(APPEND MAVSDK_SERVER_SOURCES module.modulemap)
+    set(MAVSDK_SERVER_EXPORT_HEADER
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../mavsdk/core/include/mavsdk/mavsdk_export.h")
+    list(APPEND MAVSDK_SERVER_SOURCES module.modulemap "${MAVSDK_SERVER_EXPORT_HEADER}")
 endif()
 
 if(IOS OR ANDROID OR (APPLE AND MACOS_FRAMEWORK))
@@ -148,7 +150,7 @@ if(IOS OR (APPLE AND MACOS_FRAMEWORK))
         FRAMEWORK TRUE
         BUILD_WITH_INSTALL_RPATH TRUE
         INSTALL_NAME_DIR @rpath
-        PUBLIC_HEADER mavsdk_server_api.h
+        PUBLIC_HEADER "mavsdk_server_api.h;${MAVSDK_SERVER_EXPORT_HEADER}"
         #XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "iPhone Developer"
         MACOSX_FRAMEWORK_INFO_PLIST ${PROJECT_SOURCE_DIR}/mavsdk_server/cmake/MacOSXFrameworkInfo.plist.in
     )
