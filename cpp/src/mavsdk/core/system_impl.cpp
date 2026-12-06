@@ -915,7 +915,23 @@ void SystemImpl::get_param_custom_async(
 
 void SystemImpl::cancel_all_param(const void* cookie)
 {
-    param_sender(1, false)->cancel_all_param(cookie);
+    // Requests and subscriptions can be made on the param client of any component, not only on
+    // the one of the autopilot, so all of them need to be cancelled.
+    //
+    // Cancelling waits for the io thread, so it must not happen while holding the lock. The
+    // pointers stay valid after releasing it because clients are only ever added, never removed.
+    std::vector<MavlinkParameterClient*> clients;
+    {
+        std::lock_guard<std::mutex> lock(_mavlink_parameter_clients_mutex);
+        clients.reserve(_mavlink_parameter_clients.size());
+        for (const auto& entry : _mavlink_parameter_clients) {
+            clients.push_back(entry.parameter_client.get());
+        }
+    }
+
+    for (auto* client : clients) {
+        client->cancel_all_param(cookie);
+    }
 }
 
 MavlinkCommandSender::Result

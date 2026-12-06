@@ -2468,7 +2468,7 @@ void CameraImpl::subscribe_to_param_changes_with_lock(
     if (param_value_type.is<uint8_t>()) {
         _system_impl->param_sender(camera.component_id, true)
             ->subscribe_param_changed<uint8_t>(param_name, changed, this);
-    } else if (param_value_type.is<uint8_t>()) {
+    } else if (param_value_type.is<uint16_t>()) {
         _system_impl->param_sender(camera.component_id, true)
             ->subscribe_param_changed<uint16_t>(param_name, changed, this);
     } else if (param_value_type.is<uint32_t>()) {
