@@ -22,13 +22,21 @@ void CurlWrapper::global_init()
     });
 }
 
+static constexpr size_t max_text_download_size_bytes = 16 * 1024 * 1024;
+
 // converts curl output to string
 // taken from
 // https://stackoverflow.com/questions/9786150/save-curl-content-result-into-a-string-in-c
 static size_t write_callback(void* contents, size_t size, size_t nmemb, void* userp)
 {
-    reinterpret_cast<std::string*>(userp)->append(reinterpret_cast<char*>(contents), size * nmemb);
-    return size * nmemb;
+    const size_t chunk_size = size * nmemb;
+    auto* buffer = reinterpret_cast<std::string*>(userp);
+    if (chunk_size > max_text_download_size_bytes ||
+        buffer->size() > max_text_download_size_bytes - chunk_size) {
+        return 0;
+    }
+    buffer->append(reinterpret_cast<char*>(contents), chunk_size);
+    return chunk_size;
 }
 
 bool CurlWrapper::download_text(const std::string& url, std::string& content)
@@ -41,16 +49,28 @@ bool CurlWrapper::download_text(const std::string& url, std::string& content)
 
         curl_easy_setopt(curl.get(), CURLOPT_CONNECTTIMEOUT, 5L);
         curl_easy_setopt(curl.get(), CURLOPT_URL, url.c_str());
+        curl_easy_setopt(
+            curl.get(),
+            CURLOPT_MAXFILESIZE_LARGE,
+            static_cast<curl_off_t>(max_text_download_size_bytes));
         curl_easy_setopt(curl.get(), CURLOPT_WRITEFUNCTION, write_callback);
         curl_easy_setopt(curl.get(), CURLOPT_WRITEDATA, &readBuffer);
         curl_easy_setopt(curl.get(), CURLOPT_SSL_VERIFYPEER, 1L);
         curl_easy_setopt(curl.get(), CURLOPT_FOLLOWLOCATION, 1L);
+#if LIBCURL_VERSION_NUM >= 0x075500
+        curl_easy_setopt(curl.get(), CURLOPT_PROTOCOLS_STR, "http,https");
+        curl_easy_setopt(curl.get(), CURLOPT_REDIR_PROTOCOLS_STR, "http,https");
+#else
+        curl_easy_setopt(curl.get(), CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+        curl_easy_setopt(curl.get(), CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+#endif
         res = curl_easy_perform(curl.get());
-        content = readBuffer;
 
         if (res == CURLcode::CURLE_OK) {
+            content = std::move(readBuffer);
             return true;
         } else {
+            content.clear();
             LogErr("Error while downloading text, curl error code: {}", curl_easy_strerror(res));
             return false;
         }
@@ -143,6 +163,13 @@ bool CurlWrapper::download_file_to_path(
         curl_easy_setopt(curl.get(), CURLOPT_NOPROGRESS, 0L);
         curl_easy_setopt(curl.get(), CURLOPT_SSL_VERIFYPEER, 1L);
         curl_easy_setopt(curl.get(), CURLOPT_FOLLOWLOCATION, 1L);
+#if LIBCURL_VERSION_NUM >= 0x075500
+        curl_easy_setopt(curl.get(), CURLOPT_PROTOCOLS_STR, "http,https");
+        curl_easy_setopt(curl.get(), CURLOPT_REDIR_PROTOCOLS_STR, "http,https");
+#else
+        curl_easy_setopt(curl.get(), CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+        curl_easy_setopt(curl.get(), CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+#endif
         res = curl_easy_perform(curl.get());
         fclose(fp);
 

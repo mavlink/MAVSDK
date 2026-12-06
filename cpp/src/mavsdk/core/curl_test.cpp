@@ -1,4 +1,5 @@
 #include "curl_wrapper.hpp"
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <chrono>
@@ -131,4 +132,55 @@ TEST_F(Curl, DownloadFile_ProgressFeedback_COULDNT_RESOLVE_HOST)
 
     bool file_exists = check_file_exists(_local_path);
     EXPECT_EQ(file_exists, false);
+}
+
+TEST_F(Curl, DownloadText_RejectsFileScheme)
+{
+    const auto fixture_path = std::filesystem::absolute("curl_test_local_fixture.txt");
+    {
+        std::ofstream out(fixture_path);
+        out << "local fixture content\n";
+    }
+
+    std::string content = "should be cleared";
+    CurlWrapper curl_wrapper;
+    const std::string file_url = "file://" + fixture_path.generic_string();
+    const bool success = curl_wrapper.download_text(file_url, content);
+
+    std::error_code ec;
+    std::filesystem::remove(fixture_path, ec);
+
+    EXPECT_FALSE(success);
+    EXPECT_TRUE(content.empty());
+}
+
+TEST_F(Curl, DownloadFile_RejectsFileScheme)
+{
+    const auto fixture_path = std::filesystem::absolute("curl_test_local_fixture.txt");
+    {
+        std::ofstream out(fixture_path);
+        out << "local fixture content\n";
+    }
+
+    HttpStatus last_status = HttpStatus::Idle;
+    CURLcode last_curl_code = CURLcode::CURLE_OK;
+
+    auto progress = [&last_status, &last_curl_code](
+                        int /*got_progress*/, HttpStatus status, CURLcode curl_code) -> int {
+        last_status = status;
+        last_curl_code = curl_code;
+        return 0;
+    };
+
+    CurlWrapper curl_wrapper;
+    const std::string file_url = "file://" + fixture_path.generic_string();
+    const bool success = curl_wrapper.download_file_to_path(file_url, _local_path, progress);
+
+    std::error_code ec;
+    std::filesystem::remove(fixture_path, ec);
+
+    EXPECT_FALSE(success);
+    EXPECT_EQ(last_status, HttpStatus::Error);
+    EXPECT_EQ(last_curl_code, CURLcode::CURLE_UNSUPPORTED_PROTOCOL);
+    EXPECT_FALSE(check_file_exists(_local_path));
 }
