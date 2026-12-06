@@ -169,6 +169,7 @@ class FrameworkPackagingTest(unittest.TestCase):
             current.unlink()
             shutil.copytree(fw / "Versions/A", current)
             (fw / "Modules").unlink()
+            (fw / "Headers").unlink()
             executable = fw / "mavsdk_server"
             executable.unlink()
             shutil.copyfile(current / executable.name, executable)
@@ -186,6 +187,21 @@ class FrameworkPackagingTest(unittest.TestCase):
         run(str(binary))
         self.assertEqual(uuids(framework / "mavsdk_server.framework/Versions/A/mavsdk_server"),
                          uuids(framework / "mavsdk_server.framework/mavsdk_server"))
+
+    def test_missing_export_header_fails_before_creating_xcframework(self):
+        for name, _, _ in TARGETS:
+            with self.subTest(slice=name):
+                header = self.build / name / BACKEND / "mavsdk_server.framework/Headers/mavsdk_export.h"
+                contents = header.read_bytes()
+                header.unlink()
+                try:
+                    result = self.package()
+                finally:
+                    header.write_bytes(contents)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Missing public export header", result.stderr)
+                self.assertIn(name, result.stderr)
+                self.assertFalse(self.xcframework.exists())
 
     def test_missing_dsym_fails_before_creating_xcframework(self):
         symbols = self.build / "ios" / BACKEND / DSYM

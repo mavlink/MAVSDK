@@ -20,6 +20,26 @@ if [ -d ${BUILD_DIR}/mavsdk_server.xcframework ]; then
 fi
 
 
+# Check each input, including the slices whose headers are not retained by lipo.
+verify_export_header() {
+    if [[ ! -s "$1" ]]; then
+        echo "Missing public export header: $1" >&2
+        exit 1
+    fi
+}
+
+for backend_dir in "$IOS_BACKEND_DIR" "$IOS_SIM_X64_BACKEND_DIR" "$IOS_SIM_ARM64_BACKEND_DIR"; do
+    verify_export_header "${backend_dir}/mavsdk_server.framework/Headers/mavsdk_export.h"
+done
+
+for backend_dir in "$MACOS_X64_BACKEND_DIR" "$MACOS_ARM64_BACKEND_DIR"; do
+    # Artifact extraction may drop the top-level Headers symlink.
+    for version_dir in "${backend_dir}/mavsdk_server.framework/Versions/"*; do
+        [[ "${version_dir##*/}" == Current ]] && continue
+        verify_export_header "${version_dir}/Headers/mavsdk_export.h"
+    done
+done
+
 merge_dsyms() {
     local output_dir="$1"
     local x64_dsym="$2/mavsdk_server.framework.dSYM"
