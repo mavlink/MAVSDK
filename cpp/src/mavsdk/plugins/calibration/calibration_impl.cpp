@@ -279,7 +279,7 @@ Calibration::Result CalibrationImpl::cancel()
         return Calibration::Result::Unsupported;
     }
 
-    std::lock_guard<std::mutex> lock(_calibration_mutex);
+    std::unique_lock<std::mutex> lock(_calibration_mutex);
 
     uint8_t target_component_id = MAV_COMP_ID_AUTOPILOT1;
 
@@ -322,6 +322,12 @@ Calibration::Result CalibrationImpl::cancel()
                 prom.set_value(Calibration::Result::Success);
             }
         });
+
+    // The command is queued, so no other calibration can get in before it. We can't hold
+    // the mutex while we wait for the result: the statustext handler and the result callback
+    // of the calibration command need it, and they run on the threads that have to process
+    // and deliver the ack that we wait for.
+    lock.unlock();
 
     return fut.get();
 }
