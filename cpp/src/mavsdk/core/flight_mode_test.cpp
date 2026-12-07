@@ -211,7 +211,7 @@ TEST(FlightMode, ArduPlaneExtraModes)
     EXPECT_EQ(
         to_flight_mode_from_ardupilot_plane_mode(
             static_cast<uint32_t>(ardupilot::PlaneMode::Guided)),
-        FlightMode::Guided);
+        FlightMode::Offboard);
     EXPECT_EQ(
         to_flight_mode_from_ardupilot_plane_mode(
             static_cast<uint32_t>(ardupilot::PlaneMode::Stabilize)),
@@ -258,6 +258,19 @@ TEST(FlightMode, DispatchVtolBoatAndUnknown)
             MAV_TYPE_VTOL_TAILSITTER,
             static_cast<uint32_t>(ardupilot::PlaneMode::Takeoff)),
         FlightMode::Takeoff);
+
+    EXPECT_EQ(
+        to_flight_mode_from_custom_mode(
+            Autopilot::ArduPilot,
+            MAV_TYPE_FIXED_WING,
+            static_cast<uint32_t>(ardupilot::PlaneMode::Guided)),
+        FlightMode::Offboard);
+    EXPECT_EQ(
+        to_flight_mode_from_custom_mode(
+            Autopilot::ArduPilot,
+            MAV_TYPE_VTOL_TILTROTOR,
+            static_cast<uint32_t>(ardupilot::PlaneMode::Guided)),
+        FlightMode::Offboard);
 
     // Boats share rover decoder.
     EXPECT_EQ(
