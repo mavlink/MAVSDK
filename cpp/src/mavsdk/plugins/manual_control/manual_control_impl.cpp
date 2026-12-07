@@ -161,6 +161,11 @@ ManualControlImpl::manual_control_result_from_command_result(MavlinkCommandSende
 void ManualControlImpl::command_result_callback(
     MavlinkCommandSender::Result command_result, const ManualControl::ResultCallback& callback)
 {
+    if (command_result == MavlinkCommandSender::Result::InProgress) {
+        // We only want to return once, so we can't call the callback on progress updates.
+        return;
+    }
+
     ManualControl::Result action_result = manual_control_result_from_command_result(command_result);
 
     if (callback) {

@@ -114,6 +114,11 @@ bool OffboardImpl::is_active()
 void OffboardImpl::receive_command_result(
     MavlinkCommandSender::Result result, const Offboard::ResultCallback& callback)
 {
+    if (result == MavlinkCommandSender::Result::InProgress) {
+        // We only want to return once, so we can't call the callback on progress updates.
+        return;
+    }
+
     Offboard::Result offboard_result = offboard_result_from_command_result(result);
     if (callback) {
         _system_impl->call_user_callback(

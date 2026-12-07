@@ -102,6 +102,11 @@ Gripper::Result GripperImpl::gripper_result_from_command_result(MavlinkCommandSe
 void GripperImpl::command_result_callback(
     MavlinkCommandSender::Result command_result, const Gripper::ResultCallback& callback) const
 {
+    if (command_result == MavlinkCommandSender::Result::InProgress) {
+        // We only want to return once, so we can't call the callback on progress updates.
+        return;
+    }
+
     Gripper::Result action_result = gripper_result_from_command_result(command_result);
 
     if (callback) {

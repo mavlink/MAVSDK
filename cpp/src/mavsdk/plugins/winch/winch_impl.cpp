@@ -407,6 +407,11 @@ Winch::Result WinchImpl::winch_result_from_command_result(MavlinkCommandSender::
 void WinchImpl::command_result_callback(
     MavlinkCommandSender::Result command_result, const Winch::ResultCallback& callback) const
 {
+    if (command_result == MavlinkCommandSender::Result::InProgress) {
+        // We only want to return once, so we can't call the callback on progress updates.
+        return;
+    }
+
     Winch::Result action_result = winch_result_from_command_result(command_result);
 
     if (callback) {
