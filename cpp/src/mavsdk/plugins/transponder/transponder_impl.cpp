@@ -135,6 +135,11 @@ TransponderImpl::transponder_result_from_command_result(MavlinkCommandSender::Re
 void TransponderImpl::command_result_callback(
     MavlinkCommandSender::Result command_result, const Transponder::ResultCallback& callback)
 {
+    if (command_result == MavlinkCommandSender::Result::InProgress) {
+        // We only want to return once, so we can't call the callback on progress updates.
+        return;
+    }
+
     Transponder::Result action_result = transponder_result_from_command_result(command_result);
 
     callback(action_result);

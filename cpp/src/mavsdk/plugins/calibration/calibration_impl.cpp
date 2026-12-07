@@ -316,6 +316,10 @@ Calibration::Result CalibrationImpl::cancel()
     auto fut = prom.get_future();
     _system_impl->send_command_async(
         command, [&prom](MavlinkCommandSender::Result command_result, float) {
+            if (command_result == MavlinkCommandSender::Result::InProgress) {
+                // The promise can only be set once, so we wait for the final result.
+                return;
+            }
             if (command_result != MavlinkCommandSender::Result::Success) {
                 prom.set_value(Calibration::Result::ConnectionError);
             } else {

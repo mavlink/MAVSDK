@@ -782,6 +782,11 @@ TelemetryImpl::telemetry_result_from_command_result(MavlinkCommandSender::Result
 void TelemetryImpl::command_result_callback(
     MavlinkCommandSender::Result command_result, const Telemetry::ResultCallback& callback)
 {
+    if (command_result == MavlinkCommandSender::Result::InProgress) {
+        // We only want to return once, so we can't call the callback on progress updates.
+        return;
+    }
+
     Telemetry::Result action_result = telemetry_result_from_command_result(command_result);
 
     callback(action_result);

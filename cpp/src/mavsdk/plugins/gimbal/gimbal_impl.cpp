@@ -1072,6 +1072,11 @@ std::pair<Gimbal::Result, Gimbal::Attitude> GimbalImpl::get_attitude(int32_t gim
 void GimbalImpl::receive_command_result(
     MavlinkCommandSender::Result command_result, const Gimbal::ResultCallback& callback)
 {
+    if (command_result == MavlinkCommandSender::Result::InProgress) {
+        // We only want to return once, so we can't call the callback on progress updates.
+        return;
+    }
+
     Gimbal::Result gimbal_result = gimbal_result_from_command_result(command_result);
 
     if (callback) {

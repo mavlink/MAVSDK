@@ -876,6 +876,11 @@ void MissionImpl::pause_mission_async(const Mission::ResultCallback& callback)
 void MissionImpl::report_flight_mode_change(
     Mission::ResultCallback callback, MavlinkCommandSender::Result result)
 {
+    if (result == MavlinkCommandSender::Result::InProgress) {
+        // We only want to return once, so we can't call the callback on progress updates.
+        return;
+    }
+
     if (!callback) {
         return;
     }

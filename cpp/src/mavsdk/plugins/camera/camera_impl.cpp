@@ -2537,8 +2537,13 @@ Camera::Result CameraImpl::format_storage(int32_t component_id, int32_t storage_
     auto prom = std::make_shared<std::promise<Camera::Result>>();
     auto ret = prom->get_future();
 
-    format_storage_async(
-        component_id, storage_id, [prom](Camera::Result result) { prom->set_value(result); });
+    format_storage_async(component_id, storage_id, [prom](Camera::Result result) {
+        if (result == Camera::Result::InProgress) {
+            // The promise can only be set once, so we wait for the final result.
+            return;
+        }
+        prom->set_value(result);
+    });
 
     return ret.get();
 }
@@ -2569,7 +2574,13 @@ Camera::Result CameraImpl::reset_settings(int32_t component_id)
     auto prom = std::make_shared<std::promise<Camera::Result>>();
     auto ret = prom->get_future();
 
-    reset_settings_async(component_id, [prom](Camera::Result result) { prom->set_value(result); });
+    reset_settings_async(component_id, [prom](Camera::Result result) {
+        if (result == Camera::Result::InProgress) {
+            // The promise can only be set once, so we wait for the final result.
+            return;
+        }
+        prom->set_value(result);
+    });
 
     return ret.get();
 }

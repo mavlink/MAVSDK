@@ -281,6 +281,10 @@ void ActionImpl::arm_async(const Action::ResultCallback& callback) const
         _system_impl->set_flight_mode_async(
             FlightMode::Hold,
             [callback, send_arm_command](MavlinkCommandSender::Result result, float) {
+                if (result == MavlinkCommandSender::Result::InProgress) {
+                    // We only want to return once, so we wait for the final result.
+                    return;
+                }
                 Action::Result action_result = action_result_from_command_result(result);
                 if (action_result != Action::Result::Success) {
                     if (callback) {
@@ -471,6 +475,10 @@ void ActionImpl::takeoff_async_apm(const Action::ResultCallback& callback) const
         _system_impl->set_flight_mode_async(
             FlightMode::Offboard,
             [callback, send_takeoff_command](MavlinkCommandSender::Result result, float) {
+                if (result == MavlinkCommandSender::Result::InProgress) {
+                    // We only want to return once, so we wait for the final result.
+                    return;
+                }
                 Action::Result action_result = action_result_from_command_result(result);
                 if (action_result != Action::Result::Success) {
                     if (callback) {
@@ -1071,6 +1079,10 @@ Action::Result ActionImpl::set_home(
     }
 
     _system_impl->send_command_async(command, [&prom](MavlinkCommandSender::Result result, float) {
+        if (result == MavlinkCommandSender::Result::InProgress) {
+            // The promise can only be set once, so we wait for the final result.
+            return;
+        }
         prom.set_value(action_result_from_command_result(result));
     });
 
