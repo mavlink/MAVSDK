@@ -163,6 +163,12 @@ bool MavlinkComponentMetadata::uri_is_mavlinkftp(
     return false;
 }
 
+bool MavlinkComponentMetadata::uri_is_http(const std::string& uri)
+{
+    return strncasecmp(uri.c_str(), "http://", 7) == 0 ||
+           strncasecmp(uri.c_str(), "https://", 8) == 0;
+}
+
 void MavlinkComponentMetadata::retrieve_metadata(uint8_t compid, COMP_METADATA_TYPE type)
 {
     if (_verbose_debugging) {
@@ -268,12 +274,13 @@ void MavlinkComponentMetadata::retrieve_metadata(uint8_t compid, COMP_METADATA_T
                             target_compid);
                     });
 
-            } else {
+            } else if (uri_is_http(uri)) {
                 // http(s) download
 #if BUILD_WITHOUT_CURL == 1
                 LogErr("HTTP disabled at build time, skipping download of {}", uri);
                 retrieve_metadata(compid, type);
 #else
+                constexpr curl_off_t max_metadata_download_bytes = 16 * 1024 * 1024;
                 const std::string base_filename = filename_from_uri(uri);
                 const std::filesystem::path tmp_download_path =
                     _tmp_download_path / ("http-" + std::to_string(compid) + "-" +
@@ -299,8 +306,12 @@ void MavlinkComponentMetadata::retrieve_metadata(uint8_t compid, COMP_METADATA_T
                             retrieve_metadata(compid, type);
                         }
                         return 0;
-                    });
+                    },
+                    max_metadata_download_bytes);
 #endif
+            } else {
+                LogWarn("Ignoring unsupported component metadata URI scheme: {}", uri);
+                retrieve_metadata(compid, type);
             }
         }
     } else {

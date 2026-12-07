@@ -32,3 +32,17 @@ TEST(MavlinkComponentMetadata, filename_from_uri)
         MavlinkComponentMetadata::filename_from_uri("http://url.com/path/file.json?a=x&b=y"),
         "file.json");
 }
+
+TEST(MavlinkComponentMetadata, http_uri)
+{
+    EXPECT_TRUE(MavlinkComponentMetadata::uri_is_http("http://example.com/meta.json"));
+    EXPECT_TRUE(MavlinkComponentMetadata::uri_is_http("https://example.com/meta.json"));
+    EXPECT_TRUE(MavlinkComponentMetadata::uri_is_http("HTTPS://example.com/meta.json"));
+
+    EXPECT_FALSE(MavlinkComponentMetadata::uri_is_http("file:///etc/passwd"));
+    EXPECT_FALSE(MavlinkComponentMetadata::uri_is_http("FILE:///etc/passwd"));
+    EXPECT_FALSE(MavlinkComponentMetadata::uri_is_http("ftp://example.com/meta.json"));
+    EXPECT_FALSE(MavlinkComponentMetadata::uri_is_http("gopher://127.0.0.1:70/"));
+    EXPECT_FALSE(MavlinkComponentMetadata::uri_is_http("mftp:///file.json"));
+    EXPECT_FALSE(MavlinkComponentMetadata::uri_is_http(""));
+}
