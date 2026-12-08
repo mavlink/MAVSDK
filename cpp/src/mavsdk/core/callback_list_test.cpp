@@ -49,9 +49,8 @@ protected:
         _thread.join();
     }
 
-    // Wait until the io_context has run everything posted so far. subscribe/unsubscribe are
-    // applied on the io thread, so a deferred (un)subscribe made from inside a callback is
-    // only observable via empty() after a round-trip.
+    // Wait until the io_context has run everything posted so far, such as the list mutations
+    // that subscribe() and unsubscribe() post.
     void flush()
     {
         std::promise<void> done;
@@ -142,6 +141,32 @@ TEST_F(CallbackListTest, SubscribeCallUnsubscribe)
     EXPECT_EQ(conditional_called, 4);
 
     // Both handles are manually removed and conditional callback is autoremoved
+    flush();
+    EXPECT_TRUE(cl.empty());
+}
+
+TEST_F(CallbackListTest, EmptyFollowsSubscribeAndUnsubscribeRightAway)
+{
+    CallbackList<> cl{_io_context};
+    EXPECT_TRUE(cl.empty());
+
+    // Hold the io thread, so that the list itself can't catch up while we check.
+    std::promise<void> blocked;
+    std::promise<void> release;
+    auto released = release.get_future();
+    asio::post(_io_context, [&]() {
+        blocked.set_value();
+        released.wait();
+    });
+    blocked.get_future().wait();
+
+    auto handle = cl.subscribe([]() {});
+    EXPECT_FALSE(cl.empty());
+
+    cl.unsubscribe(handle);
+    EXPECT_TRUE(cl.empty());
+
+    release.set_value();
     flush();
     EXPECT_TRUE(cl.empty());
 }
