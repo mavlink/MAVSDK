@@ -16,6 +16,7 @@ add_executable(system_tests_runner
     action_set_mode_non_custom.cpp
     action_server_commands.cpp
     ardupilot_flight_mode.cpp
+    arm_authorizer_server.cpp
     command_ack_results.cpp
     command_in_progress.cpp
     param_set_and_get.cpp

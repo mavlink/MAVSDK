@@ -27,7 +27,11 @@ void ArmAuthorizerServerImpl::init()
         this);
 }
 
-void ArmAuthorizerServerImpl::deinit() {}
+void ArmAuthorizerServerImpl::deinit()
+{
+    // The handler registered in init() captures this, so it has to go before we do.
+    _server_component_impl->unregister_all_mavlink_command_handlers(this);
+}
 
 ArmAuthorizerServer::ArmAuthorizationHandle ArmAuthorizerServerImpl::subscribe_arm_authorization(
     const ArmAuthorizerServer::ArmAuthorizationCallback& callback)
