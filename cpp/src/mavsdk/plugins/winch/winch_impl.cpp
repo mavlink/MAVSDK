@@ -106,7 +106,10 @@ void WinchImpl::process_status(const mavlink_message_t& message)
     }
 }
 
-void WinchImpl::deinit() {}
+void WinchImpl::deinit()
+{
+    _system_impl->unregister_all_mavlink_message_handlers_blocking(this);
+}
 
 void WinchImpl::enable() {}
 

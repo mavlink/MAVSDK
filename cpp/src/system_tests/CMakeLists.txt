@@ -79,6 +79,7 @@ add_executable(system_tests_runner
     sysid32.cpp
     signing.cpp
     timesync.cpp
+    winch.cpp
     system_tests_runner.cpp
 )
 
