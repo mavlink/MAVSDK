@@ -53,6 +53,7 @@ public:
         ProtocolError, /**< @brief General protocol error. */
         NoSystem, /**< @brief No system connected. */
         DirectoryNotEmpty, /**< @brief Directory is not empty. */
+        Cancelled, /**< @brief Transfer was cancelled. */
     };
 
     friend std::ostream& operator<<(std::ostream& str, ClientResult const& result);
@@ -90,11 +91,13 @@ public:
         const std::string& local_folder,
         bool use_burst,
         DownloadCallback callback,
-        std::optional<uint8_t> maybe_target_compid = {});
+        std::optional<uint8_t> maybe_target_compid = {},
+        const void* owner = nullptr);
     void upload_async(
         const std::string& local_file_path,
         const std::string& remote_folder,
-        UploadCallback callback);
+        UploadCallback callback,
+        const void* owner = nullptr);
     void list_directory_async(const std::string& path, ListDirectoryCallback callback);
     void create_directory_async(const std::string& path, ResultCallback callback);
     void remove_directory_async(const std::string& path, ResultCallback callback);
@@ -112,6 +115,16 @@ public:
 
     void cancel_all_operations();
 
+    /// @brief Cancel the uploads started with this owner, running and queued. Each callback gets
+    /// Cancelled once: a queued upload's right away, the running one's once the server has closed
+    /// the file or stopped answering. Other users of the client, such as the camera and component
+    /// metadata downloads, share the queue but keep their transfers.
+    void cancel_upload(const void* owner);
+
+    /// @brief Cancel the downloads started with this owner, like cancel_upload(), and delete the
+    /// partially downloaded file.
+    void cancel_download(const void* owner);
+
 private:
     /// @brief Give up when nothing has been received for this many times the
     /// configured timeout, however many retries that takes: a fade on a radio
@@ -121,6 +134,10 @@ private:
 
     /// @brief Upper bound for the backoff between retries, in configured timeouts.
     static constexpr double MAX_RETRY_TIMEOUTS = 8.0;
+
+    /// @brief How often a cancelled transfer asks the server to close the file before giving up.
+    /// The caller is waiting, and a server closes an idle session by itself after a while.
+    static constexpr unsigned CANCEL_TRIES = 3;
 
     /// @brief How many holes we keep track of in a burst download.
     /// Holes only accumulate within one burst part, and a part is around 35 KB with
@@ -263,6 +280,8 @@ private:
         unsigned consecutive_timeouts{0};
         std::chrono::steady_clock::time_point last_progress{std::chrono::steady_clock::now()};
         bool started{false};
+        bool cancelling{false}; // Waiting for the server to close the file of a cancelled transfer
+        const void* owner{nullptr}; // Who may cancel it
         Opcode last_opcode{};
         uint16_t last_received_seq_number{0}; // used for burst duplicate detection
         uint8_t target_compid{};
@@ -365,6 +384,10 @@ private:
     void list_dir_finish(ListDirItem& item);
 
     void terminate_session(Work& work);
+
+    void cancel_transfers(const std::function<bool(const Work&)>& matches);
+    void cancel_start(Work& work);
+    static void cancel_finish(Work& work);
 
     static ClientResult result_from_nak(PayloadHeader* payload);
 

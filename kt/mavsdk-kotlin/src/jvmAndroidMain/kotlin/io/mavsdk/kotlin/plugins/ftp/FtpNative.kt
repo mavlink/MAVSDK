@@ -58,6 +58,8 @@ private class FtpNativeImpl(private val handle: Long) : FtpNative {
         }
     }
 
+    override fun cancelDownload(): Int = withOpen { NativeFtp.cancelDownload(handle) }
+
     override fun uploadAsync(
         localFilePath: String,
         remoteDir: String,
@@ -72,6 +74,8 @@ private class FtpNativeImpl(private val handle: Long) : FtpNative {
             )
         }
     }
+
+    override fun cancelUpload(): Int = withOpen { NativeFtp.cancelUpload(handle) }
 
     override fun listDirectoryAsync(
         remoteDir: String,

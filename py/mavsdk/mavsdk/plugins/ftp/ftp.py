@@ -39,6 +39,7 @@ class FtpResult(IntEnum):
     PROTOCOL_ERROR = 11
     NO_SYSTEM = 12
     DIRECTORY_NOT_EMPTY = 13
+    CANCELLED = 14
 
 
 class FtpError(MavsdkError):
@@ -301,6 +302,18 @@ class Ftp:
             None,
         )
 
+    def cancel_download(self):
+        """Get cancel_download (blocking)"""
+
+        result_code = self._lib.mavsdk_ftp_cancel_download(
+            self._require_handle(),
+        )
+        result = FtpResult(result_code)
+        if result != FtpResult.SUCCESS:
+            raise FtpError(result, "cancel_download()")
+
+        return result
+
     def upload_async(
         self, local_file_path, remote_dir, callback: Callable, user_data: Any = None
     ):
@@ -331,6 +344,18 @@ class Ftp:
             cb,
             None,
         )
+
+    def cancel_upload(self):
+        """Get cancel_upload (blocking)"""
+
+        result_code = self._lib.mavsdk_ftp_cancel_upload(
+            self._require_handle(),
+        )
+        result = FtpResult(result_code)
+        if result != FtpResult.SUCCESS:
+            raise FtpError(result, "cancel_upload()")
+
+        return result
 
     def list_directory_async(
         self, remote_dir, callback: Callable, user_data: Any = None
@@ -728,6 +753,12 @@ _cmavsdk_lib.mavsdk_ftp_download_async.argtypes = [
 
 _cmavsdk_lib.mavsdk_ftp_download_async.restype = None
 
+
+_cmavsdk_lib.mavsdk_ftp_cancel_download.argtypes = [
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_ftp_cancel_download.restype = ctypes.c_int
 _cmavsdk_lib.mavsdk_ftp_upload_async.argtypes = [
     ctypes.c_void_p,
     ctypes.c_char_p,
@@ -738,6 +769,12 @@ _cmavsdk_lib.mavsdk_ftp_upload_async.argtypes = [
 
 _cmavsdk_lib.mavsdk_ftp_upload_async.restype = None
 
+
+_cmavsdk_lib.mavsdk_ftp_cancel_upload.argtypes = [
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_ftp_cancel_upload.restype = ctypes.c_int
 _cmavsdk_lib.mavsdk_ftp_list_directory_async.argtypes = [
     ctypes.c_void_p,
     ctypes.c_char_p,

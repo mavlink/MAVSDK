@@ -102,7 +102,11 @@ public final class NativeFtp {
 
     public static native void downloadAsync(long pluginHandle, String remoteFilePath, String localDir, boolean useBurst, DownloadCallback callback);
 
+    public static native int cancelDownload(long pluginHandle);
+
     public static native void uploadAsync(long pluginHandle, String localFilePath, String remoteDir, UploadCallback callback);
+
+    public static native int cancelUpload(long pluginHandle);
 
     public static native ListDirectoryData listDirectory(long pluginHandle, String remoteDir);
 

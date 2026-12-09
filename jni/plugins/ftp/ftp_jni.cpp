@@ -660,6 +660,22 @@ Java_io_mavsdk_jni_plugins_ftp_NativeFtp_downloadAsync(
         wrapper);
 }
 
+JNIEXPORT
+jint
+JNICALL Java_io_mavsdk_jni_plugins_ftp_NativeFtp_cancelDownload(
+    JNIEnv* env,
+    jclass,
+    jlong handle) {
+    if (!requireHandle(env, handle, "Ftp plugin")) {
+        return {};
+    }
+
+    mavsdk_ftp_result_t result =
+        mavsdk_ftp_cancel_download(
+            reinterpret_cast<mavsdk_ftp_t>(handle));
+    return static_cast<jint>(result);
+}
+
 JNIEXPORT void JNICALL
 Java_io_mavsdk_jni_plugins_ftp_NativeFtp_uploadAsync(
     JNIEnv* env,
@@ -690,6 +706,22 @@ Java_io_mavsdk_jni_plugins_ftp_NativeFtp_uploadAsync(
             }
         },
         wrapper);
+}
+
+JNIEXPORT
+jint
+JNICALL Java_io_mavsdk_jni_plugins_ftp_NativeFtp_cancelUpload(
+    JNIEnv* env,
+    jclass,
+    jlong handle) {
+    if (!requireHandle(env, handle, "Ftp plugin")) {
+        return {};
+    }
+
+    mavsdk_ftp_result_t result =
+        mavsdk_ftp_cancel_upload(
+            reinterpret_cast<mavsdk_ftp_t>(handle));
+    return static_cast<jint>(result);
 }
 
 JNIEXPORT

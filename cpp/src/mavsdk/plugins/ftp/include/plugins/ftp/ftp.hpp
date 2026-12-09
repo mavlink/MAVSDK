@@ -188,6 +188,7 @@ public:
         ProtocolError = 11, /**< @brief General protocol error. */
         NoSystem = 12, /**< @brief No system connected. */
         DirectoryNotEmpty = 13, /**< @brief Directory is not empty. */
+        Cancelled = 14, /**< @brief Transfer was cancelled. */
     };
 
     /**
@@ -232,6 +233,27 @@ public:
 
 
 
+
+
+    /**
+     * @brief Cancels the downloads started with this plugin: the one in progress and the queued ones.
+     *
+     * Returns Success, also if there is nothing to cancel. The callback of each
+     * cancelled download is called once with Cancelled: a queued one right away,
+     * the one in progress once the vehicle has closed the file or stopped
+     * answering. The partially downloaded local file is deleted.
+     *
+     * This function is blocking.
+     *
+     
+     * @return Result of request.
+     
+     */
+    Result cancel_download() const;
+
+
+
+
         
     /**
      * @brief Callback type for upload_async.
@@ -246,6 +268,27 @@ public:
         
 
 
+
+
+
+
+
+
+    /**
+     * @brief Cancels the uploads started with this plugin: the one in progress and the queued ones.
+     *
+     * Returns Success, also if there is nothing to cancel. The callback of each
+     * cancelled upload is called once with Cancelled: a queued one right away,
+     * the one in progress once the vehicle has closed the file or stopped
+     * answering. The partially written file stays on the vehicle.
+     *
+     * This function is blocking.
+     *
+     
+     * @return Result of request.
+     
+     */
+    Result cancel_upload() const;
 
 
 

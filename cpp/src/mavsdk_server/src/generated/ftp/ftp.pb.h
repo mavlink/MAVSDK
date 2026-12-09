@@ -20,6 +20,7 @@
 #include "google/protobuf/io/coded_stream.h"
 #include "google/protobuf/arena.h"
 #include "google/protobuf/arenastring.h"
+#include "google/protobuf/generated_message_bases.h"
 #include "google/protobuf/generated_message_tctable_decl.h"
 #include "google/protobuf/generated_message_util.h"
 #include "google/protobuf/metadata_lite.h"
@@ -62,6 +63,18 @@ extern AreFilesIdenticalRequestDefaultTypeInternal _AreFilesIdenticalRequest_def
 class AreFilesIdenticalResponse;
 struct AreFilesIdenticalResponseDefaultTypeInternal;
 extern AreFilesIdenticalResponseDefaultTypeInternal _AreFilesIdenticalResponse_default_instance_;
+class CancelDownloadRequest;
+struct CancelDownloadRequestDefaultTypeInternal;
+extern CancelDownloadRequestDefaultTypeInternal _CancelDownloadRequest_default_instance_;
+class CancelDownloadResponse;
+struct CancelDownloadResponseDefaultTypeInternal;
+extern CancelDownloadResponseDefaultTypeInternal _CancelDownloadResponse_default_instance_;
+class CancelUploadRequest;
+struct CancelUploadRequestDefaultTypeInternal;
+extern CancelUploadRequestDefaultTypeInternal _CancelUploadRequest_default_instance_;
+class CancelUploadResponse;
+struct CancelUploadResponseDefaultTypeInternal;
+extern CancelUploadResponseDefaultTypeInternal _CancelUploadResponse_default_instance_;
 class CreateDirectoryRequest;
 struct CreateDirectoryRequestDefaultTypeInternal;
 extern CreateDirectoryRequestDefaultTypeInternal _CreateDirectoryRequest_default_instance_;
@@ -182,6 +195,7 @@ enum FtpResult_Result : int {
   FtpResult_Result_RESULT_PROTOCOL_ERROR = 11,
   FtpResult_Result_RESULT_NO_SYSTEM = 12,
   FtpResult_Result_RESULT_DIRECTORY_NOT_EMPTY = 13,
+  FtpResult_Result_RESULT_CANCELLED = 14,
   FtpResult_Result_FtpResult_Result_INT_MIN_SENTINEL_DO_NOT_USE_ =
       std::numeric_limits<::int32_t>::min(),
   FtpResult_Result_FtpResult_Result_INT_MAX_SENTINEL_DO_NOT_USE_ =
@@ -191,8 +205,8 @@ enum FtpResult_Result : int {
 bool FtpResult_Result_IsValid(int value);
 extern const uint32_t FtpResult_Result_internal_data_[];
 constexpr FtpResult_Result FtpResult_Result_Result_MIN = static_cast<FtpResult_Result>(0);
-constexpr FtpResult_Result FtpResult_Result_Result_MAX = static_cast<FtpResult_Result>(13);
-constexpr int FtpResult_Result_Result_ARRAYSIZE = 13 + 1;
+constexpr FtpResult_Result FtpResult_Result_Result_MAX = static_cast<FtpResult_Result>(14);
+constexpr int FtpResult_Result_Result_ARRAYSIZE = 14 + 1;
 const ::google::protobuf::EnumDescriptor*
 FtpResult_Result_descriptor();
 template <typename T>
@@ -205,7 +219,7 @@ const std::string& FtpResult_Result_Name(T value) {
 template <>
 inline const std::string& FtpResult_Result_Name(FtpResult_Result value) {
   return ::google::protobuf::internal::NameOfDenseEnum<FtpResult_Result_descriptor,
-                                                 0, 13>(
+                                                 0, 14>(
       static_cast<int>(value));
 }
 inline bool FtpResult_Result_Parse(absl::string_view name, FtpResult_Result* value) {
@@ -278,7 +292,7 @@ class SubscribeUploadRequest final
     return reinterpret_cast<const SubscribeUploadRequest*>(
         &_SubscribeUploadRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 2;
+  static constexpr int kIndexInFileMessages = 4;
   friend void swap(SubscribeUploadRequest& a, SubscribeUploadRequest& b) { a.Swap(&b); }
   inline void Swap(SubscribeUploadRequest* other) {
     if (other == this) return;
@@ -720,7 +734,7 @@ class SetTargetCompidRequest final
     return reinterpret_cast<const SetTargetCompidRequest*>(
         &_SetTargetCompidRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 18;
+  static constexpr int kIndexInFileMessages = 22;
   friend void swap(SetTargetCompidRequest& a, SetTargetCompidRequest& b) { a.Swap(&b); }
   inline void Swap(SetTargetCompidRequest* other) {
     if (other == this) return;
@@ -911,7 +925,7 @@ class RenameRequest final
     return reinterpret_cast<const RenameRequest*>(
         &_RenameRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 14;
+  static constexpr int kIndexInFileMessages = 18;
   friend void swap(RenameRequest& a, RenameRequest& b) { a.Swap(&b); }
   inline void Swap(RenameRequest* other) {
     if (other == this) return;
@@ -1126,7 +1140,7 @@ class RemoveFileRequest final
     return reinterpret_cast<const RemoveFileRequest*>(
         &_RemoveFileRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 12;
+  static constexpr int kIndexInFileMessages = 16;
   friend void swap(RemoveFileRequest& a, RemoveFileRequest& b) { a.Swap(&b); }
   inline void Swap(RemoveFileRequest* other) {
     if (other == this) return;
@@ -1323,7 +1337,7 @@ class RemoveDirectoryRequest final
     return reinterpret_cast<const RemoveDirectoryRequest*>(
         &_RemoveDirectoryRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 10;
+  static constexpr int kIndexInFileMessages = 14;
   friend void swap(RemoveDirectoryRequest& a, RemoveDirectoryRequest& b) { a.Swap(&b); }
   inline void Swap(RemoveDirectoryRequest* other) {
     if (other == this) return;
@@ -1520,7 +1534,7 @@ class ProgressData final
     return reinterpret_cast<const ProgressData*>(
         &_ProgressData_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 20;
+  static constexpr int kIndexInFileMessages = 24;
   friend void swap(ProgressData& a, ProgressData& b) { a.Swap(&b); }
   inline void Swap(ProgressData* other) {
     if (other == this) return;
@@ -1723,7 +1737,7 @@ class ListDirectoryRequest final
     return reinterpret_cast<const ListDirectoryRequest*>(
         &_ListDirectoryRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 4;
+  static constexpr int kIndexInFileMessages = 8;
   friend void swap(ListDirectoryRequest& a, ListDirectoryRequest& b) { a.Swap(&b); }
   inline void Swap(ListDirectoryRequest* other) {
     if (other == this) return;
@@ -1920,7 +1934,7 @@ class FtpResult final
     return reinterpret_cast<const FtpResult*>(
         &_FtpResult_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 21;
+  static constexpr int kIndexInFileMessages = 25;
   friend void swap(FtpResult& a, FtpResult& b) { a.Swap(&b); }
   inline void Swap(FtpResult* other) {
     if (other == this) return;
@@ -2019,6 +2033,7 @@ class FtpResult final
   static constexpr Result RESULT_PROTOCOL_ERROR = FtpResult_Result_RESULT_PROTOCOL_ERROR;
   static constexpr Result RESULT_NO_SYSTEM = FtpResult_Result_RESULT_NO_SYSTEM;
   static constexpr Result RESULT_DIRECTORY_NOT_EMPTY = FtpResult_Result_RESULT_DIRECTORY_NOT_EMPTY;
+  static constexpr Result RESULT_CANCELLED = FtpResult_Result_RESULT_CANCELLED;
   static inline bool Result_IsValid(int value) {
     return FtpResult_Result_IsValid(value);
   }
@@ -2160,7 +2175,7 @@ class FilesystemEntry final
     return reinterpret_cast<const FilesystemEntry*>(
         &_FilesystemEntry_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 5;
+  static constexpr int kIndexInFileMessages = 9;
   friend void swap(FilesystemEntry& a, FilesystemEntry& b) { a.Swap(&b); }
   inline void Swap(FilesystemEntry* other) {
     if (other == this) return;
@@ -2413,7 +2428,7 @@ class CreateDirectoryRequest final
     return reinterpret_cast<const CreateDirectoryRequest*>(
         &_CreateDirectoryRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 8;
+  static constexpr int kIndexInFileMessages = 12;
   friend void swap(CreateDirectoryRequest& a, CreateDirectoryRequest& b) { a.Swap(&b); }
   inline void Swap(CreateDirectoryRequest* other) {
     if (other == this) return;
@@ -2550,6 +2565,298 @@ class CreateDirectoryRequest final
 };
 // -------------------------------------------------------------------
 
+class CancelUploadRequest final
+    : public ::google::protobuf::internal::ZeroFieldsBase
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.ftp.CancelUploadRequest) */ {
+ public:
+  inline CancelUploadRequest() : CancelUploadRequest(nullptr) {}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(CancelUploadRequest* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(CancelUploadRequest));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR CancelUploadRequest(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline CancelUploadRequest(const CancelUploadRequest& from) : CancelUploadRequest(nullptr, from) {}
+  inline CancelUploadRequest(CancelUploadRequest&& from) noexcept
+      : CancelUploadRequest(nullptr, std::move(from)) {}
+  inline CancelUploadRequest& operator=(const CancelUploadRequest& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline CancelUploadRequest& operator=(CancelUploadRequest&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const CancelUploadRequest& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const CancelUploadRequest* internal_default_instance() {
+    return reinterpret_cast<const CancelUploadRequest*>(
+        &_CancelUploadRequest_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 6;
+  friend void swap(CancelUploadRequest& a, CancelUploadRequest& b) { a.Swap(&b); }
+  inline void Swap(CancelUploadRequest* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(CancelUploadRequest* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  CancelUploadRequest* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::internal::ZeroFieldsBase::DefaultConstruct<CancelUploadRequest>(arena);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::CopyFrom;
+  inline void CopyFrom(const CancelUploadRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::CopyImpl(*this, from);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::MergeFrom;
+  void MergeFrom(const CancelUploadRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::MergeImpl(*this, from);
+  }
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.ftp.CancelUploadRequest"; }
+
+ protected:
+  explicit CancelUploadRequest(::google::protobuf::Arena* arena);
+  CancelUploadRequest(::google::protobuf::Arena* arena, const CancelUploadRequest& from);
+  CancelUploadRequest(::google::protobuf::Arena* arena, CancelUploadRequest&& from) noexcept
+      : CancelUploadRequest(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.ftp.CancelUploadRequest)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 0, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const CancelUploadRequest& from_msg);
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  friend struct ::TableStruct_ftp_2fftp_2eproto;
+};
+// -------------------------------------------------------------------
+
+class CancelDownloadRequest final
+    : public ::google::protobuf::internal::ZeroFieldsBase
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.ftp.CancelDownloadRequest) */ {
+ public:
+  inline CancelDownloadRequest() : CancelDownloadRequest(nullptr) {}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(CancelDownloadRequest* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(CancelDownloadRequest));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR CancelDownloadRequest(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline CancelDownloadRequest(const CancelDownloadRequest& from) : CancelDownloadRequest(nullptr, from) {}
+  inline CancelDownloadRequest(CancelDownloadRequest&& from) noexcept
+      : CancelDownloadRequest(nullptr, std::move(from)) {}
+  inline CancelDownloadRequest& operator=(const CancelDownloadRequest& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline CancelDownloadRequest& operator=(CancelDownloadRequest&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const CancelDownloadRequest& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const CancelDownloadRequest* internal_default_instance() {
+    return reinterpret_cast<const CancelDownloadRequest*>(
+        &_CancelDownloadRequest_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 2;
+  friend void swap(CancelDownloadRequest& a, CancelDownloadRequest& b) { a.Swap(&b); }
+  inline void Swap(CancelDownloadRequest* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(CancelDownloadRequest* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  CancelDownloadRequest* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::internal::ZeroFieldsBase::DefaultConstruct<CancelDownloadRequest>(arena);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::CopyFrom;
+  inline void CopyFrom(const CancelDownloadRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::CopyImpl(*this, from);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::MergeFrom;
+  void MergeFrom(const CancelDownloadRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::MergeImpl(*this, from);
+  }
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.ftp.CancelDownloadRequest"; }
+
+ protected:
+  explicit CancelDownloadRequest(::google::protobuf::Arena* arena);
+  CancelDownloadRequest(::google::protobuf::Arena* arena, const CancelDownloadRequest& from);
+  CancelDownloadRequest(::google::protobuf::Arena* arena, CancelDownloadRequest&& from) noexcept
+      : CancelDownloadRequest(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.ftp.CancelDownloadRequest)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 0, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const CancelDownloadRequest& from_msg);
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  friend struct ::TableStruct_ftp_2fftp_2eproto;
+};
+// -------------------------------------------------------------------
+
 class AreFilesIdenticalRequest final
     : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:mavsdk.rpc.ftp.AreFilesIdenticalRequest) */ {
@@ -2610,7 +2917,7 @@ class AreFilesIdenticalRequest final
     return reinterpret_cast<const AreFilesIdenticalRequest*>(
         &_AreFilesIdenticalRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 16;
+  static constexpr int kIndexInFileMessages = 20;
   friend void swap(AreFilesIdenticalRequest& a, AreFilesIdenticalRequest& b) { a.Swap(&b); }
   inline void Swap(AreFilesIdenticalRequest* other) {
     if (other == this) return;
@@ -2825,7 +3132,7 @@ class UploadResponse final
     return reinterpret_cast<const UploadResponse*>(
         &_UploadResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 3;
+  static constexpr int kIndexInFileMessages = 5;
   friend void swap(UploadResponse& a, UploadResponse& b) { a.Swap(&b); }
   inline void Swap(UploadResponse* other) {
     if (other == this) return;
@@ -3039,7 +3346,7 @@ class SetTargetCompidResponse final
     return reinterpret_cast<const SetTargetCompidResponse*>(
         &_SetTargetCompidResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 19;
+  static constexpr int kIndexInFileMessages = 23;
   friend void swap(SetTargetCompidResponse& a, SetTargetCompidResponse& b) { a.Swap(&b); }
   inline void Swap(SetTargetCompidResponse* other) {
     if (other == this) return;
@@ -3236,7 +3543,7 @@ class RenameResponse final
     return reinterpret_cast<const RenameResponse*>(
         &_RenameResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 15;
+  static constexpr int kIndexInFileMessages = 19;
   friend void swap(RenameResponse& a, RenameResponse& b) { a.Swap(&b); }
   inline void Swap(RenameResponse* other) {
     if (other == this) return;
@@ -3433,7 +3740,7 @@ class RemoveFileResponse final
     return reinterpret_cast<const RemoveFileResponse*>(
         &_RemoveFileResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 13;
+  static constexpr int kIndexInFileMessages = 17;
   friend void swap(RemoveFileResponse& a, RemoveFileResponse& b) { a.Swap(&b); }
   inline void Swap(RemoveFileResponse* other) {
     if (other == this) return;
@@ -3630,7 +3937,7 @@ class RemoveDirectoryResponse final
     return reinterpret_cast<const RemoveDirectoryResponse*>(
         &_RemoveDirectoryResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 11;
+  static constexpr int kIndexInFileMessages = 15;
   friend void swap(RemoveDirectoryResponse& a, RemoveDirectoryResponse& b) { a.Swap(&b); }
   inline void Swap(RemoveDirectoryResponse* other) {
     if (other == this) return;
@@ -3827,7 +4134,7 @@ class ListDirectoryData final
     return reinterpret_cast<const ListDirectoryData*>(
         &_ListDirectoryData_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 6;
+  static constexpr int kIndexInFileMessages = 10;
   friend void swap(ListDirectoryData& a, ListDirectoryData& b) { a.Swap(&b); }
   inline void Swap(ListDirectoryData* other) {
     if (other == this) return;
@@ -4239,7 +4546,7 @@ class CreateDirectoryResponse final
     return reinterpret_cast<const CreateDirectoryResponse*>(
         &_CreateDirectoryResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 9;
+  static constexpr int kIndexInFileMessages = 13;
   friend void swap(CreateDirectoryResponse& a, CreateDirectoryResponse& b) { a.Swap(&b); }
   inline void Swap(CreateDirectoryResponse* other) {
     if (other == this) return;
@@ -4376,6 +4683,400 @@ class CreateDirectoryResponse final
 };
 // -------------------------------------------------------------------
 
+class CancelUploadResponse final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.ftp.CancelUploadResponse) */ {
+ public:
+  inline CancelUploadResponse() : CancelUploadResponse(nullptr) {}
+  ~CancelUploadResponse() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(CancelUploadResponse* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(CancelUploadResponse));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR CancelUploadResponse(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline CancelUploadResponse(const CancelUploadResponse& from) : CancelUploadResponse(nullptr, from) {}
+  inline CancelUploadResponse(CancelUploadResponse&& from) noexcept
+      : CancelUploadResponse(nullptr, std::move(from)) {}
+  inline CancelUploadResponse& operator=(const CancelUploadResponse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline CancelUploadResponse& operator=(CancelUploadResponse&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const CancelUploadResponse& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const CancelUploadResponse* internal_default_instance() {
+    return reinterpret_cast<const CancelUploadResponse*>(
+        &_CancelUploadResponse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 7;
+  friend void swap(CancelUploadResponse& a, CancelUploadResponse& b) { a.Swap(&b); }
+  inline void Swap(CancelUploadResponse* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(CancelUploadResponse* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  CancelUploadResponse* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<CancelUploadResponse>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const CancelUploadResponse& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const CancelUploadResponse& from) { CancelUploadResponse::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(CancelUploadResponse* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.ftp.CancelUploadResponse"; }
+
+ protected:
+  explicit CancelUploadResponse(::google::protobuf::Arena* arena);
+  CancelUploadResponse(::google::protobuf::Arena* arena, const CancelUploadResponse& from);
+  CancelUploadResponse(::google::protobuf::Arena* arena, CancelUploadResponse&& from) noexcept
+      : CancelUploadResponse(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kFtpResultFieldNumber = 1,
+  };
+  // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+  bool has_ftp_result() const;
+  void clear_ftp_result() ;
+  const ::mavsdk::rpc::ftp::FtpResult& ftp_result() const;
+  PROTOBUF_NODISCARD ::mavsdk::rpc::ftp::FtpResult* release_ftp_result();
+  ::mavsdk::rpc::ftp::FtpResult* mutable_ftp_result();
+  void set_allocated_ftp_result(::mavsdk::rpc::ftp::FtpResult* value);
+  void unsafe_arena_set_allocated_ftp_result(::mavsdk::rpc::ftp::FtpResult* value);
+  ::mavsdk::rpc::ftp::FtpResult* unsafe_arena_release_ftp_result();
+
+  private:
+  const ::mavsdk::rpc::ftp::FtpResult& _internal_ftp_result() const;
+  ::mavsdk::rpc::ftp::FtpResult* _internal_mutable_ftp_result();
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.ftp.CancelUploadResponse)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 1,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const CancelUploadResponse& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::mavsdk::rpc::ftp::FtpResult* ftp_result_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_ftp_2fftp_2eproto;
+};
+// -------------------------------------------------------------------
+
+class CancelDownloadResponse final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.ftp.CancelDownloadResponse) */ {
+ public:
+  inline CancelDownloadResponse() : CancelDownloadResponse(nullptr) {}
+  ~CancelDownloadResponse() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(CancelDownloadResponse* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(CancelDownloadResponse));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR CancelDownloadResponse(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline CancelDownloadResponse(const CancelDownloadResponse& from) : CancelDownloadResponse(nullptr, from) {}
+  inline CancelDownloadResponse(CancelDownloadResponse&& from) noexcept
+      : CancelDownloadResponse(nullptr, std::move(from)) {}
+  inline CancelDownloadResponse& operator=(const CancelDownloadResponse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline CancelDownloadResponse& operator=(CancelDownloadResponse&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const CancelDownloadResponse& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const CancelDownloadResponse* internal_default_instance() {
+    return reinterpret_cast<const CancelDownloadResponse*>(
+        &_CancelDownloadResponse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 3;
+  friend void swap(CancelDownloadResponse& a, CancelDownloadResponse& b) { a.Swap(&b); }
+  inline void Swap(CancelDownloadResponse* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(CancelDownloadResponse* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  CancelDownloadResponse* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<CancelDownloadResponse>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const CancelDownloadResponse& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const CancelDownloadResponse& from) { CancelDownloadResponse::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(CancelDownloadResponse* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.ftp.CancelDownloadResponse"; }
+
+ protected:
+  explicit CancelDownloadResponse(::google::protobuf::Arena* arena);
+  CancelDownloadResponse(::google::protobuf::Arena* arena, const CancelDownloadResponse& from);
+  CancelDownloadResponse(::google::protobuf::Arena* arena, CancelDownloadResponse&& from) noexcept
+      : CancelDownloadResponse(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kFtpResultFieldNumber = 1,
+  };
+  // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+  bool has_ftp_result() const;
+  void clear_ftp_result() ;
+  const ::mavsdk::rpc::ftp::FtpResult& ftp_result() const;
+  PROTOBUF_NODISCARD ::mavsdk::rpc::ftp::FtpResult* release_ftp_result();
+  ::mavsdk::rpc::ftp::FtpResult* mutable_ftp_result();
+  void set_allocated_ftp_result(::mavsdk::rpc::ftp::FtpResult* value);
+  void unsafe_arena_set_allocated_ftp_result(::mavsdk::rpc::ftp::FtpResult* value);
+  ::mavsdk::rpc::ftp::FtpResult* unsafe_arena_release_ftp_result();
+
+  private:
+  const ::mavsdk::rpc::ftp::FtpResult& _internal_ftp_result() const;
+  ::mavsdk::rpc::ftp::FtpResult* _internal_mutable_ftp_result();
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.ftp.CancelDownloadResponse)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 1,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const CancelDownloadResponse& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::mavsdk::rpc::ftp::FtpResult* ftp_result_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_ftp_2fftp_2eproto;
+};
+// -------------------------------------------------------------------
+
 class AreFilesIdenticalResponse final
     : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:mavsdk.rpc.ftp.AreFilesIdenticalResponse) */ {
@@ -4436,7 +5137,7 @@ class AreFilesIdenticalResponse final
     return reinterpret_cast<const AreFilesIdenticalResponse*>(
         &_AreFilesIdenticalResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 17;
+  static constexpr int kIndexInFileMessages = 21;
   friend void swap(AreFilesIdenticalResponse& a, AreFilesIdenticalResponse& b) { a.Swap(&b); }
   inline void Swap(AreFilesIdenticalResponse* other) {
     if (other == this) return;
@@ -4645,7 +5346,7 @@ class ListDirectoryResponse final
     return reinterpret_cast<const ListDirectoryResponse*>(
         &_ListDirectoryResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 7;
+  static constexpr int kIndexInFileMessages = 11;
   friend void swap(ListDirectoryResponse& a, ListDirectoryResponse& b) { a.Swap(&b); }
   inline void Swap(ListDirectoryResponse* other) {
     if (other == this) return;
@@ -5130,6 +5831,110 @@ inline void DownloadResponse::set_allocated_progress_data(::mavsdk::rpc::ftp::Pr
 
 // -------------------------------------------------------------------
 
+// CancelDownloadRequest
+
+// -------------------------------------------------------------------
+
+// CancelDownloadResponse
+
+// .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+inline bool CancelDownloadResponse::has_ftp_result() const {
+  bool value = (_impl_._has_bits_[0] & 0x00000001u) != 0;
+  PROTOBUF_ASSUME(!value || _impl_.ftp_result_ != nullptr);
+  return value;
+}
+inline void CancelDownloadResponse::clear_ftp_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.ftp_result_ != nullptr) _impl_.ftp_result_->Clear();
+  _impl_._has_bits_[0] &= ~0x00000001u;
+}
+inline const ::mavsdk::rpc::ftp::FtpResult& CancelDownloadResponse::_internal_ftp_result() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::mavsdk::rpc::ftp::FtpResult* p = _impl_.ftp_result_;
+  return p != nullptr ? *p : reinterpret_cast<const ::mavsdk::rpc::ftp::FtpResult&>(::mavsdk::rpc::ftp::_FtpResult_default_instance_);
+}
+inline const ::mavsdk::rpc::ftp::FtpResult& CancelDownloadResponse::ftp_result() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.ftp.CancelDownloadResponse.ftp_result)
+  return _internal_ftp_result();
+}
+inline void CancelDownloadResponse::unsafe_arena_set_allocated_ftp_result(::mavsdk::rpc::ftp::FtpResult* value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.ftp_result_);
+  }
+  _impl_.ftp_result_ = reinterpret_cast<::mavsdk::rpc::ftp::FtpResult*>(value);
+  if (value != nullptr) {
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:mavsdk.rpc.ftp.CancelDownloadResponse.ftp_result)
+}
+inline ::mavsdk::rpc::ftp::FtpResult* CancelDownloadResponse::release_ftp_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::ftp::FtpResult* released = _impl_.ftp_result_;
+  _impl_.ftp_result_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::mavsdk::rpc::ftp::FtpResult* CancelDownloadResponse::unsafe_arena_release_ftp_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:mavsdk.rpc.ftp.CancelDownloadResponse.ftp_result)
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::ftp::FtpResult* temp = _impl_.ftp_result_;
+  _impl_.ftp_result_ = nullptr;
+  return temp;
+}
+inline ::mavsdk::rpc::ftp::FtpResult* CancelDownloadResponse::_internal_mutable_ftp_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.ftp_result_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::mavsdk::rpc::ftp::FtpResult>(GetArena());
+    _impl_.ftp_result_ = reinterpret_cast<::mavsdk::rpc::ftp::FtpResult*>(p);
+  }
+  return _impl_.ftp_result_;
+}
+inline ::mavsdk::rpc::ftp::FtpResult* CancelDownloadResponse::mutable_ftp_result() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  _impl_._has_bits_[0] |= 0x00000001u;
+  ::mavsdk::rpc::ftp::FtpResult* _msg = _internal_mutable_ftp_result();
+  // @@protoc_insertion_point(field_mutable:mavsdk.rpc.ftp.CancelDownloadResponse.ftp_result)
+  return _msg;
+}
+inline void CancelDownloadResponse::set_allocated_ftp_result(::mavsdk::rpc::ftp::FtpResult* value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete (_impl_.ftp_result_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = (value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+
+  _impl_.ftp_result_ = reinterpret_cast<::mavsdk::rpc::ftp::FtpResult*>(value);
+  // @@protoc_insertion_point(field_set_allocated:mavsdk.rpc.ftp.CancelDownloadResponse.ftp_result)
+}
+
+// -------------------------------------------------------------------
+
 // SubscribeUploadRequest
 
 // string local_file_path = 1;
@@ -5422,6 +6227,110 @@ inline void UploadResponse::set_allocated_progress_data(::mavsdk::rpc::ftp::Prog
 
   _impl_.progress_data_ = reinterpret_cast<::mavsdk::rpc::ftp::ProgressData*>(value);
   // @@protoc_insertion_point(field_set_allocated:mavsdk.rpc.ftp.UploadResponse.progress_data)
+}
+
+// -------------------------------------------------------------------
+
+// CancelUploadRequest
+
+// -------------------------------------------------------------------
+
+// CancelUploadResponse
+
+// .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+inline bool CancelUploadResponse::has_ftp_result() const {
+  bool value = (_impl_._has_bits_[0] & 0x00000001u) != 0;
+  PROTOBUF_ASSUME(!value || _impl_.ftp_result_ != nullptr);
+  return value;
+}
+inline void CancelUploadResponse::clear_ftp_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.ftp_result_ != nullptr) _impl_.ftp_result_->Clear();
+  _impl_._has_bits_[0] &= ~0x00000001u;
+}
+inline const ::mavsdk::rpc::ftp::FtpResult& CancelUploadResponse::_internal_ftp_result() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::mavsdk::rpc::ftp::FtpResult* p = _impl_.ftp_result_;
+  return p != nullptr ? *p : reinterpret_cast<const ::mavsdk::rpc::ftp::FtpResult&>(::mavsdk::rpc::ftp::_FtpResult_default_instance_);
+}
+inline const ::mavsdk::rpc::ftp::FtpResult& CancelUploadResponse::ftp_result() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.ftp.CancelUploadResponse.ftp_result)
+  return _internal_ftp_result();
+}
+inline void CancelUploadResponse::unsafe_arena_set_allocated_ftp_result(::mavsdk::rpc::ftp::FtpResult* value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.ftp_result_);
+  }
+  _impl_.ftp_result_ = reinterpret_cast<::mavsdk::rpc::ftp::FtpResult*>(value);
+  if (value != nullptr) {
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:mavsdk.rpc.ftp.CancelUploadResponse.ftp_result)
+}
+inline ::mavsdk::rpc::ftp::FtpResult* CancelUploadResponse::release_ftp_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::ftp::FtpResult* released = _impl_.ftp_result_;
+  _impl_.ftp_result_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::mavsdk::rpc::ftp::FtpResult* CancelUploadResponse::unsafe_arena_release_ftp_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:mavsdk.rpc.ftp.CancelUploadResponse.ftp_result)
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::ftp::FtpResult* temp = _impl_.ftp_result_;
+  _impl_.ftp_result_ = nullptr;
+  return temp;
+}
+inline ::mavsdk::rpc::ftp::FtpResult* CancelUploadResponse::_internal_mutable_ftp_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.ftp_result_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::mavsdk::rpc::ftp::FtpResult>(GetArena());
+    _impl_.ftp_result_ = reinterpret_cast<::mavsdk::rpc::ftp::FtpResult*>(p);
+  }
+  return _impl_.ftp_result_;
+}
+inline ::mavsdk::rpc::ftp::FtpResult* CancelUploadResponse::mutable_ftp_result() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  _impl_._has_bits_[0] |= 0x00000001u;
+  ::mavsdk::rpc::ftp::FtpResult* _msg = _internal_mutable_ftp_result();
+  // @@protoc_insertion_point(field_mutable:mavsdk.rpc.ftp.CancelUploadResponse.ftp_result)
+  return _msg;
+}
+inline void CancelUploadResponse::set_allocated_ftp_result(::mavsdk::rpc::ftp::FtpResult* value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete (_impl_.ftp_result_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = (value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+
+  _impl_.ftp_result_ = reinterpret_cast<::mavsdk::rpc::ftp::FtpResult*>(value);
+  // @@protoc_insertion_point(field_set_allocated:mavsdk.rpc.ftp.CancelUploadResponse.ftp_result)
 }
 
 // -------------------------------------------------------------------

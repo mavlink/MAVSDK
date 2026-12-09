@@ -193,6 +193,8 @@ typedef enum {
     MAVSDK_FTP_RESULT_NO_SYSTEM = 12,
     /**  Directory is not empty. */
     MAVSDK_FTP_RESULT_DIRECTORY_NOT_EMPTY = 13,
+    /**  Transfer was cancelled. */
+    MAVSDK_FTP_RESULT_CANCELLED = 14,
 } mavsdk_ftp_result_t;
 
 
@@ -314,6 +316,20 @@ CMAVSDK_EXPORT void mavsdk_ftp_download_async(
 
 
 /**
+ * @brief Get the current cancel download (blocking).
+ *
+ * This function blocks until a value is available.
+ *
+ * @param telemetry The telemetry instance.
+ * @param cancel_download_out Pointer to store the result.
+ */
+CMAVSDK_EXPORT
+mavsdk_ftp_result_t
+mavsdk_ftp_cancel_download(
+    mavsdk_ftp_t ftp);
+
+
+/**
  * @brief Uploads local file to remote directory.
  *
  * @param ftp The ftp instance.
@@ -332,6 +348,20 @@ CMAVSDK_EXPORT void mavsdk_ftp_upload_async(
     mavsdk_ftp_upload_callback_t callback,
     void* user_data);
 
+
+
+/**
+ * @brief Get the current cancel upload (blocking).
+ *
+ * This function blocks until a value is available.
+ *
+ * @param telemetry The telemetry instance.
+ * @param cancel_upload_out Pointer to store the result.
+ */
+CMAVSDK_EXPORT
+mavsdk_ftp_result_t
+mavsdk_ftp_cancel_upload(
+    mavsdk_ftp_t ftp);
 
 
 /**

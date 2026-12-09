@@ -51,6 +51,20 @@ class FtpService final {
       return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::ftp::DownloadResponse>>(PrepareAsyncSubscribeDownloadRaw(context, request, cq));
     }
     //
+    // Cancels the downloads started with this plugin: the one in progress and the queued ones.
+    //
+    // Returns Success, also if there is nothing to cancel. The callback of each
+    // cancelled download is called once with Cancelled: a queued one right away,
+    // the one in progress once the vehicle has closed the file or stopped
+    // answering. The partially downloaded local file is deleted.
+    virtual ::grpc::Status CancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response) = 0;
+    std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelDownloadResponse>> AsyncCancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelDownloadResponse>>(AsyncCancelDownloadRaw(context, request, cq));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelDownloadResponse>> PrepareAsyncCancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelDownloadResponse>>(PrepareAsyncCancelDownloadRaw(context, request, cq));
+    }
+    //
     // Uploads local file to remote directory.
     std::unique_ptr< ::grpc::ClientReaderInterface< ::mavsdk::rpc::ftp::UploadResponse>> SubscribeUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request) {
       return std::unique_ptr< ::grpc::ClientReaderInterface< ::mavsdk::rpc::ftp::UploadResponse>>(SubscribeUploadRaw(context, request));
@@ -60,6 +74,20 @@ class FtpService final {
     }
     std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::ftp::UploadResponse>> PrepareAsyncSubscribeUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::ftp::UploadResponse>>(PrepareAsyncSubscribeUploadRaw(context, request, cq));
+    }
+    //
+    // Cancels the uploads started with this plugin: the one in progress and the queued ones.
+    //
+    // Returns Success, also if there is nothing to cancel. The callback of each
+    // cancelled upload is called once with Cancelled: a queued one right away,
+    // the one in progress once the vehicle has closed the file or stopped
+    // answering. The partially written file stays on the vehicle.
+    virtual ::grpc::Status CancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::mavsdk::rpc::ftp::CancelUploadResponse* response) = 0;
+    std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelUploadResponse>> AsyncCancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelUploadResponse>>(AsyncCancelUploadRaw(context, request, cq));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelUploadResponse>> PrepareAsyncCancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelUploadResponse>>(PrepareAsyncCancelUploadRaw(context, request, cq));
     }
     //
     // Lists items from a remote directory.
@@ -131,8 +159,26 @@ class FtpService final {
       // Downloads a file to local directory.
       virtual void SubscribeDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::ftp::DownloadResponse>* reactor) = 0;
       //
+      // Cancels the downloads started with this plugin: the one in progress and the queued ones.
+      //
+      // Returns Success, also if there is nothing to cancel. The callback of each
+      // cancelled download is called once with Cancelled: a queued one right away,
+      // the one in progress once the vehicle has closed the file or stopped
+      // answering. The partially downloaded local file is deleted.
+      virtual void CancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response, std::function<void(::grpc::Status)>) = 0;
+      virtual void CancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response, ::grpc::ClientUnaryReactor* reactor) = 0;
+      //
       // Uploads local file to remote directory.
       virtual void SubscribeUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::ftp::UploadResponse>* reactor) = 0;
+      //
+      // Cancels the uploads started with this plugin: the one in progress and the queued ones.
+      //
+      // Returns Success, also if there is nothing to cancel. The callback of each
+      // cancelled upload is called once with Cancelled: a queued one right away,
+      // the one in progress once the vehicle has closed the file or stopped
+      // answering. The partially written file stays on the vehicle.
+      virtual void CancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::mavsdk::rpc::ftp::CancelUploadResponse* response, std::function<void(::grpc::Status)>) = 0;
+      virtual void CancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::mavsdk::rpc::ftp::CancelUploadResponse* response, ::grpc::ClientUnaryReactor* reactor) = 0;
       //
       // Lists items from a remote directory.
       virtual void ListDirectory(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest* request, ::mavsdk::rpc::ftp::ListDirectoryResponse* response, std::function<void(::grpc::Status)>) = 0;
@@ -169,9 +215,13 @@ class FtpService final {
     virtual ::grpc::ClientReaderInterface< ::mavsdk::rpc::ftp::DownloadResponse>* SubscribeDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest& request) = 0;
     virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::ftp::DownloadResponse>* AsyncSubscribeDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest& request, ::grpc::CompletionQueue* cq, void* tag) = 0;
     virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::ftp::DownloadResponse>* PrepareAsyncSubscribeDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelDownloadResponse>* AsyncCancelDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelDownloadResponse>* PrepareAsyncCancelDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientReaderInterface< ::mavsdk::rpc::ftp::UploadResponse>* SubscribeUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request) = 0;
     virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::ftp::UploadResponse>* AsyncSubscribeUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request, ::grpc::CompletionQueue* cq, void* tag) = 0;
     virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::ftp::UploadResponse>* PrepareAsyncSubscribeUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelUploadResponse>* AsyncCancelUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CancelUploadResponse>* PrepareAsyncCancelUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::ListDirectoryResponse>* AsyncListDirectoryRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::ListDirectoryResponse>* PrepareAsyncListDirectoryRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::ftp::CreateDirectoryResponse>* AsyncCreateDirectoryRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CreateDirectoryRequest& request, ::grpc::CompletionQueue* cq) = 0;
@@ -199,6 +249,13 @@ class FtpService final {
     std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::ftp::DownloadResponse>> PrepareAsyncSubscribeDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::ftp::DownloadResponse>>(PrepareAsyncSubscribeDownloadRaw(context, request, cq));
     }
+    ::grpc::Status CancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response) override;
+    std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelDownloadResponse>> AsyncCancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelDownloadResponse>>(AsyncCancelDownloadRaw(context, request, cq));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelDownloadResponse>> PrepareAsyncCancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelDownloadResponse>>(PrepareAsyncCancelDownloadRaw(context, request, cq));
+    }
     std::unique_ptr< ::grpc::ClientReader< ::mavsdk::rpc::ftp::UploadResponse>> SubscribeUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request) {
       return std::unique_ptr< ::grpc::ClientReader< ::mavsdk::rpc::ftp::UploadResponse>>(SubscribeUploadRaw(context, request));
     }
@@ -207,6 +264,13 @@ class FtpService final {
     }
     std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::ftp::UploadResponse>> PrepareAsyncSubscribeUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncReader< ::mavsdk::rpc::ftp::UploadResponse>>(PrepareAsyncSubscribeUploadRaw(context, request, cq));
+    }
+    ::grpc::Status CancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::mavsdk::rpc::ftp::CancelUploadResponse* response) override;
+    std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelUploadResponse>> AsyncCancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelUploadResponse>>(AsyncCancelUploadRaw(context, request, cq));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelUploadResponse>> PrepareAsyncCancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelUploadResponse>>(PrepareAsyncCancelUploadRaw(context, request, cq));
     }
     ::grpc::Status ListDirectory(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest& request, ::mavsdk::rpc::ftp::ListDirectoryResponse* response) override;
     std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::ListDirectoryResponse>> AsyncListDirectory(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest& request, ::grpc::CompletionQueue* cq) {
@@ -261,7 +325,11 @@ class FtpService final {
       public StubInterface::async_interface {
      public:
       void SubscribeDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::ftp::DownloadResponse>* reactor) override;
+      void CancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response, std::function<void(::grpc::Status)>) override;
+      void CancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
       void SubscribeUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::ftp::UploadResponse>* reactor) override;
+      void CancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::mavsdk::rpc::ftp::CancelUploadResponse* response, std::function<void(::grpc::Status)>) override;
+      void CancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::mavsdk::rpc::ftp::CancelUploadResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
       void ListDirectory(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest* request, ::mavsdk::rpc::ftp::ListDirectoryResponse* response, std::function<void(::grpc::Status)>) override;
       void ListDirectory(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest* request, ::mavsdk::rpc::ftp::ListDirectoryResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
       void CreateDirectory(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CreateDirectoryRequest* request, ::mavsdk::rpc::ftp::CreateDirectoryResponse* response, std::function<void(::grpc::Status)>) override;
@@ -290,9 +358,13 @@ class FtpService final {
     ::grpc::ClientReader< ::mavsdk::rpc::ftp::DownloadResponse>* SubscribeDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest& request) override;
     ::grpc::ClientAsyncReader< ::mavsdk::rpc::ftp::DownloadResponse>* AsyncSubscribeDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest& request, ::grpc::CompletionQueue* cq, void* tag) override;
     ::grpc::ClientAsyncReader< ::mavsdk::rpc::ftp::DownloadResponse>* PrepareAsyncSubscribeDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelDownloadResponse>* AsyncCancelDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelDownloadResponse>* PrepareAsyncCancelDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientReader< ::mavsdk::rpc::ftp::UploadResponse>* SubscribeUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request) override;
     ::grpc::ClientAsyncReader< ::mavsdk::rpc::ftp::UploadResponse>* AsyncSubscribeUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request, ::grpc::CompletionQueue* cq, void* tag) override;
     ::grpc::ClientAsyncReader< ::mavsdk::rpc::ftp::UploadResponse>* PrepareAsyncSubscribeUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelUploadResponse>* AsyncCancelUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelUploadResponse>* PrepareAsyncCancelUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::ListDirectoryResponse>* AsyncListDirectoryRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::ListDirectoryResponse>* PrepareAsyncListDirectoryRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CreateDirectoryResponse>* AsyncCreateDirectoryRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CreateDirectoryRequest& request, ::grpc::CompletionQueue* cq) override;
@@ -308,7 +380,9 @@ class FtpService final {
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::SetTargetCompidResponse>* AsyncSetTargetCompidRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SetTargetCompidRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::SetTargetCompidResponse>* PrepareAsyncSetTargetCompidRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SetTargetCompidRequest& request, ::grpc::CompletionQueue* cq) override;
     const ::grpc::internal::RpcMethod rpcmethod_SubscribeDownload_;
+    const ::grpc::internal::RpcMethod rpcmethod_CancelDownload_;
     const ::grpc::internal::RpcMethod rpcmethod_SubscribeUpload_;
+    const ::grpc::internal::RpcMethod rpcmethod_CancelUpload_;
     const ::grpc::internal::RpcMethod rpcmethod_ListDirectory_;
     const ::grpc::internal::RpcMethod rpcmethod_CreateDirectory_;
     const ::grpc::internal::RpcMethod rpcmethod_RemoveDirectory_;
@@ -327,8 +401,24 @@ class FtpService final {
     // Downloads a file to local directory.
     virtual ::grpc::Status SubscribeDownload(::grpc::ServerContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::ftp::DownloadResponse>* writer);
     //
+    // Cancels the downloads started with this plugin: the one in progress and the queued ones.
+    //
+    // Returns Success, also if there is nothing to cancel. The callback of each
+    // cancelled download is called once with Cancelled: a queued one right away,
+    // the one in progress once the vehicle has closed the file or stopped
+    // answering. The partially downloaded local file is deleted.
+    virtual ::grpc::Status CancelDownload(::grpc::ServerContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response);
+    //
     // Uploads local file to remote directory.
     virtual ::grpc::Status SubscribeUpload(::grpc::ServerContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::ftp::UploadResponse>* writer);
+    //
+    // Cancels the uploads started with this plugin: the one in progress and the queued ones.
+    //
+    // Returns Success, also if there is nothing to cancel. The callback of each
+    // cancelled upload is called once with Cancelled: a queued one right away,
+    // the one in progress once the vehicle has closed the file or stopped
+    // answering. The partially written file stays on the vehicle.
+    virtual ::grpc::Status CancelUpload(::grpc::ServerContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::mavsdk::rpc::ftp::CancelUploadResponse* response);
     //
     // Lists items from a remote directory.
     virtual ::grpc::Status ListDirectory(::grpc::ServerContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest* request, ::mavsdk::rpc::ftp::ListDirectoryResponse* response);
@@ -372,12 +462,32 @@ class FtpService final {
     }
   };
   template <class BaseClass>
+  class WithAsyncMethod_CancelDownload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithAsyncMethod_CancelDownload() {
+      ::grpc::Service::MarkMethodAsync(1);
+    }
+    ~WithAsyncMethod_CancelDownload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelDownload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelDownloadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelDownloadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestCancelDownload(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::ftp::CancelDownloadResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncUnary(1, context, request, response, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
   class WithAsyncMethod_SubscribeUpload : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_SubscribeUpload() {
-      ::grpc::Service::MarkMethodAsync(1);
+      ::grpc::Service::MarkMethodAsync(2);
     }
     ~WithAsyncMethod_SubscribeUpload() override {
       BaseClassMustBeDerivedFromService(this);
@@ -388,7 +498,27 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestSubscribeUpload(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::SubscribeUploadRequest* request, ::grpc::ServerAsyncWriter< ::mavsdk::rpc::ftp::UploadResponse>* writer, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncServerStreaming(1, context, request, writer, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncServerStreaming(2, context, request, writer, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
+  class WithAsyncMethod_CancelUpload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithAsyncMethod_CancelUpload() {
+      ::grpc::Service::MarkMethodAsync(3);
+    }
+    ~WithAsyncMethod_CancelUpload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelUpload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelUploadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelUploadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestCancelUpload(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::ftp::CancelUploadResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncUnary(3, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -397,7 +527,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_ListDirectory() {
-      ::grpc::Service::MarkMethodAsync(2);
+      ::grpc::Service::MarkMethodAsync(4);
     }
     ~WithAsyncMethod_ListDirectory() override {
       BaseClassMustBeDerivedFromService(this);
@@ -408,7 +538,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestListDirectory(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::ListDirectoryRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::ftp::ListDirectoryResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(2, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(4, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -417,7 +547,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_CreateDirectory() {
-      ::grpc::Service::MarkMethodAsync(3);
+      ::grpc::Service::MarkMethodAsync(5);
     }
     ~WithAsyncMethod_CreateDirectory() override {
       BaseClassMustBeDerivedFromService(this);
@@ -428,7 +558,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestCreateDirectory(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::CreateDirectoryRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::ftp::CreateDirectoryResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(3, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(5, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -437,7 +567,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_RemoveDirectory() {
-      ::grpc::Service::MarkMethodAsync(4);
+      ::grpc::Service::MarkMethodAsync(6);
     }
     ~WithAsyncMethod_RemoveDirectory() override {
       BaseClassMustBeDerivedFromService(this);
@@ -448,7 +578,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestRemoveDirectory(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::RemoveDirectoryRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::ftp::RemoveDirectoryResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(4, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(6, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -457,7 +587,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_RemoveFile() {
-      ::grpc::Service::MarkMethodAsync(5);
+      ::grpc::Service::MarkMethodAsync(7);
     }
     ~WithAsyncMethod_RemoveFile() override {
       BaseClassMustBeDerivedFromService(this);
@@ -468,7 +598,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestRemoveFile(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::RemoveFileRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::ftp::RemoveFileResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(5, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(7, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -477,7 +607,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_Rename() {
-      ::grpc::Service::MarkMethodAsync(6);
+      ::grpc::Service::MarkMethodAsync(8);
     }
     ~WithAsyncMethod_Rename() override {
       BaseClassMustBeDerivedFromService(this);
@@ -488,7 +618,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestRename(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::RenameRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::ftp::RenameResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(6, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(8, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -497,7 +627,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_AreFilesIdentical() {
-      ::grpc::Service::MarkMethodAsync(7);
+      ::grpc::Service::MarkMethodAsync(9);
     }
     ~WithAsyncMethod_AreFilesIdentical() override {
       BaseClassMustBeDerivedFromService(this);
@@ -508,7 +638,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestAreFilesIdentical(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::AreFilesIdenticalRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::ftp::AreFilesIdenticalResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(7, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(9, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -517,7 +647,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithAsyncMethod_SetTargetCompid() {
-      ::grpc::Service::MarkMethodAsync(8);
+      ::grpc::Service::MarkMethodAsync(10);
     }
     ~WithAsyncMethod_SetTargetCompid() override {
       BaseClassMustBeDerivedFromService(this);
@@ -528,10 +658,10 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestSetTargetCompid(::grpc::ServerContext* context, ::mavsdk::rpc::ftp::SetTargetCompidRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::ftp::SetTargetCompidResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(8, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(10, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
-  typedef WithAsyncMethod_SubscribeDownload<WithAsyncMethod_SubscribeUpload<WithAsyncMethod_ListDirectory<WithAsyncMethod_CreateDirectory<WithAsyncMethod_RemoveDirectory<WithAsyncMethod_RemoveFile<WithAsyncMethod_Rename<WithAsyncMethod_AreFilesIdentical<WithAsyncMethod_SetTargetCompid<Service > > > > > > > > > AsyncService;
+  typedef WithAsyncMethod_SubscribeDownload<WithAsyncMethod_CancelDownload<WithAsyncMethod_SubscribeUpload<WithAsyncMethod_CancelUpload<WithAsyncMethod_ListDirectory<WithAsyncMethod_CreateDirectory<WithAsyncMethod_RemoveDirectory<WithAsyncMethod_RemoveFile<WithAsyncMethod_Rename<WithAsyncMethod_AreFilesIdentical<WithAsyncMethod_SetTargetCompid<Service > > > > > > > > > > > AsyncService;
   template <class BaseClass>
   class WithCallbackMethod_SubscribeDownload : public BaseClass {
    private:
@@ -555,12 +685,39 @@ class FtpService final {
       ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest* /*request*/)  { return nullptr; }
   };
   template <class BaseClass>
+  class WithCallbackMethod_CancelDownload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithCallbackMethod_CancelDownload() {
+      ::grpc::Service::MarkMethodCallback(1,
+          new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::CancelDownloadRequest, ::mavsdk::rpc::ftp::CancelDownloadResponse>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response) { return this->CancelDownload(context, request, response); }));}
+    void SetMessageAllocatorFor_CancelDownload(
+        ::grpc::MessageAllocator< ::mavsdk::rpc::ftp::CancelDownloadRequest, ::mavsdk::rpc::ftp::CancelDownloadResponse>* allocator) {
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(1);
+      static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::CancelDownloadRequest, ::mavsdk::rpc::ftp::CancelDownloadResponse>*>(handler)
+              ->SetMessageAllocator(allocator);
+    }
+    ~WithCallbackMethod_CancelDownload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelDownload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelDownloadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelDownloadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerUnaryReactor* CancelDownload(
+      ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelDownloadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelDownloadResponse* /*response*/)  { return nullptr; }
+  };
+  template <class BaseClass>
   class WithCallbackMethod_SubscribeUpload : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_SubscribeUpload() {
-      ::grpc::Service::MarkMethodCallback(1,
+      ::grpc::Service::MarkMethodCallback(2,
           new ::grpc::internal::CallbackServerStreamingHandler< ::mavsdk::rpc::ftp::SubscribeUploadRequest, ::mavsdk::rpc::ftp::UploadResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest* request) { return this->SubscribeUpload(context, request); }));
@@ -577,18 +734,45 @@ class FtpService final {
       ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::ftp::SubscribeUploadRequest* /*request*/)  { return nullptr; }
   };
   template <class BaseClass>
+  class WithCallbackMethod_CancelUpload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithCallbackMethod_CancelUpload() {
+      ::grpc::Service::MarkMethodCallback(3,
+          new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::CancelUploadRequest, ::mavsdk::rpc::ftp::CancelUploadResponse>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::mavsdk::rpc::ftp::CancelUploadResponse* response) { return this->CancelUpload(context, request, response); }));}
+    void SetMessageAllocatorFor_CancelUpload(
+        ::grpc::MessageAllocator< ::mavsdk::rpc::ftp::CancelUploadRequest, ::mavsdk::rpc::ftp::CancelUploadResponse>* allocator) {
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(3);
+      static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::CancelUploadRequest, ::mavsdk::rpc::ftp::CancelUploadResponse>*>(handler)
+              ->SetMessageAllocator(allocator);
+    }
+    ~WithCallbackMethod_CancelUpload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelUpload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelUploadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelUploadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerUnaryReactor* CancelUpload(
+      ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelUploadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelUploadResponse* /*response*/)  { return nullptr; }
+  };
+  template <class BaseClass>
   class WithCallbackMethod_ListDirectory : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_ListDirectory() {
-      ::grpc::Service::MarkMethodCallback(2,
+      ::grpc::Service::MarkMethodCallback(4,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::ListDirectoryRequest, ::mavsdk::rpc::ftp::ListDirectoryResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest* request, ::mavsdk::rpc::ftp::ListDirectoryResponse* response) { return this->ListDirectory(context, request, response); }));}
     void SetMessageAllocatorFor_ListDirectory(
         ::grpc::MessageAllocator< ::mavsdk::rpc::ftp::ListDirectoryRequest, ::mavsdk::rpc::ftp::ListDirectoryResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(2);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(4);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::ListDirectoryRequest, ::mavsdk::rpc::ftp::ListDirectoryResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -609,13 +793,13 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_CreateDirectory() {
-      ::grpc::Service::MarkMethodCallback(3,
+      ::grpc::Service::MarkMethodCallback(5,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::CreateDirectoryRequest, ::mavsdk::rpc::ftp::CreateDirectoryResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::CreateDirectoryRequest* request, ::mavsdk::rpc::ftp::CreateDirectoryResponse* response) { return this->CreateDirectory(context, request, response); }));}
     void SetMessageAllocatorFor_CreateDirectory(
         ::grpc::MessageAllocator< ::mavsdk::rpc::ftp::CreateDirectoryRequest, ::mavsdk::rpc::ftp::CreateDirectoryResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(3);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(5);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::CreateDirectoryRequest, ::mavsdk::rpc::ftp::CreateDirectoryResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -636,13 +820,13 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_RemoveDirectory() {
-      ::grpc::Service::MarkMethodCallback(4,
+      ::grpc::Service::MarkMethodCallback(6,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::RemoveDirectoryRequest, ::mavsdk::rpc::ftp::RemoveDirectoryResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::RemoveDirectoryRequest* request, ::mavsdk::rpc::ftp::RemoveDirectoryResponse* response) { return this->RemoveDirectory(context, request, response); }));}
     void SetMessageAllocatorFor_RemoveDirectory(
         ::grpc::MessageAllocator< ::mavsdk::rpc::ftp::RemoveDirectoryRequest, ::mavsdk::rpc::ftp::RemoveDirectoryResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(4);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(6);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::RemoveDirectoryRequest, ::mavsdk::rpc::ftp::RemoveDirectoryResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -663,13 +847,13 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_RemoveFile() {
-      ::grpc::Service::MarkMethodCallback(5,
+      ::grpc::Service::MarkMethodCallback(7,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::RemoveFileRequest, ::mavsdk::rpc::ftp::RemoveFileResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::RemoveFileRequest* request, ::mavsdk::rpc::ftp::RemoveFileResponse* response) { return this->RemoveFile(context, request, response); }));}
     void SetMessageAllocatorFor_RemoveFile(
         ::grpc::MessageAllocator< ::mavsdk::rpc::ftp::RemoveFileRequest, ::mavsdk::rpc::ftp::RemoveFileResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(5);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(7);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::RemoveFileRequest, ::mavsdk::rpc::ftp::RemoveFileResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -690,13 +874,13 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_Rename() {
-      ::grpc::Service::MarkMethodCallback(6,
+      ::grpc::Service::MarkMethodCallback(8,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::RenameRequest, ::mavsdk::rpc::ftp::RenameResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::RenameRequest* request, ::mavsdk::rpc::ftp::RenameResponse* response) { return this->Rename(context, request, response); }));}
     void SetMessageAllocatorFor_Rename(
         ::grpc::MessageAllocator< ::mavsdk::rpc::ftp::RenameRequest, ::mavsdk::rpc::ftp::RenameResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(6);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(8);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::RenameRequest, ::mavsdk::rpc::ftp::RenameResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -717,13 +901,13 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_AreFilesIdentical() {
-      ::grpc::Service::MarkMethodCallback(7,
+      ::grpc::Service::MarkMethodCallback(9,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::AreFilesIdenticalRequest, ::mavsdk::rpc::ftp::AreFilesIdenticalResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::AreFilesIdenticalRequest* request, ::mavsdk::rpc::ftp::AreFilesIdenticalResponse* response) { return this->AreFilesIdentical(context, request, response); }));}
     void SetMessageAllocatorFor_AreFilesIdentical(
         ::grpc::MessageAllocator< ::mavsdk::rpc::ftp::AreFilesIdenticalRequest, ::mavsdk::rpc::ftp::AreFilesIdenticalResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(7);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(9);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::AreFilesIdenticalRequest, ::mavsdk::rpc::ftp::AreFilesIdenticalResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -744,13 +928,13 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithCallbackMethod_SetTargetCompid() {
-      ::grpc::Service::MarkMethodCallback(8,
+      ::grpc::Service::MarkMethodCallback(10,
           new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::SetTargetCompidRequest, ::mavsdk::rpc::ftp::SetTargetCompidResponse>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::ftp::SetTargetCompidRequest* request, ::mavsdk::rpc::ftp::SetTargetCompidResponse* response) { return this->SetTargetCompid(context, request, response); }));}
     void SetMessageAllocatorFor_SetTargetCompid(
         ::grpc::MessageAllocator< ::mavsdk::rpc::ftp::SetTargetCompidRequest, ::mavsdk::rpc::ftp::SetTargetCompidResponse>* allocator) {
-      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(8);
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(10);
       static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::ftp::SetTargetCompidRequest, ::mavsdk::rpc::ftp::SetTargetCompidResponse>*>(handler)
               ->SetMessageAllocator(allocator);
     }
@@ -765,7 +949,7 @@ class FtpService final {
     virtual ::grpc::ServerUnaryReactor* SetTargetCompid(
       ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::ftp::SetTargetCompidRequest* /*request*/, ::mavsdk::rpc::ftp::SetTargetCompidResponse* /*response*/)  { return nullptr; }
   };
-  typedef WithCallbackMethod_SubscribeDownload<WithCallbackMethod_SubscribeUpload<WithCallbackMethod_ListDirectory<WithCallbackMethod_CreateDirectory<WithCallbackMethod_RemoveDirectory<WithCallbackMethod_RemoveFile<WithCallbackMethod_Rename<WithCallbackMethod_AreFilesIdentical<WithCallbackMethod_SetTargetCompid<Service > > > > > > > > > CallbackService;
+  typedef WithCallbackMethod_SubscribeDownload<WithCallbackMethod_CancelDownload<WithCallbackMethod_SubscribeUpload<WithCallbackMethod_CancelUpload<WithCallbackMethod_ListDirectory<WithCallbackMethod_CreateDirectory<WithCallbackMethod_RemoveDirectory<WithCallbackMethod_RemoveFile<WithCallbackMethod_Rename<WithCallbackMethod_AreFilesIdentical<WithCallbackMethod_SetTargetCompid<Service > > > > > > > > > > > CallbackService;
   typedef CallbackService ExperimentalCallbackService;
   template <class BaseClass>
   class WithGenericMethod_SubscribeDownload : public BaseClass {
@@ -785,12 +969,29 @@ class FtpService final {
     }
   };
   template <class BaseClass>
+  class WithGenericMethod_CancelDownload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithGenericMethod_CancelDownload() {
+      ::grpc::Service::MarkMethodGeneric(1);
+    }
+    ~WithGenericMethod_CancelDownload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelDownload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelDownloadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelDownloadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+  };
+  template <class BaseClass>
   class WithGenericMethod_SubscribeUpload : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_SubscribeUpload() {
-      ::grpc::Service::MarkMethodGeneric(1);
+      ::grpc::Service::MarkMethodGeneric(2);
     }
     ~WithGenericMethod_SubscribeUpload() override {
       BaseClassMustBeDerivedFromService(this);
@@ -802,12 +1003,29 @@ class FtpService final {
     }
   };
   template <class BaseClass>
+  class WithGenericMethod_CancelUpload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithGenericMethod_CancelUpload() {
+      ::grpc::Service::MarkMethodGeneric(3);
+    }
+    ~WithGenericMethod_CancelUpload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelUpload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelUploadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelUploadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+  };
+  template <class BaseClass>
   class WithGenericMethod_ListDirectory : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_ListDirectory() {
-      ::grpc::Service::MarkMethodGeneric(2);
+      ::grpc::Service::MarkMethodGeneric(4);
     }
     ~WithGenericMethod_ListDirectory() override {
       BaseClassMustBeDerivedFromService(this);
@@ -824,7 +1042,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_CreateDirectory() {
-      ::grpc::Service::MarkMethodGeneric(3);
+      ::grpc::Service::MarkMethodGeneric(5);
     }
     ~WithGenericMethod_CreateDirectory() override {
       BaseClassMustBeDerivedFromService(this);
@@ -841,7 +1059,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_RemoveDirectory() {
-      ::grpc::Service::MarkMethodGeneric(4);
+      ::grpc::Service::MarkMethodGeneric(6);
     }
     ~WithGenericMethod_RemoveDirectory() override {
       BaseClassMustBeDerivedFromService(this);
@@ -858,7 +1076,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_RemoveFile() {
-      ::grpc::Service::MarkMethodGeneric(5);
+      ::grpc::Service::MarkMethodGeneric(7);
     }
     ~WithGenericMethod_RemoveFile() override {
       BaseClassMustBeDerivedFromService(this);
@@ -875,7 +1093,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_Rename() {
-      ::grpc::Service::MarkMethodGeneric(6);
+      ::grpc::Service::MarkMethodGeneric(8);
     }
     ~WithGenericMethod_Rename() override {
       BaseClassMustBeDerivedFromService(this);
@@ -892,7 +1110,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_AreFilesIdentical() {
-      ::grpc::Service::MarkMethodGeneric(7);
+      ::grpc::Service::MarkMethodGeneric(9);
     }
     ~WithGenericMethod_AreFilesIdentical() override {
       BaseClassMustBeDerivedFromService(this);
@@ -909,7 +1127,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithGenericMethod_SetTargetCompid() {
-      ::grpc::Service::MarkMethodGeneric(8);
+      ::grpc::Service::MarkMethodGeneric(10);
     }
     ~WithGenericMethod_SetTargetCompid() override {
       BaseClassMustBeDerivedFromService(this);
@@ -941,12 +1159,32 @@ class FtpService final {
     }
   };
   template <class BaseClass>
+  class WithRawMethod_CancelDownload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawMethod_CancelDownload() {
+      ::grpc::Service::MarkMethodRaw(1);
+    }
+    ~WithRawMethod_CancelDownload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelDownload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelDownloadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelDownloadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestCancelDownload(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncUnary(1, context, request, response, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
   class WithRawMethod_SubscribeUpload : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_SubscribeUpload() {
-      ::grpc::Service::MarkMethodRaw(1);
+      ::grpc::Service::MarkMethodRaw(2);
     }
     ~WithRawMethod_SubscribeUpload() override {
       BaseClassMustBeDerivedFromService(this);
@@ -957,7 +1195,27 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestSubscribeUpload(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncWriter< ::grpc::ByteBuffer>* writer, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncServerStreaming(1, context, request, writer, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncServerStreaming(2, context, request, writer, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
+  class WithRawMethod_CancelUpload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawMethod_CancelUpload() {
+      ::grpc::Service::MarkMethodRaw(3);
+    }
+    ~WithRawMethod_CancelUpload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelUpload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelUploadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelUploadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestCancelUpload(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncUnary(3, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -966,7 +1224,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_ListDirectory() {
-      ::grpc::Service::MarkMethodRaw(2);
+      ::grpc::Service::MarkMethodRaw(4);
     }
     ~WithRawMethod_ListDirectory() override {
       BaseClassMustBeDerivedFromService(this);
@@ -977,7 +1235,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestListDirectory(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(2, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(4, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -986,7 +1244,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_CreateDirectory() {
-      ::grpc::Service::MarkMethodRaw(3);
+      ::grpc::Service::MarkMethodRaw(5);
     }
     ~WithRawMethod_CreateDirectory() override {
       BaseClassMustBeDerivedFromService(this);
@@ -997,7 +1255,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestCreateDirectory(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(3, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(5, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1006,7 +1264,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_RemoveDirectory() {
-      ::grpc::Service::MarkMethodRaw(4);
+      ::grpc::Service::MarkMethodRaw(6);
     }
     ~WithRawMethod_RemoveDirectory() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1017,7 +1275,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestRemoveDirectory(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(4, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(6, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1026,7 +1284,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_RemoveFile() {
-      ::grpc::Service::MarkMethodRaw(5);
+      ::grpc::Service::MarkMethodRaw(7);
     }
     ~WithRawMethod_RemoveFile() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1037,7 +1295,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestRemoveFile(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(5, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(7, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1046,7 +1304,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_Rename() {
-      ::grpc::Service::MarkMethodRaw(6);
+      ::grpc::Service::MarkMethodRaw(8);
     }
     ~WithRawMethod_Rename() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1057,7 +1315,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestRename(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(6, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(8, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1066,7 +1324,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_AreFilesIdentical() {
-      ::grpc::Service::MarkMethodRaw(7);
+      ::grpc::Service::MarkMethodRaw(9);
     }
     ~WithRawMethod_AreFilesIdentical() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1077,7 +1335,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestAreFilesIdentical(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(7, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(9, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1086,7 +1344,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawMethod_SetTargetCompid() {
-      ::grpc::Service::MarkMethodRaw(8);
+      ::grpc::Service::MarkMethodRaw(10);
     }
     ~WithRawMethod_SetTargetCompid() override {
       BaseClassMustBeDerivedFromService(this);
@@ -1097,7 +1355,7 @@ class FtpService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     void RequestSetTargetCompid(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
-      ::grpc::Service::RequestAsyncUnary(8, context, request, response, new_call_cq, notification_cq, tag);
+      ::grpc::Service::RequestAsyncUnary(10, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1123,12 +1381,34 @@ class FtpService final {
       ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/)  { return nullptr; }
   };
   template <class BaseClass>
+  class WithRawCallbackMethod_CancelDownload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawCallbackMethod_CancelDownload() {
+      ::grpc::Service::MarkMethodRawCallback(1,
+          new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->CancelDownload(context, request, response); }));
+    }
+    ~WithRawCallbackMethod_CancelDownload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelDownload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelDownloadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelDownloadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerUnaryReactor* CancelDownload(
+      ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/, ::grpc::ByteBuffer* /*response*/)  { return nullptr; }
+  };
+  template <class BaseClass>
   class WithRawCallbackMethod_SubscribeUpload : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_SubscribeUpload() {
-      ::grpc::Service::MarkMethodRawCallback(1,
+      ::grpc::Service::MarkMethodRawCallback(2,
           new ::grpc::internal::CallbackServerStreamingHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const::grpc::ByteBuffer* request) { return this->SubscribeUpload(context, request); }));
@@ -1145,12 +1425,34 @@ class FtpService final {
       ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/)  { return nullptr; }
   };
   template <class BaseClass>
+  class WithRawCallbackMethod_CancelUpload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawCallbackMethod_CancelUpload() {
+      ::grpc::Service::MarkMethodRawCallback(3,
+          new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->CancelUpload(context, request, response); }));
+    }
+    ~WithRawCallbackMethod_CancelUpload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status CancelUpload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelUploadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelUploadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerUnaryReactor* CancelUpload(
+      ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/, ::grpc::ByteBuffer* /*response*/)  { return nullptr; }
+  };
+  template <class BaseClass>
   class WithRawCallbackMethod_ListDirectory : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_ListDirectory() {
-      ::grpc::Service::MarkMethodRawCallback(2,
+      ::grpc::Service::MarkMethodRawCallback(4,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->ListDirectory(context, request, response); }));
@@ -1172,7 +1474,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_CreateDirectory() {
-      ::grpc::Service::MarkMethodRawCallback(3,
+      ::grpc::Service::MarkMethodRawCallback(5,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->CreateDirectory(context, request, response); }));
@@ -1194,7 +1496,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_RemoveDirectory() {
-      ::grpc::Service::MarkMethodRawCallback(4,
+      ::grpc::Service::MarkMethodRawCallback(6,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->RemoveDirectory(context, request, response); }));
@@ -1216,7 +1518,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_RemoveFile() {
-      ::grpc::Service::MarkMethodRawCallback(5,
+      ::grpc::Service::MarkMethodRawCallback(7,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->RemoveFile(context, request, response); }));
@@ -1238,7 +1540,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_Rename() {
-      ::grpc::Service::MarkMethodRawCallback(6,
+      ::grpc::Service::MarkMethodRawCallback(8,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->Rename(context, request, response); }));
@@ -1260,7 +1562,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_AreFilesIdentical() {
-      ::grpc::Service::MarkMethodRawCallback(7,
+      ::grpc::Service::MarkMethodRawCallback(9,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->AreFilesIdentical(context, request, response); }));
@@ -1282,7 +1584,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithRawCallbackMethod_SetTargetCompid() {
-      ::grpc::Service::MarkMethodRawCallback(8,
+      ::grpc::Service::MarkMethodRawCallback(10,
           new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
             [this](
                    ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->SetTargetCompid(context, request, response); }));
@@ -1299,12 +1601,66 @@ class FtpService final {
       ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/, ::grpc::ByteBuffer* /*response*/)  { return nullptr; }
   };
   template <class BaseClass>
+  class WithStreamedUnaryMethod_CancelDownload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithStreamedUnaryMethod_CancelDownload() {
+      ::grpc::Service::MarkMethodStreamed(1,
+        new ::grpc::internal::StreamedUnaryHandler<
+          ::mavsdk::rpc::ftp::CancelDownloadRequest, ::mavsdk::rpc::ftp::CancelDownloadResponse>(
+            [this](::grpc::ServerContext* context,
+                   ::grpc::ServerUnaryStreamer<
+                     ::mavsdk::rpc::ftp::CancelDownloadRequest, ::mavsdk::rpc::ftp::CancelDownloadResponse>* streamer) {
+                       return this->StreamedCancelDownload(context,
+                         streamer);
+                  }));
+    }
+    ~WithStreamedUnaryMethod_CancelDownload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable regular version of this method
+    ::grpc::Status CancelDownload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelDownloadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelDownloadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    // replace default version of method with streamed unary
+    virtual ::grpc::Status StreamedCancelDownload(::grpc::ServerContext* context, ::grpc::ServerUnaryStreamer< ::mavsdk::rpc::ftp::CancelDownloadRequest,::mavsdk::rpc::ftp::CancelDownloadResponse>* server_unary_streamer) = 0;
+  };
+  template <class BaseClass>
+  class WithStreamedUnaryMethod_CancelUpload : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithStreamedUnaryMethod_CancelUpload() {
+      ::grpc::Service::MarkMethodStreamed(3,
+        new ::grpc::internal::StreamedUnaryHandler<
+          ::mavsdk::rpc::ftp::CancelUploadRequest, ::mavsdk::rpc::ftp::CancelUploadResponse>(
+            [this](::grpc::ServerContext* context,
+                   ::grpc::ServerUnaryStreamer<
+                     ::mavsdk::rpc::ftp::CancelUploadRequest, ::mavsdk::rpc::ftp::CancelUploadResponse>* streamer) {
+                       return this->StreamedCancelUpload(context,
+                         streamer);
+                  }));
+    }
+    ~WithStreamedUnaryMethod_CancelUpload() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable regular version of this method
+    ::grpc::Status CancelUpload(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::ftp::CancelUploadRequest* /*request*/, ::mavsdk::rpc::ftp::CancelUploadResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    // replace default version of method with streamed unary
+    virtual ::grpc::Status StreamedCancelUpload(::grpc::ServerContext* context, ::grpc::ServerUnaryStreamer< ::mavsdk::rpc::ftp::CancelUploadRequest,::mavsdk::rpc::ftp::CancelUploadResponse>* server_unary_streamer) = 0;
+  };
+  template <class BaseClass>
   class WithStreamedUnaryMethod_ListDirectory : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_ListDirectory() {
-      ::grpc::Service::MarkMethodStreamed(2,
+      ::grpc::Service::MarkMethodStreamed(4,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::ftp::ListDirectoryRequest, ::mavsdk::rpc::ftp::ListDirectoryResponse>(
             [this](::grpc::ServerContext* context,
@@ -1331,7 +1687,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_CreateDirectory() {
-      ::grpc::Service::MarkMethodStreamed(3,
+      ::grpc::Service::MarkMethodStreamed(5,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::ftp::CreateDirectoryRequest, ::mavsdk::rpc::ftp::CreateDirectoryResponse>(
             [this](::grpc::ServerContext* context,
@@ -1358,7 +1714,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_RemoveDirectory() {
-      ::grpc::Service::MarkMethodStreamed(4,
+      ::grpc::Service::MarkMethodStreamed(6,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::ftp::RemoveDirectoryRequest, ::mavsdk::rpc::ftp::RemoveDirectoryResponse>(
             [this](::grpc::ServerContext* context,
@@ -1385,7 +1741,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_RemoveFile() {
-      ::grpc::Service::MarkMethodStreamed(5,
+      ::grpc::Service::MarkMethodStreamed(7,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::ftp::RemoveFileRequest, ::mavsdk::rpc::ftp::RemoveFileResponse>(
             [this](::grpc::ServerContext* context,
@@ -1412,7 +1768,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_Rename() {
-      ::grpc::Service::MarkMethodStreamed(6,
+      ::grpc::Service::MarkMethodStreamed(8,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::ftp::RenameRequest, ::mavsdk::rpc::ftp::RenameResponse>(
             [this](::grpc::ServerContext* context,
@@ -1439,7 +1795,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_AreFilesIdentical() {
-      ::grpc::Service::MarkMethodStreamed(7,
+      ::grpc::Service::MarkMethodStreamed(9,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::ftp::AreFilesIdenticalRequest, ::mavsdk::rpc::ftp::AreFilesIdenticalResponse>(
             [this](::grpc::ServerContext* context,
@@ -1466,7 +1822,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithStreamedUnaryMethod_SetTargetCompid() {
-      ::grpc::Service::MarkMethodStreamed(8,
+      ::grpc::Service::MarkMethodStreamed(10,
         new ::grpc::internal::StreamedUnaryHandler<
           ::mavsdk::rpc::ftp::SetTargetCompidRequest, ::mavsdk::rpc::ftp::SetTargetCompidResponse>(
             [this](::grpc::ServerContext* context,
@@ -1487,7 +1843,7 @@ class FtpService final {
     // replace default version of method with streamed unary
     virtual ::grpc::Status StreamedSetTargetCompid(::grpc::ServerContext* context, ::grpc::ServerUnaryStreamer< ::mavsdk::rpc::ftp::SetTargetCompidRequest,::mavsdk::rpc::ftp::SetTargetCompidResponse>* server_unary_streamer) = 0;
   };
-  typedef WithStreamedUnaryMethod_ListDirectory<WithStreamedUnaryMethod_CreateDirectory<WithStreamedUnaryMethod_RemoveDirectory<WithStreamedUnaryMethod_RemoveFile<WithStreamedUnaryMethod_Rename<WithStreamedUnaryMethod_AreFilesIdentical<WithStreamedUnaryMethod_SetTargetCompid<Service > > > > > > > StreamedUnaryService;
+  typedef WithStreamedUnaryMethod_CancelDownload<WithStreamedUnaryMethod_CancelUpload<WithStreamedUnaryMethod_ListDirectory<WithStreamedUnaryMethod_CreateDirectory<WithStreamedUnaryMethod_RemoveDirectory<WithStreamedUnaryMethod_RemoveFile<WithStreamedUnaryMethod_Rename<WithStreamedUnaryMethod_AreFilesIdentical<WithStreamedUnaryMethod_SetTargetCompid<Service > > > > > > > > > StreamedUnaryService;
   template <class BaseClass>
   class WithSplitStreamingMethod_SubscribeDownload : public BaseClass {
    private:
@@ -1521,7 +1877,7 @@ class FtpService final {
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
    public:
     WithSplitStreamingMethod_SubscribeUpload() {
-      ::grpc::Service::MarkMethodStreamed(1,
+      ::grpc::Service::MarkMethodStreamed(2,
         new ::grpc::internal::SplitServerStreamingHandler<
           ::mavsdk::rpc::ftp::SubscribeUploadRequest, ::mavsdk::rpc::ftp::UploadResponse>(
             [this](::grpc::ServerContext* context,
@@ -1543,7 +1899,7 @@ class FtpService final {
     virtual ::grpc::Status StreamedSubscribeUpload(::grpc::ServerContext* context, ::grpc::ServerSplitStreamer< ::mavsdk::rpc::ftp::SubscribeUploadRequest,::mavsdk::rpc::ftp::UploadResponse>* server_split_streamer) = 0;
   };
   typedef WithSplitStreamingMethod_SubscribeDownload<WithSplitStreamingMethod_SubscribeUpload<Service > > SplitStreamedService;
-  typedef WithSplitStreamingMethod_SubscribeDownload<WithSplitStreamingMethod_SubscribeUpload<WithStreamedUnaryMethod_ListDirectory<WithStreamedUnaryMethod_CreateDirectory<WithStreamedUnaryMethod_RemoveDirectory<WithStreamedUnaryMethod_RemoveFile<WithStreamedUnaryMethod_Rename<WithStreamedUnaryMethod_AreFilesIdentical<WithStreamedUnaryMethod_SetTargetCompid<Service > > > > > > > > > StreamedService;
+  typedef WithSplitStreamingMethod_SubscribeDownload<WithStreamedUnaryMethod_CancelDownload<WithSplitStreamingMethod_SubscribeUpload<WithStreamedUnaryMethod_CancelUpload<WithStreamedUnaryMethod_ListDirectory<WithStreamedUnaryMethod_CreateDirectory<WithStreamedUnaryMethod_RemoveDirectory<WithStreamedUnaryMethod_RemoveFile<WithStreamedUnaryMethod_Rename<WithStreamedUnaryMethod_AreFilesIdentical<WithStreamedUnaryMethod_SetTargetCompid<Service > > > > > > > > > > > StreamedService;
 };
 
 }  // namespace ftp
