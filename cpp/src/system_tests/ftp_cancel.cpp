@@ -25,6 +25,10 @@ constexpr double reduced_timeout_s = 0.1;
 constexpr size_t big_file_size = 4'000'000;
 constexpr uint32_t cancel_after_bytes = 20'000;
 
+// For transfers that have to finish: a burst download over loopback on Windows runs at
+// around 16 KB/s.
+constexpr size_t small_file_size = 20'000;
+
 const fs::path temp_dir_provided = test_data_dir() / "provided";
 const fs::path temp_dir_to_upload = test_data_dir() / "to_upload";
 const fs::path temp_dir_downloaded = test_data_dir() / "downloaded";
@@ -317,8 +321,8 @@ TEST_F(FtpCancel, DownloadBurst)
 
 TEST_F(FtpCancel, OtherPluginKeepsItsTransfers)
 {
-    ASSERT_TRUE(create_temp_file(temp_dir_provided / big_file, big_file_size / 10));
-    ASSERT_TRUE(create_temp_file(temp_dir_to_upload / small_file, big_file_size / 10));
+    ASSERT_TRUE(create_temp_file(temp_dir_provided / big_file, small_file_size));
+    ASSERT_TRUE(create_temp_file(temp_dir_to_upload / small_file, small_file_size));
 
     // Shares the FTP client with _ftp, as MAVSDK's camera and component metadata downloads do.
     Ftp other{_system};
