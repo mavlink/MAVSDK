@@ -85,7 +85,6 @@ public:
 
             post_mutation([this, callback, filter, subscription]() {
                 _list.push_back(Entry{callback, filter, subscription});
-                update_size();
             });
         } else {
             LogErr("Use new unsubscribe methods instead of subscribe(nullptr). "
@@ -101,7 +100,7 @@ public:
         if (callback != nullptr) {
             post_mutation([this, callback]() {
                 _cond_cb_list.emplace_back(callback);
-                update_size();
+                update_cond_cb_size();
             });
         } else {
             clear();
@@ -155,7 +154,7 @@ public:
                     ++it;
                 }
             }
-            update_size();
+            update_cond_cb_size();
         });
     }
 
@@ -172,7 +171,19 @@ public:
         asio::post(_io_context, [this, args..., queue_func]() { hand_to(queue_func, args...); });
     }
 
-    bool empty() { return _size.load(std::memory_order_acquire) == 0; }
+    // Counts a subscription from the moment subscribe() returns until unsubscribe() or clear(),
+    // whichever thread asks. The list itself only catches up on the io thread, so a caller that
+    // subscribes and then checks would otherwise still find it empty.
+    bool empty()
+    {
+        {
+            std::lock_guard<std::mutex> lock(_subscriptions_mutex);
+            if (!_subscriptions.empty()) {
+                return false;
+            }
+        }
+        return _cond_cb_size.load(std::memory_order_acquire) == 0;
+    }
 
     void clear()
     {
@@ -181,7 +192,7 @@ public:
         post_mutation([this]() {
             _list.clear();
             _cond_cb_list.clear();
-            update_size();
+            update_cond_cb_size();
         });
     }
 
@@ -322,7 +333,6 @@ private:
                     _list.end(),
                     [&](const Entry& entry) { return entry.subscription->handle == handle; }),
                 _list.end());
-            update_size();
         };
     }
 
@@ -344,9 +354,9 @@ private:
     }
 
     // Always called on the io thread, where the list is mutated.
-    void update_size()
+    void update_cond_cb_size()
     {
-        _size.store(_list.size() + _cond_cb_list.size(), std::memory_order_release);
+        _cond_cb_size.store(_cond_cb_list.size(), std::memory_order_release);
     }
 
     // INVARIANT: a CallbackList must be driven by a single dedicated io thread (the one that
@@ -430,7 +440,7 @@ private:
     HandleFactory<Args...> _handle_factory;
     std::vector<Entry> _list{};
     std::vector<std::function<bool(Args...)>> _cond_cb_list{};
-    std::atomic<std::size_t> _size{0};
+    std::atomic<std::size_t> _cond_cb_size{0};
 
     // Reachable from any thread, unlike _list. A handful of entries at most, one per
     // subscriber to this one stream, and never looked at while dispatching.

@@ -72,6 +72,7 @@ add_executable(system_tests_runner
     modes.cpp
     connections.cpp
     raw_bytes.cpp
+    shell_send.cpp
     stalled_link.cpp
     tcp_unresolvable_host.cpp
     sysid32.cpp

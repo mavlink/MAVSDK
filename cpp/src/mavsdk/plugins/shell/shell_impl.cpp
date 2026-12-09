@@ -157,6 +157,13 @@ bool ShellImpl::send_command_message(std::string command, uint8_t device)
 {
     mavlink_message_t message;
 
+    // We only ask for a response if we have subscribed to a response. Every part of a long
+    // command has to ask, since PX4 closes its shell on a message that doesn't.
+    uint8_t flags = 0;
+    if (!_receive.callbacks.empty()) {
+        flags |= SERIAL_CONTROL_FLAG_RESPOND;
+    }
+
     while (command.length() > MAVLINK_MSG_SERIAL_CONTROL_FIELD_DATA_LEN) {
         if (!_system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
                 mavlink_msg_serial_control_pack_chan(
@@ -165,7 +172,7 @@ bool ShellImpl::send_command_message(std::string command, uint8_t device)
                     channel,
                     &message,
                     device,
-                    0,
+                    flags,
                     timeout_ms,
                     0,
                     static_cast<uint8_t>(MAVLINK_MSG_SERIAL_CONTROL_FIELD_DATA_LEN),
@@ -176,14 +183,6 @@ bool ShellImpl::send_command_message(std::string command, uint8_t device)
                 return message;
             })) {
             return false;
-        }
-    }
-
-    uint8_t flags = 0;
-    {
-        // We only ask for a response if we have subscribed to a response.
-        if (!_receive.callbacks.empty()) {
-            flags |= SERIAL_CONTROL_FLAG_RESPOND;
         }
     }
 
