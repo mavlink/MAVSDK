@@ -312,6 +312,12 @@ list(APPEND UNIT_TEST_SOURCES
     ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_message_handler_test.cpp
 )
 
+if (UNIX)
+    list(APPEND UNIT_TEST_SOURCES
+        ${PROJECT_SOURCE_DIR}/mavsdk/core/serial_connection_test.cpp
+    )
+endif()
+
 if (NOT BUILD_WITHOUT_CURL)
     list(APPEND UNIT_TEST_SOURCES
         ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_component_metadata_test.cpp
