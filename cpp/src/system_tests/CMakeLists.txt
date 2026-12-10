@@ -53,6 +53,7 @@ add_executable(system_tests_runner
     ftp_download_file_size_estimate.cpp
     ftp_remove_file.cpp
     ftp_upload_file.cpp
+    ftp_cancel.cpp
     ftp_rename_file.cpp
     ftp_create_dir.cpp
     ftp_remove_dir.cpp

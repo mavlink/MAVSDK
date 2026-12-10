@@ -335,6 +335,42 @@ struct CreateDirectoryRequestDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 CreateDirectoryRequestDefaultTypeInternal _CreateDirectoryRequest_default_instance_;
+              template <typename>
+PROTOBUF_CONSTEXPR CancelUploadRequest::CancelUploadRequest(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(_class_data_.base()){}
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase() {
+}
+#endif  // PROTOBUF_CUSTOM_VTABLE
+struct CancelUploadRequestDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR CancelUploadRequestDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~CancelUploadRequestDefaultTypeInternal() {}
+  union {
+    CancelUploadRequest _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 CancelUploadRequestDefaultTypeInternal _CancelUploadRequest_default_instance_;
+              template <typename>
+PROTOBUF_CONSTEXPR CancelDownloadRequest::CancelDownloadRequest(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(_class_data_.base()){}
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase() {
+}
+#endif  // PROTOBUF_CUSTOM_VTABLE
+struct CancelDownloadRequestDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR CancelDownloadRequestDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~CancelDownloadRequestDefaultTypeInternal() {}
+  union {
+    CancelDownloadRequest _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 CancelDownloadRequestDefaultTypeInternal _CancelDownloadRequest_default_instance_;
 
 inline constexpr AreFilesIdenticalRequest::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
@@ -568,6 +604,56 @@ struct CreateDirectoryResponseDefaultTypeInternal {
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 CreateDirectoryResponseDefaultTypeInternal _CreateDirectoryResponse_default_instance_;
 
+inline constexpr CancelUploadResponse::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        ftp_result_{nullptr} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR CancelUploadResponse::CancelUploadResponse(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct CancelUploadResponseDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR CancelUploadResponseDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~CancelUploadResponseDefaultTypeInternal() {}
+  union {
+    CancelUploadResponse _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 CancelUploadResponseDefaultTypeInternal _CancelUploadResponse_default_instance_;
+
+inline constexpr CancelDownloadResponse::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        ftp_result_{nullptr} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR CancelDownloadResponse::CancelDownloadResponse(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct CancelDownloadResponseDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR CancelDownloadResponseDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~CancelDownloadResponseDefaultTypeInternal() {}
+  union {
+    CancelDownloadResponse _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 CancelDownloadResponseDefaultTypeInternal _CancelDownloadResponse_default_instance_;
+
 inline constexpr AreFilesIdenticalResponse::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
       : _cached_size_{0},
@@ -652,6 +738,24 @@ const ::uint32_t
         0,
         1,
         ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::CancelDownloadRequest, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::CancelDownloadResponse, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::CancelDownloadResponse, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::CancelDownloadResponse, _impl_.ftp_result_),
+        0,
+        ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::SubscribeUploadRequest, _internal_metadata_),
         ~0u,  // no _extensions_
         ~0u,  // no _oneof_case_
@@ -673,6 +777,24 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::UploadResponse, _impl_.progress_data_),
         0,
         1,
+        ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::CancelUploadRequest, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::CancelUploadResponse, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::CancelUploadResponse, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::CancelUploadResponse, _impl_.ftp_result_),
+        0,
         ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::ftp::ListDirectoryRequest, _internal_metadata_),
         ~0u,  // no _extensions_
@@ -859,32 +981,40 @@ static const ::_pbi::MigrationSchema
     schemas[] ABSL_ATTRIBUTE_SECTION_VARIABLE(protodesc_cold) = {
         {0, -1, -1, sizeof(::mavsdk::rpc::ftp::SubscribeDownloadRequest)},
         {11, 21, -1, sizeof(::mavsdk::rpc::ftp::DownloadResponse)},
-        {23, -1, -1, sizeof(::mavsdk::rpc::ftp::SubscribeUploadRequest)},
-        {33, 43, -1, sizeof(::mavsdk::rpc::ftp::UploadResponse)},
-        {45, -1, -1, sizeof(::mavsdk::rpc::ftp::ListDirectoryRequest)},
-        {54, -1, -1, sizeof(::mavsdk::rpc::ftp::FilesystemEntry)},
-        {66, -1, -1, sizeof(::mavsdk::rpc::ftp::ListDirectoryData)},
-        {75, 85, -1, sizeof(::mavsdk::rpc::ftp::ListDirectoryResponse)},
-        {87, -1, -1, sizeof(::mavsdk::rpc::ftp::CreateDirectoryRequest)},
-        {96, 105, -1, sizeof(::mavsdk::rpc::ftp::CreateDirectoryResponse)},
-        {106, -1, -1, sizeof(::mavsdk::rpc::ftp::RemoveDirectoryRequest)},
-        {115, 124, -1, sizeof(::mavsdk::rpc::ftp::RemoveDirectoryResponse)},
-        {125, -1, -1, sizeof(::mavsdk::rpc::ftp::RemoveFileRequest)},
-        {134, 143, -1, sizeof(::mavsdk::rpc::ftp::RemoveFileResponse)},
-        {144, -1, -1, sizeof(::mavsdk::rpc::ftp::RenameRequest)},
-        {154, 163, -1, sizeof(::mavsdk::rpc::ftp::RenameResponse)},
-        {164, -1, -1, sizeof(::mavsdk::rpc::ftp::AreFilesIdenticalRequest)},
-        {174, 184, -1, sizeof(::mavsdk::rpc::ftp::AreFilesIdenticalResponse)},
-        {186, -1, -1, sizeof(::mavsdk::rpc::ftp::SetTargetCompidRequest)},
-        {195, 204, -1, sizeof(::mavsdk::rpc::ftp::SetTargetCompidResponse)},
-        {205, -1, -1, sizeof(::mavsdk::rpc::ftp::ProgressData)},
-        {215, -1, -1, sizeof(::mavsdk::rpc::ftp::FtpResult)},
+        {23, -1, -1, sizeof(::mavsdk::rpc::ftp::CancelDownloadRequest)},
+        {31, 40, -1, sizeof(::mavsdk::rpc::ftp::CancelDownloadResponse)},
+        {41, -1, -1, sizeof(::mavsdk::rpc::ftp::SubscribeUploadRequest)},
+        {51, 61, -1, sizeof(::mavsdk::rpc::ftp::UploadResponse)},
+        {63, -1, -1, sizeof(::mavsdk::rpc::ftp::CancelUploadRequest)},
+        {71, 80, -1, sizeof(::mavsdk::rpc::ftp::CancelUploadResponse)},
+        {81, -1, -1, sizeof(::mavsdk::rpc::ftp::ListDirectoryRequest)},
+        {90, -1, -1, sizeof(::mavsdk::rpc::ftp::FilesystemEntry)},
+        {102, -1, -1, sizeof(::mavsdk::rpc::ftp::ListDirectoryData)},
+        {111, 121, -1, sizeof(::mavsdk::rpc::ftp::ListDirectoryResponse)},
+        {123, -1, -1, sizeof(::mavsdk::rpc::ftp::CreateDirectoryRequest)},
+        {132, 141, -1, sizeof(::mavsdk::rpc::ftp::CreateDirectoryResponse)},
+        {142, -1, -1, sizeof(::mavsdk::rpc::ftp::RemoveDirectoryRequest)},
+        {151, 160, -1, sizeof(::mavsdk::rpc::ftp::RemoveDirectoryResponse)},
+        {161, -1, -1, sizeof(::mavsdk::rpc::ftp::RemoveFileRequest)},
+        {170, 179, -1, sizeof(::mavsdk::rpc::ftp::RemoveFileResponse)},
+        {180, -1, -1, sizeof(::mavsdk::rpc::ftp::RenameRequest)},
+        {190, 199, -1, sizeof(::mavsdk::rpc::ftp::RenameResponse)},
+        {200, -1, -1, sizeof(::mavsdk::rpc::ftp::AreFilesIdenticalRequest)},
+        {210, 220, -1, sizeof(::mavsdk::rpc::ftp::AreFilesIdenticalResponse)},
+        {222, -1, -1, sizeof(::mavsdk::rpc::ftp::SetTargetCompidRequest)},
+        {231, 240, -1, sizeof(::mavsdk::rpc::ftp::SetTargetCompidResponse)},
+        {241, -1, -1, sizeof(::mavsdk::rpc::ftp::ProgressData)},
+        {251, -1, -1, sizeof(::mavsdk::rpc::ftp::FtpResult)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::ftp::_SubscribeDownloadRequest_default_instance_._instance,
     &::mavsdk::rpc::ftp::_DownloadResponse_default_instance_._instance,
+    &::mavsdk::rpc::ftp::_CancelDownloadRequest_default_instance_._instance,
+    &::mavsdk::rpc::ftp::_CancelDownloadResponse_default_instance_._instance,
     &::mavsdk::rpc::ftp::_SubscribeUploadRequest_default_instance_._instance,
     &::mavsdk::rpc::ftp::_UploadResponse_default_instance_._instance,
+    &::mavsdk::rpc::ftp::_CancelUploadRequest_default_instance_._instance,
+    &::mavsdk::rpc::ftp::_CancelUploadResponse_default_instance_._instance,
     &::mavsdk::rpc::ftp::_ListDirectoryRequest_default_instance_._instance,
     &::mavsdk::rpc::ftp::_FilesystemEntry_default_instance_._instance,
     &::mavsdk::rpc::ftp::_ListDirectoryData_default_instance_._instance,
@@ -912,79 +1042,89 @@ const char descriptor_table_protodef_ftp_2fftp_2eproto[] ABSL_ATTRIBUTE_SECTION_
     "\030\002 \001(\t\022\021\n\tuse_burst\030\003 \001(\010\"v\n\020DownloadRes"
     "ponse\022-\n\nftp_result\030\001 \001(\0132\031.mavsdk.rpc.f"
     "tp.FtpResult\0223\n\rprogress_data\030\002 \001(\0132\034.ma"
-    "vsdk.rpc.ftp.ProgressData\"E\n\026SubscribeUp"
-    "loadRequest\022\027\n\017local_file_path\030\001 \001(\t\022\022\n\n"
-    "remote_dir\030\002 \001(\t\"t\n\016UploadResponse\022-\n\nft"
-    "p_result\030\001 \001(\0132\031.mavsdk.rpc.ftp.FtpResul"
-    "t\0223\n\rprogress_data\030\002 \001(\0132\034.mavsdk.rpc.ft"
-    "p.ProgressData\"*\n\024ListDirectoryRequest\022\022"
-    "\n\nremote_dir\030\001 \001(\t\"\343\001\n\017FilesystemEntry\022\014"
-    "\n\004name\030\001 \001(\t\022=\n\nentry_type\030\002 \001(\0162).mavsd"
-    "k.rpc.ftp.FilesystemEntry.EntryType\022\022\n\ns"
-    "ize_bytes\030\003 \001(\004\022\033\n\023modification_time_s\030\004"
-    " \001(\004\"R\n\tEntryType\022\026\n\022ENTRY_TYPE_UNKNOWN\020"
-    "\000\022\023\n\017ENTRY_TYPE_FILE\020\001\022\030\n\024ENTRY_TYPE_DIR"
-    "ECTORY\020\002\"E\n\021ListDirectoryData\0220\n\007entries"
-    "\030\001 \003(\0132\037.mavsdk.rpc.ftp.FilesystemEntry\""
-    "w\n\025ListDirectoryResponse\022-\n\nftp_result\030\001"
-    " \001(\0132\031.mavsdk.rpc.ftp.FtpResult\022/\n\004data\030"
-    "\002 \001(\0132!.mavsdk.rpc.ftp.ListDirectoryData"
-    "\",\n\026CreateDirectoryRequest\022\022\n\nremote_dir"
-    "\030\001 \001(\t\"H\n\027CreateDirectoryResponse\022-\n\nftp"
-    "_result\030\001 \001(\0132\031.mavsdk.rpc.ftp.FtpResult"
-    "\",\n\026RemoveDirectoryRequest\022\022\n\nremote_dir"
-    "\030\001 \001(\t\"H\n\027RemoveDirectoryResponse\022-\n\nftp"
-    "_result\030\001 \001(\0132\031.mavsdk.rpc.ftp.FtpResult"
-    "\"-\n\021RemoveFileRequest\022\030\n\020remote_file_pat"
-    "h\030\001 \001(\t\"C\n\022RemoveFileResponse\022-\n\nftp_res"
-    "ult\030\001 \001(\0132\031.mavsdk.rpc.ftp.FtpResult\"A\n\r"
-    "RenameRequest\022\030\n\020remote_from_path\030\001 \001(\t\022"
-    "\026\n\016remote_to_path\030\002 \001(\t\"\?\n\016RenameRespons"
-    "e\022-\n\nftp_result\030\001 \001(\0132\031.mavsdk.rpc.ftp.F"
-    "tpResult\"M\n\030AreFilesIdenticalRequest\022\027\n\017"
-    "local_file_path\030\001 \001(\t\022\030\n\020remote_file_pat"
-    "h\030\002 \001(\t\"a\n\031AreFilesIdenticalResponse\022-\n\n"
+    "vsdk.rpc.ftp.ProgressData\"\027\n\025CancelDownl"
+    "oadRequest\"G\n\026CancelDownloadResponse\022-\n\n"
     "ftp_result\030\001 \001(\0132\031.mavsdk.rpc.ftp.FtpRes"
-    "ult\022\025\n\rare_identical\030\002 \001(\010\"(\n\026SetTargetC"
-    "ompidRequest\022\016\n\006compid\030\001 \001(\r\"H\n\027SetTarge"
-    "tCompidResponse\022-\n\nftp_result\030\001 \001(\0132\031.ma"
-    "vsdk.rpc.ftp.FtpResult\">\n\014ProgressData\022\031"
-    "\n\021bytes_transferred\030\001 \001(\r\022\023\n\013total_bytes"
-    "\030\002 \001(\r\"\256\003\n\tFtpResult\0220\n\006result\030\001 \001(\0162 .m"
-    "avsdk.rpc.ftp.FtpResult.Result\022\022\n\nresult"
-    "_str\030\002 \001(\t\"\332\002\n\006Result\022\022\n\016RESULT_UNKNOWN\020"
-    "\000\022\022\n\016RESULT_SUCCESS\020\001\022\017\n\013RESULT_NEXT\020\002\022\022"
-    "\n\016RESULT_TIMEOUT\020\003\022\017\n\013RESULT_BUSY\020\004\022\030\n\024R"
-    "ESULT_FILE_IO_ERROR\020\005\022\026\n\022RESULT_FILE_EXI"
-    "STS\020\006\022\036\n\032RESULT_FILE_DOES_NOT_EXIST\020\007\022\031\n"
-    "\025RESULT_FILE_PROTECTED\020\010\022\034\n\030RESULT_INVAL"
-    "ID_PARAMETER\020\t\022\026\n\022RESULT_UNSUPPORTED\020\n\022\031"
-    "\n\025RESULT_PROTOCOL_ERROR\020\013\022\024\n\020RESULT_NO_S"
-    "YSTEM\020\014\022\036\n\032RESULT_DIRECTORY_NOT_EMPTY\020\r2"
-    "\204\007\n\nFtpService\022k\n\021SubscribeDownload\022(.ma"
-    "vsdk.rpc.ftp.SubscribeDownloadRequest\032 ."
-    "mavsdk.rpc.ftp.DownloadResponse\"\010\200\265\030\000\210\265\030"
-    "\0010\001\022e\n\017SubscribeUpload\022&.mavsdk.rpc.ftp."
-    "SubscribeUploadRequest\032\036.mavsdk.rpc.ftp."
-    "UploadResponse\"\010\200\265\030\000\210\265\030\0010\001\022^\n\rListDirect"
-    "ory\022$.mavsdk.rpc.ftp.ListDirectoryReques"
-    "t\032%.mavsdk.rpc.ftp.ListDirectoryResponse"
-    "\"\000\022d\n\017CreateDirectory\022&.mavsdk.rpc.ftp.C"
-    "reateDirectoryRequest\032\'.mavsdk.rpc.ftp.C"
-    "reateDirectoryResponse\"\000\022d\n\017RemoveDirect"
-    "ory\022&.mavsdk.rpc.ftp.RemoveDirectoryRequ"
-    "est\032\'.mavsdk.rpc.ftp.RemoveDirectoryResp"
-    "onse\"\000\022U\n\nRemoveFile\022!.mavsdk.rpc.ftp.Re"
-    "moveFileRequest\032\".mavsdk.rpc.ftp.RemoveF"
-    "ileResponse\"\000\022I\n\006Rename\022\035.mavsdk.rpc.ftp"
-    ".RenameRequest\032\036.mavsdk.rpc.ftp.RenameRe"
-    "sponse\"\000\022j\n\021AreFilesIdentical\022(.mavsdk.r"
-    "pc.ftp.AreFilesIdenticalRequest\032).mavsdk"
-    ".rpc.ftp.AreFilesIdenticalResponse\"\000\022h\n\017"
-    "SetTargetCompid\022&.mavsdk.rpc.ftp.SetTarg"
-    "etCompidRequest\032\'.mavsdk.rpc.ftp.SetTarg"
-    "etCompidResponse\"\004\200\265\030\001B\031\n\rio.mavsdk.ftpB"
-    "\010FtpProtob\006proto3"
+    "ult\"E\n\026SubscribeUploadRequest\022\027\n\017local_f"
+    "ile_path\030\001 \001(\t\022\022\n\nremote_dir\030\002 \001(\t\"t\n\016Up"
+    "loadResponse\022-\n\nftp_result\030\001 \001(\0132\031.mavsd"
+    "k.rpc.ftp.FtpResult\0223\n\rprogress_data\030\002 \001"
+    "(\0132\034.mavsdk.rpc.ftp.ProgressData\"\025\n\023Canc"
+    "elUploadRequest\"E\n\024CancelUploadResponse\022"
+    "-\n\nftp_result\030\001 \001(\0132\031.mavsdk.rpc.ftp.Ftp"
+    "Result\"*\n\024ListDirectoryRequest\022\022\n\nremote"
+    "_dir\030\001 \001(\t\"\343\001\n\017FilesystemEntry\022\014\n\004name\030\001"
+    " \001(\t\022=\n\nentry_type\030\002 \001(\0162).mavsdk.rpc.ft"
+    "p.FilesystemEntry.EntryType\022\022\n\nsize_byte"
+    "s\030\003 \001(\004\022\033\n\023modification_time_s\030\004 \001(\004\"R\n\t"
+    "EntryType\022\026\n\022ENTRY_TYPE_UNKNOWN\020\000\022\023\n\017ENT"
+    "RY_TYPE_FILE\020\001\022\030\n\024ENTRY_TYPE_DIRECTORY\020\002"
+    "\"E\n\021ListDirectoryData\0220\n\007entries\030\001 \003(\0132\037"
+    ".mavsdk.rpc.ftp.FilesystemEntry\"w\n\025ListD"
+    "irectoryResponse\022-\n\nftp_result\030\001 \001(\0132\031.m"
+    "avsdk.rpc.ftp.FtpResult\022/\n\004data\030\002 \001(\0132!."
+    "mavsdk.rpc.ftp.ListDirectoryData\",\n\026Crea"
+    "teDirectoryRequest\022\022\n\nremote_dir\030\001 \001(\t\"H"
+    "\n\027CreateDirectoryResponse\022-\n\nftp_result\030"
+    "\001 \001(\0132\031.mavsdk.rpc.ftp.FtpResult\",\n\026Remo"
+    "veDirectoryRequest\022\022\n\nremote_dir\030\001 \001(\t\"H"
+    "\n\027RemoveDirectoryResponse\022-\n\nftp_result\030"
+    "\001 \001(\0132\031.mavsdk.rpc.ftp.FtpResult\"-\n\021Remo"
+    "veFileRequest\022\030\n\020remote_file_path\030\001 \001(\t\""
+    "C\n\022RemoveFileResponse\022-\n\nftp_result\030\001 \001("
+    "\0132\031.mavsdk.rpc.ftp.FtpResult\"A\n\rRenameRe"
+    "quest\022\030\n\020remote_from_path\030\001 \001(\t\022\026\n\016remot"
+    "e_to_path\030\002 \001(\t\"\?\n\016RenameResponse\022-\n\nftp"
+    "_result\030\001 \001(\0132\031.mavsdk.rpc.ftp.FtpResult"
+    "\"M\n\030AreFilesIdenticalRequest\022\027\n\017local_fi"
+    "le_path\030\001 \001(\t\022\030\n\020remote_file_path\030\002 \001(\t\""
+    "a\n\031AreFilesIdenticalResponse\022-\n\nftp_resu"
+    "lt\030\001 \001(\0132\031.mavsdk.rpc.ftp.FtpResult\022\025\n\ra"
+    "re_identical\030\002 \001(\010\"(\n\026SetTargetCompidReq"
+    "uest\022\016\n\006compid\030\001 \001(\r\"H\n\027SetTargetCompidR"
+    "esponse\022-\n\nftp_result\030\001 \001(\0132\031.mavsdk.rpc"
+    ".ftp.FtpResult\">\n\014ProgressData\022\031\n\021bytes_"
+    "transferred\030\001 \001(\r\022\023\n\013total_bytes\030\002 \001(\r\"\304"
+    "\003\n\tFtpResult\0220\n\006result\030\001 \001(\0162 .mavsdk.rp"
+    "c.ftp.FtpResult.Result\022\022\n\nresult_str\030\002 \001"
+    "(\t\"\360\002\n\006Result\022\022\n\016RESULT_UNKNOWN\020\000\022\022\n\016RES"
+    "ULT_SUCCESS\020\001\022\017\n\013RESULT_NEXT\020\002\022\022\n\016RESULT"
+    "_TIMEOUT\020\003\022\017\n\013RESULT_BUSY\020\004\022\030\n\024RESULT_FI"
+    "LE_IO_ERROR\020\005\022\026\n\022RESULT_FILE_EXISTS\020\006\022\036\n"
+    "\032RESULT_FILE_DOES_NOT_EXIST\020\007\022\031\n\025RESULT_"
+    "FILE_PROTECTED\020\010\022\034\n\030RESULT_INVALID_PARAM"
+    "ETER\020\t\022\026\n\022RESULT_UNSUPPORTED\020\n\022\031\n\025RESULT"
+    "_PROTOCOL_ERROR\020\013\022\024\n\020RESULT_NO_SYSTEM\020\014\022"
+    "\036\n\032RESULT_DIRECTORY_NOT_EMPTY\020\r\022\024\n\020RESUL"
+    "T_CANCELLED\020\0162\314\010\n\nFtpService\022k\n\021Subscrib"
+    "eDownload\022(.mavsdk.rpc.ftp.SubscribeDown"
+    "loadRequest\032 .mavsdk.rpc.ftp.DownloadRes"
+    "ponse\"\010\200\265\030\000\210\265\030\0010\001\022e\n\016CancelDownload\022%.ma"
+    "vsdk.rpc.ftp.CancelDownloadRequest\032&.mav"
+    "sdk.rpc.ftp.CancelDownloadResponse\"\004\200\265\030\001"
+    "\022e\n\017SubscribeUpload\022&.mavsdk.rpc.ftp.Sub"
+    "scribeUploadRequest\032\036.mavsdk.rpc.ftp.Upl"
+    "oadResponse\"\010\200\265\030\000\210\265\030\0010\001\022_\n\014CancelUpload\022"
+    "#.mavsdk.rpc.ftp.CancelUploadRequest\032$.m"
+    "avsdk.rpc.ftp.CancelUploadResponse\"\004\200\265\030\001"
+    "\022^\n\rListDirectory\022$.mavsdk.rpc.ftp.ListD"
+    "irectoryRequest\032%.mavsdk.rpc.ftp.ListDir"
+    "ectoryResponse\"\000\022d\n\017CreateDirectory\022&.ma"
+    "vsdk.rpc.ftp.CreateDirectoryRequest\032\'.ma"
+    "vsdk.rpc.ftp.CreateDirectoryResponse\"\000\022d"
+    "\n\017RemoveDirectory\022&.mavsdk.rpc.ftp.Remov"
+    "eDirectoryRequest\032\'.mavsdk.rpc.ftp.Remov"
+    "eDirectoryResponse\"\000\022U\n\nRemoveFile\022!.mav"
+    "sdk.rpc.ftp.RemoveFileRequest\032\".mavsdk.r"
+    "pc.ftp.RemoveFileResponse\"\000\022I\n\006Rename\022\035."
+    "mavsdk.rpc.ftp.RenameRequest\032\036.mavsdk.rp"
+    "c.ftp.RenameResponse\"\000\022j\n\021AreFilesIdenti"
+    "cal\022(.mavsdk.rpc.ftp.AreFilesIdenticalRe"
+    "quest\032).mavsdk.rpc.ftp.AreFilesIdentical"
+    "Response\"\000\022h\n\017SetTargetCompid\022&.mavsdk.r"
+    "pc.ftp.SetTargetCompidRequest\032\'.mavsdk.r"
+    "pc.ftp.SetTargetCompidResponse\"\004\200\265\030\001B\031\n\r"
+    "io.mavsdk.ftpB\010FtpProtob\006proto3"
 };
 static const ::_pbi::DescriptorTable* const descriptor_table_ftp_2fftp_2eproto_deps[1] =
     {
@@ -994,13 +1134,13 @@ static ::absl::once_flag descriptor_table_ftp_2fftp_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_ftp_2fftp_2eproto = {
     false,
     false,
-    3137,
+    3551,
     descriptor_table_protodef_ftp_2fftp_2eproto,
     "ftp/ftp.proto",
     &descriptor_table_ftp_2fftp_2eproto_once,
     descriptor_table_ftp_2fftp_2eproto_deps,
     1,
-    22,
+    26,
     schemas,
     file_default_instances,
     TableStruct_ftp_2fftp_2eproto::offsets,
@@ -1036,9 +1176,9 @@ const ::google::protobuf::EnumDescriptor* FtpResult_Result_descriptor() {
   return file_level_enum_descriptors_ftp_2fftp_2eproto[1];
 }
 PROTOBUF_CONSTINIT const uint32_t FtpResult_Result_internal_data_[] = {
-    917504u, 0u, };
+    983040u, 0u, };
 bool FtpResult_Result_IsValid(int value) {
-  return 0 <= value && value <= 13;
+  return 0 <= value && value <= 14;
 }
 #if (__cplusplus < 201703) && \
   (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
@@ -1057,6 +1197,7 @@ constexpr FtpResult_Result FtpResult::RESULT_UNSUPPORTED;
 constexpr FtpResult_Result FtpResult::RESULT_PROTOCOL_ERROR;
 constexpr FtpResult_Result FtpResult::RESULT_NO_SYSTEM;
 constexpr FtpResult_Result FtpResult::RESULT_DIRECTORY_NOT_EMPTY;
+constexpr FtpResult_Result FtpResult::RESULT_CANCELLED;
 constexpr FtpResult_Result FtpResult::Result_MIN;
 constexpr FtpResult_Result FtpResult::Result_MAX;
 constexpr int FtpResult::Result_ARRAYSIZE;
@@ -1651,6 +1792,359 @@ void DownloadResponse::InternalSwap(DownloadResponse* PROTOBUF_RESTRICT other) {
 }
 // ===================================================================
 
+class CancelDownloadRequest::_Internal {
+ public:
+};
+
+CancelDownloadRequest::CancelDownloadRequest(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.ftp.CancelDownloadRequest)
+}
+CancelDownloadRequest::CancelDownloadRequest(
+    ::google::protobuf::Arena* arena,
+    const CancelDownloadRequest& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  CancelDownloadRequest* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.ftp.CancelDownloadRequest)
+}
+
+inline void* CancelDownloadRequest::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) CancelDownloadRequest(arena);
+}
+constexpr auto CancelDownloadRequest::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(CancelDownloadRequest),
+                                            alignof(CancelDownloadRequest));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull CancelDownloadRequest::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_CancelDownloadRequest_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &CancelDownloadRequest::MergeImpl,
+        ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<CancelDownloadRequest>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &CancelDownloadRequest::SharedDtor,
+        ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<CancelDownloadRequest>(), &CancelDownloadRequest::ByteSizeLong,
+            &CancelDownloadRequest::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(CancelDownloadRequest, _impl_._cached_size_),
+        false,
+    },
+    &CancelDownloadRequest::kDescriptorMethods,
+    &descriptor_table_ftp_2fftp_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* CancelDownloadRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 0, 0, 0, 2> CancelDownloadRequest::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    0, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967295,  // skipmap
+    offsetof(decltype(_table_), field_names),  // no field_entries
+    0,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::ftp::CancelDownloadRequest>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    {::_pbi::TcParser::MiniParse, {}},
+  }}, {{
+    65535, 65535
+  }},
+  // no field_entries, or aux_entries
+  {{
+  }},
+};
+
+
+
+
+
+
+
+
+::google::protobuf::Metadata CancelDownloadRequest::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class CancelDownloadResponse::_Internal {
+ public:
+  using HasBits =
+      decltype(std::declval<CancelDownloadResponse>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(CancelDownloadResponse, _impl_._has_bits_);
+};
+
+CancelDownloadResponse::CancelDownloadResponse(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.ftp.CancelDownloadResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE CancelDownloadResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility, ::google::protobuf::Arena* arena,
+    const Impl_& from, const ::mavsdk::rpc::ftp::CancelDownloadResponse& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0} {}
+
+CancelDownloadResponse::CancelDownloadResponse(
+    ::google::protobuf::Arena* arena,
+    const CancelDownloadResponse& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  CancelDownloadResponse* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.ftp_result_ = (cached_has_bits & 0x00000001u) ? ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::ftp::FtpResult>(
+                              arena, *from._impl_.ftp_result_)
+                        : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.ftp.CancelDownloadResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE CancelDownloadResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void CancelDownloadResponse::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.ftp_result_ = {};
+}
+CancelDownloadResponse::~CancelDownloadResponse() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.ftp.CancelDownloadResponse)
+  SharedDtor(*this);
+}
+inline void CancelDownloadResponse::SharedDtor(MessageLite& self) {
+  CancelDownloadResponse& this_ = static_cast<CancelDownloadResponse&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.ftp_result_;
+  this_._impl_.~Impl_();
+}
+
+inline void* CancelDownloadResponse::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) CancelDownloadResponse(arena);
+}
+constexpr auto CancelDownloadResponse::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(CancelDownloadResponse),
+                                            alignof(CancelDownloadResponse));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull CancelDownloadResponse::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_CancelDownloadResponse_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &CancelDownloadResponse::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<CancelDownloadResponse>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &CancelDownloadResponse::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<CancelDownloadResponse>(), &CancelDownloadResponse::ByteSizeLong,
+            &CancelDownloadResponse::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(CancelDownloadResponse, _impl_._cached_size_),
+        false,
+    },
+    &CancelDownloadResponse::kDescriptorMethods,
+    &descriptor_table_ftp_2fftp_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* CancelDownloadResponse::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 1, 0, 2> CancelDownloadResponse::_table_ = {
+  {
+    PROTOBUF_FIELD_OFFSET(CancelDownloadResponse, _impl_._has_bits_),
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    1,  // num_aux_entries
+    offsetof(decltype(_table_), aux_entries),
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::ftp::CancelDownloadResponse>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+    {::_pbi::TcParser::FastMtS1,
+     {10, 0, 0, PROTOBUF_FIELD_OFFSET(CancelDownloadResponse, _impl_.ftp_result_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+    {PROTOBUF_FIELD_OFFSET(CancelDownloadResponse, _impl_.ftp_result_), _Internal::kHasBitsOffset + 0, 0,
+    (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+  }}, {{
+    {::_pbi::TcParser::GetTable<::mavsdk::rpc::ftp::FtpResult>()},
+  }}, {{
+  }},
+};
+
+PROTOBUF_NOINLINE void CancelDownloadResponse::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.ftp.CancelDownloadResponse)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(_impl_.ftp_result_ != nullptr);
+    _impl_.ftp_result_->Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* CancelDownloadResponse::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const CancelDownloadResponse& this_ = static_cast<const CancelDownloadResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* CancelDownloadResponse::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const CancelDownloadResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.ftp.CancelDownloadResponse)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          cached_has_bits = this_._impl_._has_bits_[0];
+          // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+          if (cached_has_bits & 0x00000001u) {
+            target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                1, *this_._impl_.ftp_result_, this_._impl_.ftp_result_->GetCachedSize(), target,
+                stream);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.ftp.CancelDownloadResponse)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t CancelDownloadResponse::ByteSizeLong(const MessageLite& base) {
+          const CancelDownloadResponse& this_ = static_cast<const CancelDownloadResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t CancelDownloadResponse::ByteSizeLong() const {
+          const CancelDownloadResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.ftp.CancelDownloadResponse)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+            cached_has_bits = this_._impl_._has_bits_[0];
+            if (cached_has_bits & 0x00000001u) {
+              total_size += 1 +
+                            ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.ftp_result_);
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void CancelDownloadResponse::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<CancelDownloadResponse*>(&to_msg);
+  auto& from = static_cast<const CancelDownloadResponse&>(from_msg);
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.ftp.CancelDownloadResponse)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(from._impl_.ftp_result_ != nullptr);
+    if (_this->_impl_.ftp_result_ == nullptr) {
+      _this->_impl_.ftp_result_ =
+          ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::ftp::FtpResult>(arena, *from._impl_.ftp_result_);
+    } else {
+      _this->_impl_.ftp_result_->MergeFrom(*from._impl_.ftp_result_);
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void CancelDownloadResponse::CopyFrom(const CancelDownloadResponse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.ftp.CancelDownloadResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void CancelDownloadResponse::InternalSwap(CancelDownloadResponse* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.ftp_result_, other->_impl_.ftp_result_);
+}
+
+::google::protobuf::Metadata CancelDownloadResponse::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
 class SubscribeUploadRequest::_Internal {
  public:
 };
@@ -2208,6 +2702,359 @@ void UploadResponse::InternalSwap(UploadResponse* PROTOBUF_RESTRICT other) {
 }
 
 ::google::protobuf::Metadata UploadResponse::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class CancelUploadRequest::_Internal {
+ public:
+};
+
+CancelUploadRequest::CancelUploadRequest(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.ftp.CancelUploadRequest)
+}
+CancelUploadRequest::CancelUploadRequest(
+    ::google::protobuf::Arena* arena,
+    const CancelUploadRequest& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  CancelUploadRequest* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.ftp.CancelUploadRequest)
+}
+
+inline void* CancelUploadRequest::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) CancelUploadRequest(arena);
+}
+constexpr auto CancelUploadRequest::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(CancelUploadRequest),
+                                            alignof(CancelUploadRequest));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull CancelUploadRequest::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_CancelUploadRequest_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &CancelUploadRequest::MergeImpl,
+        ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<CancelUploadRequest>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &CancelUploadRequest::SharedDtor,
+        ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<CancelUploadRequest>(), &CancelUploadRequest::ByteSizeLong,
+            &CancelUploadRequest::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(CancelUploadRequest, _impl_._cached_size_),
+        false,
+    },
+    &CancelUploadRequest::kDescriptorMethods,
+    &descriptor_table_ftp_2fftp_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* CancelUploadRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 0, 0, 0, 2> CancelUploadRequest::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    0, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967295,  // skipmap
+    offsetof(decltype(_table_), field_names),  // no field_entries
+    0,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::ftp::CancelUploadRequest>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    {::_pbi::TcParser::MiniParse, {}},
+  }}, {{
+    65535, 65535
+  }},
+  // no field_entries, or aux_entries
+  {{
+  }},
+};
+
+
+
+
+
+
+
+
+::google::protobuf::Metadata CancelUploadRequest::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class CancelUploadResponse::_Internal {
+ public:
+  using HasBits =
+      decltype(std::declval<CancelUploadResponse>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(CancelUploadResponse, _impl_._has_bits_);
+};
+
+CancelUploadResponse::CancelUploadResponse(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.ftp.CancelUploadResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE CancelUploadResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility, ::google::protobuf::Arena* arena,
+    const Impl_& from, const ::mavsdk::rpc::ftp::CancelUploadResponse& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0} {}
+
+CancelUploadResponse::CancelUploadResponse(
+    ::google::protobuf::Arena* arena,
+    const CancelUploadResponse& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  CancelUploadResponse* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.ftp_result_ = (cached_has_bits & 0x00000001u) ? ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::ftp::FtpResult>(
+                              arena, *from._impl_.ftp_result_)
+                        : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.ftp.CancelUploadResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE CancelUploadResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void CancelUploadResponse::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.ftp_result_ = {};
+}
+CancelUploadResponse::~CancelUploadResponse() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.ftp.CancelUploadResponse)
+  SharedDtor(*this);
+}
+inline void CancelUploadResponse::SharedDtor(MessageLite& self) {
+  CancelUploadResponse& this_ = static_cast<CancelUploadResponse&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.ftp_result_;
+  this_._impl_.~Impl_();
+}
+
+inline void* CancelUploadResponse::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) CancelUploadResponse(arena);
+}
+constexpr auto CancelUploadResponse::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(CancelUploadResponse),
+                                            alignof(CancelUploadResponse));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull CancelUploadResponse::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_CancelUploadResponse_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &CancelUploadResponse::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<CancelUploadResponse>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &CancelUploadResponse::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<CancelUploadResponse>(), &CancelUploadResponse::ByteSizeLong,
+            &CancelUploadResponse::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(CancelUploadResponse, _impl_._cached_size_),
+        false,
+    },
+    &CancelUploadResponse::kDescriptorMethods,
+    &descriptor_table_ftp_2fftp_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* CancelUploadResponse::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 1, 0, 2> CancelUploadResponse::_table_ = {
+  {
+    PROTOBUF_FIELD_OFFSET(CancelUploadResponse, _impl_._has_bits_),
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    1,  // num_aux_entries
+    offsetof(decltype(_table_), aux_entries),
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::ftp::CancelUploadResponse>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+    {::_pbi::TcParser::FastMtS1,
+     {10, 0, 0, PROTOBUF_FIELD_OFFSET(CancelUploadResponse, _impl_.ftp_result_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+    {PROTOBUF_FIELD_OFFSET(CancelUploadResponse, _impl_.ftp_result_), _Internal::kHasBitsOffset + 0, 0,
+    (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+  }}, {{
+    {::_pbi::TcParser::GetTable<::mavsdk::rpc::ftp::FtpResult>()},
+  }}, {{
+  }},
+};
+
+PROTOBUF_NOINLINE void CancelUploadResponse::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.ftp.CancelUploadResponse)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(_impl_.ftp_result_ != nullptr);
+    _impl_.ftp_result_->Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* CancelUploadResponse::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const CancelUploadResponse& this_ = static_cast<const CancelUploadResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* CancelUploadResponse::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const CancelUploadResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.ftp.CancelUploadResponse)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          cached_has_bits = this_._impl_._has_bits_[0];
+          // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+          if (cached_has_bits & 0x00000001u) {
+            target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                1, *this_._impl_.ftp_result_, this_._impl_.ftp_result_->GetCachedSize(), target,
+                stream);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.ftp.CancelUploadResponse)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t CancelUploadResponse::ByteSizeLong(const MessageLite& base) {
+          const CancelUploadResponse& this_ = static_cast<const CancelUploadResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t CancelUploadResponse::ByteSizeLong() const {
+          const CancelUploadResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.ftp.CancelUploadResponse)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // .mavsdk.rpc.ftp.FtpResult ftp_result = 1;
+            cached_has_bits = this_._impl_._has_bits_[0];
+            if (cached_has_bits & 0x00000001u) {
+              total_size += 1 +
+                            ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.ftp_result_);
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void CancelUploadResponse::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<CancelUploadResponse*>(&to_msg);
+  auto& from = static_cast<const CancelUploadResponse&>(from_msg);
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.ftp.CancelUploadResponse)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(from._impl_.ftp_result_ != nullptr);
+    if (_this->_impl_.ftp_result_ == nullptr) {
+      _this->_impl_.ftp_result_ =
+          ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::ftp::FtpResult>(arena, *from._impl_.ftp_result_);
+    } else {
+      _this->_impl_.ftp_result_->MergeFrom(*from._impl_.ftp_result_);
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void CancelUploadResponse::CopyFrom(const CancelUploadResponse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.ftp.CancelUploadResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void CancelUploadResponse::InternalSwap(CancelUploadResponse* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.ftp_result_, other->_impl_.ftp_result_);
+}
+
+::google::protobuf::Metadata CancelUploadResponse::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================

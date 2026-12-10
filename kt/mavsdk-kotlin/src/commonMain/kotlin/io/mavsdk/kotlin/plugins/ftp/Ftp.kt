@@ -44,7 +44,9 @@ class Ftp internal constructor(private val native: FtpNative) {
         /** No system connected */
         NO_SYSTEM(12),
         /** Directory is not empty */
-        DIRECTORY_NOT_EMPTY(13);
+        DIRECTORY_NOT_EMPTY(13),
+        /** Transfer was cancelled */
+        CANCELLED(14);
 
         companion object {
             fun fromValue(value: Int): Result = entries.find { it.value == value } ?: UNKNOWN
@@ -128,6 +130,17 @@ class Ftp internal constructor(private val native: FtpNative) {
     }
 
     /**
+     * Cancels the downloads started with this plugin: the one in progress and the queued ones.
+     *
+     * Returns Success, also if there is nothing to cancel. The callback of each cancelled download
+     * is called once with Cancelled: a queued one right away, the one in progress once the vehicle
+     * has closed the file or stopped answering. The partially downloaded local file is deleted.
+     *
+     * @return The result of the request.
+     */
+    fun cancelDownload(): Result = Result.fromValue(native.cancelDownload())
+
+    /**
      * Uploads local file to remote directory.
      *
      * @param localFilePath The local file path to upload.
@@ -153,6 +166,17 @@ class Ftp internal constructor(private val native: FtpNative) {
             }
             awaitClose {}
         }
+
+    /**
+     * Cancels the uploads started with this plugin: the one in progress and the queued ones.
+     *
+     * Returns Success, also if there is nothing to cancel. The callback of each cancelled upload is
+     * called once with Cancelled: a queued one right away, the one in progress once the vehicle has
+     * closed the file or stopped answering. The partially written file stays on the vehicle.
+     *
+     * @return The result of the request.
+     */
+    fun cancelUpload(): Result = Result.fromValue(native.cancelUpload())
 
     /**
      * Lists items from a remote directory.
@@ -315,11 +339,15 @@ internal interface FtpNative {
         callback: (Int, Ftp.ProgressData) -> Unit,
     )
 
+    fun cancelDownload(): Int
+
     fun uploadAsync(
         localFilePath: String,
         remoteDir: String,
         callback: (Int, Ftp.ProgressData) -> Unit,
     )
+
+    fun cancelUpload(): Int
 
     fun listDirectoryAsync(remoteDir: String, callback: (Int, Ftp.ListDirectoryData) -> Unit)
 

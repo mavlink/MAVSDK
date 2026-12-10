@@ -28,10 +28,20 @@ void Ftp::download_async(
     _impl->download_async(remote_file_path, local_dir, use_burst, callback);
 }
 
+Ftp::Result Ftp::cancel_download() const
+{
+    return _impl->cancel_download();
+}
+
 void Ftp::upload_async(
     std::string local_file_path, std::string remote_dir, const UploadCallback& callback)
 {
     _impl->upload_async(local_file_path, remote_dir, callback);
+}
+
+Ftp::Result Ftp::cancel_upload() const
+{
+    return _impl->cancel_upload();
 }
 
 void Ftp::list_directory_async(std::string remote_dir, const ListDirectoryCallback callback)
@@ -209,6 +219,8 @@ MAVSDK_PUBLIC std::string_view to_string(Ftp::Result const& result)
             return "No System";
         case Ftp::Result::DirectoryNotEmpty:
             return "Directory Not Empty";
+        case Ftp::Result::Cancelled:
+            return "Cancelled";
         default:
             return "Unknown";
     }

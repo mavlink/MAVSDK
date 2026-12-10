@@ -38,7 +38,9 @@ Type | Name | Description
 &nbsp; | [~Ftp](#classmavsdk_1_1_ftp_1a9a2492d3b79cde5cd3f5a09eadbc40a3) () override | Destructor (internal use only).
 &nbsp; | [Ftp](#classmavsdk_1_1_ftp_1a7b7486356a7b04fb231c430e090c673e) (const Ftp & other) | Copy constructor.
 void | [download_async](#classmavsdk_1_1_ftp_1a0845245b8e1d0e74ed8961c90c96d1d3) (std::string remote_file_path, std::string local_dir, bool use_burst, const [DownloadCallback](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a7c8e0377726e349a8a4e12495db42c75) & callback) | Downloads a file to local directory.
+[Result](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4) | [cancel_download](#classmavsdk_1_1_ftp_1aadceaa31f2c498007142a17eba6194a8) () const | Cancels the downloads started with this plugin: the one in progress and the queued ones.
 void | [upload_async](#classmavsdk_1_1_ftp_1affe86a8b0a035109e7df9bd85c99f442) (std::string local_file_path, std::string remote_dir, const [UploadCallback](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a50ffb77f0730267f499656d40291f5a3) & callback) | Uploads local file to remote directory.
+[Result](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4) | [cancel_upload](#classmavsdk_1_1_ftp_1a3ee7340ec9a9b44aad76c9536b88e897) () const | Cancels the uploads started with this plugin: the one in progress and the queued ones.
 void | [list_directory_async](#classmavsdk_1_1_ftp_1abf5d83104a7293413b62e7a8ba1a0f2c) (std::string remote_dir, const [ListDirectoryCallback](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a88f904585306ce744d4f723a840c976c) callback) | Lists items from a remote directory.
 std::pair< [Result](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4), [Ftp::ListDirectoryData](structmavsdk_1_1_ftp_1_1_list_directory_data.md) > | [list_directory](#classmavsdk_1_1_ftp_1a7a6160b63fa193f84c9059b8a7c09fc4) (std::string remote_dir)const | Lists items from a remote directory.
 void | [create_directory_async](#classmavsdk_1_1_ftp_1aa53fdd5c005bd4da3e0cb29d448689d3) (std::string remote_dir, const [ResultCallback](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a04a12a1ab954b24a54570300f89486b0) callback) | Creates a remote directory.
@@ -194,6 +196,7 @@ Value | Description
 <span id="classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4aca3da8f495e4e628912a7798655da6c2"></span> `ProtocolError` | General protocol error. 
 <span id="classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4a1119faf72ba0dfb23aeea644fed960ad"></span> `NoSystem` | No system connected. 
 <span id="classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4a7c0bff4c1e77d7a423be79445178c557"></span> `DirectoryNotEmpty` | Directory is not empty. 
+<span id="classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4aa149e85a44aeec9140e92733d9ed694e"></span> `Cancelled` | Transfer was cancelled. 
 
 ## Member Function Documentation
 
@@ -214,6 +217,23 @@ Downloads a file to local directory.
 * bool **use_burst** - 
 * const [DownloadCallback](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a7c8e0377726e349a8a4e12495db42c75)& **callback** - 
 
+### cancel_download() {#classmavsdk_1_1_ftp_1aadceaa31f2c498007142a17eba6194a8}
+```cpp
+Result mavsdk::Ftp::cancel_download() const
+```
+
+
+Cancels the downloads started with this plugin: the one in progress and the queued ones.
+
+Returns Success, also if there is nothing to cancel. The callback of each cancelled download is called once with Cancelled: a queued one right away, the one in progress once the vehicle has closed the file or stopped answering. The partially downloaded local file is deleted.
+
+
+This function is blocking.
+
+**Returns**
+
+&emsp;[Result](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4) - [Result](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4) of request.
+
 ### upload_async() {#classmavsdk_1_1_ftp_1affe86a8b0a035109e7df9bd85c99f442}
 ```cpp
 void mavsdk::Ftp::upload_async(std::string local_file_path, std::string remote_dir, const UploadCallback &callback)
@@ -228,6 +248,23 @@ Uploads local file to remote directory.
 * std::string **local_file_path** - 
 * std::string **remote_dir** - 
 * const [UploadCallback](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a50ffb77f0730267f499656d40291f5a3)& **callback** - 
+
+### cancel_upload() {#classmavsdk_1_1_ftp_1a3ee7340ec9a9b44aad76c9536b88e897}
+```cpp
+Result mavsdk::Ftp::cancel_upload() const
+```
+
+
+Cancels the uploads started with this plugin: the one in progress and the queued ones.
+
+Returns Success, also if there is nothing to cancel. The callback of each cancelled upload is called once with Cancelled: a queued one right away, the one in progress once the vehicle has closed the file or stopped answering. The partially written file stays on the vehicle.
+
+
+This function is blocking.
+
+**Returns**
+
+&emsp;[Result](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4) - [Result](classmavsdk_1_1_ftp.md#classmavsdk_1_1_ftp_1a4cc4f42a3ef6d63403d811e594b946e4) of request.
 
 ### list_directory_async() {#classmavsdk_1_1_ftp_1abf5d83104a7293413b62e7a8ba1a0f2c}
 ```cpp

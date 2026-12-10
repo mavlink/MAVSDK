@@ -25,7 +25,9 @@ namespace ftp {
 
 static const char* FtpService_method_names[] = {
   "/mavsdk.rpc.ftp.FtpService/SubscribeDownload",
+  "/mavsdk.rpc.ftp.FtpService/CancelDownload",
   "/mavsdk.rpc.ftp.FtpService/SubscribeUpload",
+  "/mavsdk.rpc.ftp.FtpService/CancelUpload",
   "/mavsdk.rpc.ftp.FtpService/ListDirectory",
   "/mavsdk.rpc.ftp.FtpService/CreateDirectory",
   "/mavsdk.rpc.ftp.FtpService/RemoveDirectory",
@@ -43,14 +45,16 @@ std::unique_ptr< FtpService::Stub> FtpService::NewStub(const std::shared_ptr< ::
 
 FtpService::Stub::Stub(const std::shared_ptr< ::grpc::ChannelInterface>& channel, const ::grpc::StubOptions& options)
   : channel_(channel), rpcmethod_SubscribeDownload_(FtpService_method_names[0], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
-  , rpcmethod_SubscribeUpload_(FtpService_method_names[1], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
-  , rpcmethod_ListDirectory_(FtpService_method_names[2], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_CreateDirectory_(FtpService_method_names[3], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_RemoveDirectory_(FtpService_method_names[4], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_RemoveFile_(FtpService_method_names[5], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_Rename_(FtpService_method_names[6], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_AreFilesIdentical_(FtpService_method_names[7], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
-  , rpcmethod_SetTargetCompid_(FtpService_method_names[8], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_CancelDownload_(FtpService_method_names[1], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_SubscribeUpload_(FtpService_method_names[2], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
+  , rpcmethod_CancelUpload_(FtpService_method_names[3], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_ListDirectory_(FtpService_method_names[4], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_CreateDirectory_(FtpService_method_names[5], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_RemoveDirectory_(FtpService_method_names[6], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_RemoveFile_(FtpService_method_names[7], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_Rename_(FtpService_method_names[8], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_AreFilesIdentical_(FtpService_method_names[9], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_SetTargetCompid_(FtpService_method_names[10], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
   {}
 
 ::grpc::ClientReader< ::mavsdk::rpc::ftp::DownloadResponse>* FtpService::Stub::SubscribeDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeDownloadRequest& request) {
@@ -69,6 +73,29 @@ void FtpService::Stub::async::SubscribeDownload(::grpc::ClientContext* context, 
   return ::grpc::internal::ClientAsyncReaderFactory< ::mavsdk::rpc::ftp::DownloadResponse>::Create(channel_.get(), cq, rpcmethod_SubscribeDownload_, context, request, false, nullptr);
 }
 
+::grpc::Status FtpService::Stub::CancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response) {
+  return ::grpc::internal::BlockingUnaryCall< ::mavsdk::rpc::ftp::CancelDownloadRequest, ::mavsdk::rpc::ftp::CancelDownloadResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(channel_.get(), rpcmethod_CancelDownload_, context, request, response);
+}
+
+void FtpService::Stub::async::CancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response, std::function<void(::grpc::Status)> f) {
+  ::grpc::internal::CallbackUnaryCall< ::mavsdk::rpc::ftp::CancelDownloadRequest, ::mavsdk::rpc::ftp::CancelDownloadResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(stub_->channel_.get(), stub_->rpcmethod_CancelDownload_, context, request, response, std::move(f));
+}
+
+void FtpService::Stub::async::CancelDownload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response, ::grpc::ClientUnaryReactor* reactor) {
+  ::grpc::internal::ClientCallbackUnaryFactory::Create< ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(stub_->channel_.get(), stub_->rpcmethod_CancelDownload_, context, request, response, reactor);
+}
+
+::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelDownloadResponse>* FtpService::Stub::PrepareAsyncCancelDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) {
+  return ::grpc::internal::ClientAsyncResponseReaderHelper::Create< ::mavsdk::rpc::ftp::CancelDownloadResponse, ::mavsdk::rpc::ftp::CancelDownloadRequest, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(channel_.get(), cq, rpcmethod_CancelDownload_, context, request);
+}
+
+::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelDownloadResponse>* FtpService::Stub::AsyncCancelDownloadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest& request, ::grpc::CompletionQueue* cq) {
+  auto* result =
+    this->PrepareAsyncCancelDownloadRaw(context, request, cq);
+  result->StartCall();
+  return result;
+}
+
 ::grpc::ClientReader< ::mavsdk::rpc::ftp::UploadResponse>* FtpService::Stub::SubscribeUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request) {
   return ::grpc::internal::ClientReaderFactory< ::mavsdk::rpc::ftp::UploadResponse>::Create(channel_.get(), rpcmethod_SubscribeUpload_, context, request);
 }
@@ -83,6 +110,29 @@ void FtpService::Stub::async::SubscribeUpload(::grpc::ClientContext* context, co
 
 ::grpc::ClientAsyncReader< ::mavsdk::rpc::ftp::UploadResponse>* FtpService::Stub::PrepareAsyncSubscribeUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest& request, ::grpc::CompletionQueue* cq) {
   return ::grpc::internal::ClientAsyncReaderFactory< ::mavsdk::rpc::ftp::UploadResponse>::Create(channel_.get(), cq, rpcmethod_SubscribeUpload_, context, request, false, nullptr);
+}
+
+::grpc::Status FtpService::Stub::CancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::mavsdk::rpc::ftp::CancelUploadResponse* response) {
+  return ::grpc::internal::BlockingUnaryCall< ::mavsdk::rpc::ftp::CancelUploadRequest, ::mavsdk::rpc::ftp::CancelUploadResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(channel_.get(), rpcmethod_CancelUpload_, context, request, response);
+}
+
+void FtpService::Stub::async::CancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::mavsdk::rpc::ftp::CancelUploadResponse* response, std::function<void(::grpc::Status)> f) {
+  ::grpc::internal::CallbackUnaryCall< ::mavsdk::rpc::ftp::CancelUploadRequest, ::mavsdk::rpc::ftp::CancelUploadResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(stub_->channel_.get(), stub_->rpcmethod_CancelUpload_, context, request, response, std::move(f));
+}
+
+void FtpService::Stub::async::CancelUpload(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::mavsdk::rpc::ftp::CancelUploadResponse* response, ::grpc::ClientUnaryReactor* reactor) {
+  ::grpc::internal::ClientCallbackUnaryFactory::Create< ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(stub_->channel_.get(), stub_->rpcmethod_CancelUpload_, context, request, response, reactor);
+}
+
+::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelUploadResponse>* FtpService::Stub::PrepareAsyncCancelUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) {
+  return ::grpc::internal::ClientAsyncResponseReaderHelper::Create< ::mavsdk::rpc::ftp::CancelUploadResponse, ::mavsdk::rpc::ftp::CancelUploadRequest, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(channel_.get(), cq, rpcmethod_CancelUpload_, context, request);
+}
+
+::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::ftp::CancelUploadResponse>* FtpService::Stub::AsyncCancelUploadRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest& request, ::grpc::CompletionQueue* cq) {
+  auto* result =
+    this->PrepareAsyncCancelUploadRaw(context, request, cq);
+  result->StartCall();
+  return result;
 }
 
 ::grpc::Status FtpService::Stub::ListDirectory(::grpc::ClientContext* context, const ::mavsdk::rpc::ftp::ListDirectoryRequest& request, ::mavsdk::rpc::ftp::ListDirectoryResponse* response) {
@@ -259,6 +309,16 @@ FtpService::Service::Service() {
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
       FtpService_method_names[1],
+      ::grpc::internal::RpcMethod::NORMAL_RPC,
+      new ::grpc::internal::RpcMethodHandler< FtpService::Service, ::mavsdk::rpc::ftp::CancelDownloadRequest, ::mavsdk::rpc::ftp::CancelDownloadResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
+          [](FtpService::Service* service,
+             ::grpc::ServerContext* ctx,
+             const ::mavsdk::rpc::ftp::CancelDownloadRequest* req,
+             ::mavsdk::rpc::ftp::CancelDownloadResponse* resp) {
+               return service->CancelDownload(ctx, req, resp);
+             }, this)));
+  AddMethod(new ::grpc::internal::RpcServiceMethod(
+      FtpService_method_names[2],
       ::grpc::internal::RpcMethod::SERVER_STREAMING,
       new ::grpc::internal::ServerStreamingHandler< FtpService::Service, ::mavsdk::rpc::ftp::SubscribeUploadRequest, ::mavsdk::rpc::ftp::UploadResponse>(
           [](FtpService::Service* service,
@@ -268,7 +328,17 @@ FtpService::Service::Service() {
                return service->SubscribeUpload(ctx, req, writer);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      FtpService_method_names[2],
+      FtpService_method_names[3],
+      ::grpc::internal::RpcMethod::NORMAL_RPC,
+      new ::grpc::internal::RpcMethodHandler< FtpService::Service, ::mavsdk::rpc::ftp::CancelUploadRequest, ::mavsdk::rpc::ftp::CancelUploadResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
+          [](FtpService::Service* service,
+             ::grpc::ServerContext* ctx,
+             const ::mavsdk::rpc::ftp::CancelUploadRequest* req,
+             ::mavsdk::rpc::ftp::CancelUploadResponse* resp) {
+               return service->CancelUpload(ctx, req, resp);
+             }, this)));
+  AddMethod(new ::grpc::internal::RpcServiceMethod(
+      FtpService_method_names[4],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< FtpService::Service, ::mavsdk::rpc::ftp::ListDirectoryRequest, ::mavsdk::rpc::ftp::ListDirectoryResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](FtpService::Service* service,
@@ -278,7 +348,7 @@ FtpService::Service::Service() {
                return service->ListDirectory(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      FtpService_method_names[3],
+      FtpService_method_names[5],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< FtpService::Service, ::mavsdk::rpc::ftp::CreateDirectoryRequest, ::mavsdk::rpc::ftp::CreateDirectoryResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](FtpService::Service* service,
@@ -288,7 +358,7 @@ FtpService::Service::Service() {
                return service->CreateDirectory(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      FtpService_method_names[4],
+      FtpService_method_names[6],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< FtpService::Service, ::mavsdk::rpc::ftp::RemoveDirectoryRequest, ::mavsdk::rpc::ftp::RemoveDirectoryResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](FtpService::Service* service,
@@ -298,7 +368,7 @@ FtpService::Service::Service() {
                return service->RemoveDirectory(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      FtpService_method_names[5],
+      FtpService_method_names[7],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< FtpService::Service, ::mavsdk::rpc::ftp::RemoveFileRequest, ::mavsdk::rpc::ftp::RemoveFileResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](FtpService::Service* service,
@@ -308,7 +378,7 @@ FtpService::Service::Service() {
                return service->RemoveFile(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      FtpService_method_names[6],
+      FtpService_method_names[8],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< FtpService::Service, ::mavsdk::rpc::ftp::RenameRequest, ::mavsdk::rpc::ftp::RenameResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](FtpService::Service* service,
@@ -318,7 +388,7 @@ FtpService::Service::Service() {
                return service->Rename(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      FtpService_method_names[7],
+      FtpService_method_names[9],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< FtpService::Service, ::mavsdk::rpc::ftp::AreFilesIdenticalRequest, ::mavsdk::rpc::ftp::AreFilesIdenticalResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](FtpService::Service* service,
@@ -328,7 +398,7 @@ FtpService::Service::Service() {
                return service->AreFilesIdentical(ctx, req, resp);
              }, this)));
   AddMethod(new ::grpc::internal::RpcServiceMethod(
-      FtpService_method_names[8],
+      FtpService_method_names[10],
       ::grpc::internal::RpcMethod::NORMAL_RPC,
       new ::grpc::internal::RpcMethodHandler< FtpService::Service, ::mavsdk::rpc::ftp::SetTargetCompidRequest, ::mavsdk::rpc::ftp::SetTargetCompidResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
           [](FtpService::Service* service,
@@ -349,10 +419,24 @@ FtpService::Service::~Service() {
   return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
 }
 
+::grpc::Status FtpService::Service::CancelDownload(::grpc::ServerContext* context, const ::mavsdk::rpc::ftp::CancelDownloadRequest* request, ::mavsdk::rpc::ftp::CancelDownloadResponse* response) {
+  (void) context;
+  (void) request;
+  (void) response;
+  return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+}
+
 ::grpc::Status FtpService::Service::SubscribeUpload(::grpc::ServerContext* context, const ::mavsdk::rpc::ftp::SubscribeUploadRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::ftp::UploadResponse>* writer) {
   (void) context;
   (void) request;
   (void) writer;
+  return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+}
+
+::grpc::Status FtpService::Service::CancelUpload(::grpc::ServerContext* context, const ::mavsdk::rpc::ftp::CancelUploadRequest* request, ::mavsdk::rpc::ftp::CancelUploadResponse* response) {
+  (void) context;
+  (void) request;
+  (void) response;
   return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
 }
 

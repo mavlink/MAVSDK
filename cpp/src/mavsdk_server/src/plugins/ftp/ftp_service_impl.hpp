@@ -240,6 +240,8 @@ public:
                 return rpc::ftp::FtpResult_Result_RESULT_NO_SYSTEM;
             case mavsdk::Ftp::Result::DirectoryNotEmpty:
                 return rpc::ftp::FtpResult_Result_RESULT_DIRECTORY_NOT_EMPTY;
+            case mavsdk::Ftp::Result::Cancelled:
+                return rpc::ftp::FtpResult_Result_RESULT_CANCELLED;
         }
     }
 
@@ -277,6 +279,8 @@ public:
                 return mavsdk::Ftp::Result::NoSystem;
             case rpc::ftp::FtpResult_Result_RESULT_DIRECTORY_NOT_EMPTY:
                 return mavsdk::Ftp::Result::DirectoryNotEmpty;
+            case rpc::ftp::FtpResult_Result_RESULT_CANCELLED:
+                return mavsdk::Ftp::Result::Cancelled;
         }
     }
 
@@ -336,6 +340,34 @@ public:
         return grpc::Status::OK;
     }
 
+    grpc::Status CancelDownload(
+        grpc::ServerContext* /* context */,
+        const rpc::ftp::CancelDownloadRequest* /* request */,
+        rpc::ftp::CancelDownloadResponse* response) override
+    {
+        if (_lazy_plugin.maybe_plugin() == nullptr) {
+            
+            if (response != nullptr) {
+                auto result = mavsdk::Ftp::Result::NoSystem;
+                fillResponseWithResult(response, result);
+            }
+            
+            return grpc::Status::OK;
+        }
+
+        
+        auto result = _lazy_plugin.maybe_plugin()->cancel_download();
+        
+
+        
+        if (response != nullptr) {
+            fillResponseWithResult(response, result);
+        }
+        
+
+        return grpc::Status::OK;
+    }
+
     grpc::Status SubscribeUpload(grpc::ServerContext* /* context */, const mavsdk::rpc::ftp::SubscribeUploadRequest* request, grpc::ServerWriter<rpc::ftp::UploadResponse>* writer) override
     {
         if (_lazy_plugin.maybe_plugin() == nullptr) {
@@ -385,6 +417,34 @@ public:
         stream_closed_future.wait();
         std::unique_lock<std::mutex> lock(*subscribe_mutex);
         *is_finished = true;
+
+        return grpc::Status::OK;
+    }
+
+    grpc::Status CancelUpload(
+        grpc::ServerContext* /* context */,
+        const rpc::ftp::CancelUploadRequest* /* request */,
+        rpc::ftp::CancelUploadResponse* response) override
+    {
+        if (_lazy_plugin.maybe_plugin() == nullptr) {
+            
+            if (response != nullptr) {
+                auto result = mavsdk::Ftp::Result::NoSystem;
+                fillResponseWithResult(response, result);
+            }
+            
+            return grpc::Status::OK;
+        }
+
+        
+        auto result = _lazy_plugin.maybe_plugin()->cancel_upload();
+        
+
+        
+        if (response != nullptr) {
+            fillResponseWithResult(response, result);
+        }
+        
 
         return grpc::Status::OK;
     }

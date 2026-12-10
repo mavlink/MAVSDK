@@ -18,6 +18,11 @@ namespace mavsdk {
 
 namespace fs = std::filesystem;
 
+static fs::path download_local_path(const std::string& local_folder, const std::string& remote_path)
+{
+    return fs::path(local_folder) / utf8_path(remote_path).filename();
+}
+
 MavlinkFtpClient::MavlinkFtpClient(SystemImpl& system_impl) :
     _system_impl(system_impl),
     _io_context(system_impl.io_context())
@@ -189,6 +194,22 @@ void MavlinkFtpClient::process_mavlink_ftp_message(const mavlink_message_t& msg)
         return;
     }
     auto work = _work_queue.front();
+
+    if (work->cancelling) {
+        // Whatever the transfer still had in flight is of no use now; only the answer to
+        // closing the file matters, whether ack or nak.
+        if (payload->req_opcode != CMD_TERMINATE_SESSION ||
+            payload->seq_number != static_cast<uint16_t>(work->payload.seq_number + 1)) {
+            return;
+        }
+        stop_timer();
+        cancel_finish(*work);
+        _work_queue.pop_front();
+        if (!_work_queue.empty()) {
+            asio::post(_io_context, [this] { do_work(); });
+        }
+        return;
+    }
 
     // A burst download takes its data wherever it comes from: burst packets of a burst we
     // have stopped following and replies to reads we have already timed out on still carry
@@ -628,7 +649,7 @@ void MavlinkFtpClient::process_mavlink_ftp_message(const mavlink_message_t& msg)
 
 bool MavlinkFtpClient::download_start(Work& work, DownloadItem& item)
 {
-    fs::path local_path = fs::path(item.local_folder) / utf8_path(item.remote_path).filename();
+    fs::path local_path = download_local_path(item.local_folder, item.remote_path);
     fs::create_directories(fs::path(item.local_folder));
 
     if (_debugging) {
@@ -729,7 +750,7 @@ bool MavlinkFtpClient::is_refused_short_read(const Work& work, ServerResult resu
 
 bool MavlinkFtpClient::download_burst_start(Work& work, DownloadBurstItem& item)
 {
-    fs::path local_path = fs::path(item.local_folder) / utf8_path(item.remote_path).filename();
+    fs::path local_path = download_local_path(item.local_folder, item.remote_path);
 
     if (_debugging) {
         LogDebug("Trying to open write to local path: {}", utf8_string(local_path));
@@ -1495,35 +1516,41 @@ void MavlinkFtpClient::download_async(
     const std::string& local_folder,
     bool use_burst,
     DownloadCallback callback,
-    std::optional<uint8_t> maybe_target_compid)
+    std::optional<uint8_t> maybe_target_compid,
+    const void* owner)
 {
+    const auto target_compid = maybe_target_compid.value_or(get_target_component_id());
+    std::shared_ptr<Work> work;
     if (use_burst) {
         auto item = DownloadBurstItem{};
         item.remote_path = remote_path;
         item.local_folder = local_folder;
         item.callback = callback;
-        enqueue_work(
-            std::make_shared<Work>(
-                Work{std::move(item), maybe_target_compid.value_or(get_target_component_id())}));
+        work = std::make_shared<Work>(Work{std::move(item), target_compid});
     } else {
         auto item = DownloadItem{};
         item.remote_path = remote_path;
         item.local_folder = local_folder;
         item.callback = callback;
-        enqueue_work(
-            std::make_shared<Work>(
-                Work{std::move(item), maybe_target_compid.value_or(get_target_component_id())}));
+        work = std::make_shared<Work>(Work{std::move(item), target_compid});
     }
+    work->owner = owner;
+    enqueue_work(std::move(work));
 }
 
 void MavlinkFtpClient::upload_async(
-    const std::string& local_file_path, const std::string& remote_folder, UploadCallback callback)
+    const std::string& local_file_path,
+    const std::string& remote_folder,
+    UploadCallback callback,
+    const void* owner)
 {
     auto item = UploadItem{};
     item.local_file_path = local_file_path;
     item.remote_folder = remote_folder;
     item.callback = callback;
-    enqueue_work(std::make_shared<Work>(Work{std::move(item), get_target_component_id()}));
+    auto work = std::make_shared<Work>(Work{std::move(item), get_target_component_id()});
+    work->owner = owner;
+    enqueue_work(std::move(work));
 }
 
 void MavlinkFtpClient::list_directory_async(const std::string& path, ListDirectoryCallback callback)
@@ -1657,6 +1684,25 @@ void MavlinkFtpClient::timeout()
 
     ++work->consecutive_timeouts;
     _retry_timeout_s = retry_timeout_s(*work);
+
+    if (work->cancelling) {
+        if (work->consecutive_timeouts >= CANCEL_TRIES) {
+            LogWarn("No answer to closing the file of a cancelled transfer");
+            cancel_finish(*work);
+            _work_queue.pop_front();
+            if (!_work_queue.empty()) {
+                asio::post(_io_context, [this] { do_work(); });
+            }
+            return;
+        }
+        // Unlike other retries, this one takes a new sequence number. A server answers a request
+        // one below its last reply with that reply again, and after a burst we stopped following,
+        // that reply can be the burst's.
+        work->payload.seq_number = _last_sent_seq_number++;
+        start_timer();
+        send_mavlink_ftp_message(work->payload, work->target_compid);
+        return;
+    }
 
     if (_debugging) {
         LogDebug(
@@ -1978,6 +2024,8 @@ std::ostream& operator<<(std::ostream& str, MavlinkFtpClient::ClientResult const
             return str << "NoSystem";
         case MavlinkFtpClient::ClientResult::DirectoryNotEmpty:
             return str << "DirectoryNotEmpty";
+        case MavlinkFtpClient::ClientResult::Cancelled:
+            return str << "Cancelled";
     }
 }
 
@@ -1996,6 +2044,92 @@ void MavlinkFtpClient::cancel_all_operations()
         done.set_value();
     });
     done.get_future().wait();
+}
+
+void MavlinkFtpClient::cancel_upload(const void* owner)
+{
+    asio::post(_io_context, [this, owner]() {
+        cancel_transfers([owner](const Work& work) {
+            return work.owner == owner && std::holds_alternative<UploadItem>(work.item);
+        });
+    });
+}
+
+void MavlinkFtpClient::cancel_download(const void* owner)
+{
+    asio::post(_io_context, [this, owner]() {
+        cancel_transfers([owner](const Work& work) {
+            return work.owner == owner && (std::holds_alternative<DownloadItem>(work.item) ||
+                                           std::holds_alternative<DownloadBurstItem>(work.item));
+        });
+    });
+}
+
+void MavlinkFtpClient::cancel_transfers(const std::function<bool(const Work&)>& matches)
+{
+    for (auto it = _work_queue.begin(); it != _work_queue.end();) {
+        auto& work = **it;
+        if (!matches(work) || work.cancelling) {
+            ++it;
+        } else if (work.started) {
+            // Only the front of the queue runs. It finishes once the server has closed the
+            // file, so that the caller can remove it or open it again right away.
+            cancel_start(work);
+            ++it;
+        } else {
+            cancel_finish(work);
+            it = _work_queue.erase(it);
+        }
+    }
+
+    if (!_work_queue.empty() && !_work_queue.front()->started) {
+        do_work();
+    }
+}
+
+void MavlinkFtpClient::cancel_start(Work& work)
+{
+    work.cancelling = true;
+    work.consecutive_timeouts = 0;
+    _retry_timeout_s.reset();
+
+    std::visit(
+        overloaded{
+            [](UploadItem& item) { item.ifstream.close(); },
+            [](DownloadItem& item) {
+                item.ofstream.close();
+                std::error_code ec;
+                fs::remove(download_local_path(item.local_folder, item.remote_path), ec);
+            },
+            [](DownloadBurstItem& item) {
+                item.ofstream.close();
+                std::error_code ec;
+                fs::remove(download_local_path(item.local_folder, item.remote_path), ec);
+            },
+            [](auto&) {}},
+        work.item);
+
+    work.last_opcode = CMD_TERMINATE_SESSION;
+    work.payload = {};
+    work.payload.seq_number = _last_sent_seq_number++;
+    work.payload.session = _session;
+    work.payload.opcode = work.last_opcode;
+    work.payload.offset = 0;
+    work.payload.size = 0;
+
+    start_timer();
+    send_mavlink_ftp_message(work.payload, work.target_compid);
+}
+
+void MavlinkFtpClient::cancel_finish(Work& work)
+{
+    std::visit(
+        overloaded{
+            [](UploadItem& item) { item.callback(ClientResult::Cancelled, {}); },
+            [](DownloadItem& item) { item.callback(ClientResult::Cancelled, {}); },
+            [](DownloadBurstItem& item) { item.callback(ClientResult::Cancelled, {}); },
+            [](auto&) {}},
+        work.item);
 }
 
 } // namespace mavsdk

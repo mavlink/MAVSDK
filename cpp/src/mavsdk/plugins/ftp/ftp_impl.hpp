@@ -43,6 +43,8 @@ public:
         const std::string& local_file_path,
         const std::string& remote_folder,
         Ftp::UploadCallback callback);
+    Ftp::Result cancel_download();
+    Ftp::Result cancel_upload();
     void list_directory_async(const std::string& path, Ftp::ListDirectoryCallback callback);
     void create_directory_async(const std::string& path, Ftp::ResultCallback callback);
     void remove_directory_async(const std::string& path, Ftp::ResultCallback callback);

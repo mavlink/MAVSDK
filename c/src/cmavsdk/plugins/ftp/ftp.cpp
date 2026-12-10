@@ -41,6 +41,8 @@ translate_result(mavsdk::Ftp::Result cpp_result) {
             return MAVSDK_FTP_RESULT_NO_SYSTEM;
         case mavsdk::Ftp::Result::DirectoryNotEmpty:
             return MAVSDK_FTP_RESULT_DIRECTORY_NOT_EMPTY;
+        case mavsdk::Ftp::Result::Cancelled:
+            return MAVSDK_FTP_RESULT_CANCELLED;
     }
 }
 
@@ -320,6 +322,19 @@ void mavsdk_ftp_download_async(
 
 
 
+
+// CancelDownload sync
+mavsdk_ftp_result_t
+mavsdk_ftp_cancel_download(
+    mavsdk_ftp_t ftp)
+{
+    auto wrapper = reinterpret_cast<mavsdk_ftp_wrapper*>(ftp);
+
+    auto ret_value = wrapper->cpp_plugin->cancel_download();
+
+    return translate_result(ret_value);
+}
+
 // Upload async
 void mavsdk_ftp_upload_async(
     mavsdk_ftp_t ftp,
@@ -346,6 +361,19 @@ void mavsdk_ftp_upload_async(
 }
 
 
+
+
+// CancelUpload sync
+mavsdk_ftp_result_t
+mavsdk_ftp_cancel_upload(
+    mavsdk_ftp_t ftp)
+{
+    auto wrapper = reinterpret_cast<mavsdk_ftp_wrapper*>(ftp);
+
+    auto ret_value = wrapper->cpp_plugin->cancel_upload();
+
+    return translate_result(ret_value);
+}
 
 // ListDirectory async
 void mavsdk_ftp_list_directory_async(

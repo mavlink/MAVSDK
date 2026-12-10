@@ -62,7 +62,9 @@ void FtpImpl::download_async(
                     _system_impl->call_user_callback(deliver);
                 }
             }
-        });
+        },
+        {},
+        this);
 }
 
 void FtpImpl::upload_async(
@@ -91,7 +93,8 @@ void FtpImpl::upload_async(
                     _system_impl->call_user_callback(deliver);
                 }
             }
-        });
+        },
+        this);
 }
 
 std::pair<Ftp::Result, Ftp::ListDirectoryData> FtpImpl::list_directory(const std::string& path)
@@ -261,6 +264,18 @@ void FtpImpl::are_files_identical_async(
         });
 }
 
+Ftp::Result FtpImpl::cancel_download()
+{
+    _system_impl->mavlink_ftp_client().cancel_download(this);
+    return Ftp::Result::Success;
+}
+
+Ftp::Result FtpImpl::cancel_upload()
+{
+    _system_impl->mavlink_ftp_client().cancel_upload(this);
+    return Ftp::Result::Success;
+}
+
 Ftp::Result FtpImpl::set_target_compid(uint8_t component_id)
 {
     return result_from_mavlink_ftp_result(
@@ -298,6 +313,8 @@ Ftp::Result FtpImpl::result_from_mavlink_ftp_result(MavlinkFtpClient::ClientResu
             return Ftp::Result::NoSystem;
         case MavlinkFtpClient::ClientResult::DirectoryNotEmpty:
             return Ftp::Result::DirectoryNotEmpty;
+        case MavlinkFtpClient::ClientResult::Cancelled:
+            return Ftp::Result::Cancelled;
         default:
             return Ftp::Result::Unknown;
     }

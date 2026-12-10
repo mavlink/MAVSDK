@@ -61,6 +61,23 @@ class FtpAsync:
             if result == FtpResult.SUCCESS:
                 break
 
+    async def cancel_download(self):
+        """
+               Cancels the downloads started with this plugin: the one in progress and the queued ones.
+
+        Returns Success, also if there is nothing to cancel. The callback of each
+        cancelled download is called once with Cancelled: a queued one right away,
+        the one in progress once the vehicle has closed the file or stopped
+        answering. The partially downloaded local file is deleted.
+
+               Raises
+               ------
+               FtpError
+                   If the request fails. The error contains the reason for the failure.
+        """
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, lambda: self._plugin.cancel_download())
+
     async def upload(self, local_file_path, remote_dir) -> AsyncGenerator:
         """
         Uploads local file to remote directory.
@@ -90,6 +107,23 @@ class FtpAsync:
             yield result, data
             if result == FtpResult.SUCCESS:
                 break
+
+    async def cancel_upload(self):
+        """
+               Cancels the uploads started with this plugin: the one in progress and the queued ones.
+
+        Returns Success, also if there is nothing to cancel. The callback of each
+        cancelled upload is called once with Cancelled: a queued one right away,
+        the one in progress once the vehicle has closed the file or stopped
+        answering. The partially written file stays on the vehicle.
+
+               Raises
+               ------
+               FtpError
+                   If the request fails. The error contains the reason for the failure.
+        """
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, lambda: self._plugin.cancel_upload())
 
     async def list_directory(self, remote_dir):
         """
