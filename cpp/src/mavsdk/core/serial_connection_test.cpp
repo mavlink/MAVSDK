@@ -99,11 +99,12 @@ TEST(SerialConnection, IdleConnectionDoesNotSpinCpuAndReceivesMessages)
     EXPECT_LT(cpu_used_ms, 100) << "Idle serial connection consumed " << cpu_used_ms
                                 << " ms of CPU during a 300 ms idle window";
 
-    // Verify MAVLink bytes written to the peer are still received promptly.
+    // Avoid MAVLINK_COMM_0, which MavsdkImpl uses on its background heartbeat thread.
     mavlink_message_t msg{};
-    mavlink_msg_heartbeat_pack(
+    mavlink_msg_heartbeat_pack_chan(
         1,
         MAV_COMP_ID_AUTOPILOT1,
+        MAVLINK_COMM_NUM_BUFFERS - 1,
         &msg,
         MAV_TYPE_QUADROTOR,
         MAV_AUTOPILOT_PX4,
