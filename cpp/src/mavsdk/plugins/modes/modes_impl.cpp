@@ -237,7 +237,18 @@ void ModesImpl::handle_available_modes_result(
 {
     {
         std::unique_lock<std::mutex> lock(_mutex);
-        if (!_downloading || generation != _generation) {
+        if (!_downloading) {
+            return;
+        }
+
+        if (generation != _generation) {
+            // A request from a download that was since restarted. Its reply is of no use, but
+            // the current download may have asked for the same index while this was in flight
+            // and got Busy, in which case it is waiting for exactly this result. Ask again now
+            // that the slot is free; if the current download has its own request in flight,
+            // this is just another Busy.
+            lock.unlock();
+            request_next_mode();
             return;
         }
 
