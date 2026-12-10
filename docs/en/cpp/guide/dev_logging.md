@@ -40,6 +40,6 @@ Function | Description | Example
 Basic logging is defined in source for both incoming (handled/ignored) and sent MAVLink messages.
 
 This functionality is disabled by default, and available only in debug build when built from source.
-To enable the logs, set `#define MESSAGE_DEBUGGING 1` in [src/core/system.cpp](https://github.com/mavlink/MAVSDK/blob/main/cpp/src/mavsdk/core/system.cpp)
+To enable the logs, set the environment variable `MAVSDK_MESSAGE_DEBUGGING=1` before starting your application.
 
 <!-- Added: https://github.com/mavlink/MAVSDK/pull/194 -->
