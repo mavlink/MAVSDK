@@ -99,6 +99,14 @@ TEST(Param, GetAll)
     }
 
     {
+        const auto all_params = param_server.retrieve_all_params();
+        assert_equal<int, ParamServer::IntParam>(test_int_params, all_params.int_params);
+        assert_equal<float, ParamServer::FloatParam>(test_float_params, all_params.float_params);
+        assert_equal<std::string, ParamServer::CustomParam>(
+            test_string_params, all_params.custom_params);
+    }
+
+    {
         auto param_sender = Param{system};
         // Here we use the non-extended protocol
         param_sender.select_component(1, Param::ProtocolVersion::V1);
@@ -162,6 +170,14 @@ TEST(Param, GetAllLossy)
 
     for (auto const& [key, val] : test_string_params) {
         EXPECT_EQ(param_server.provide_param_custom(key, val), ParamServer::Result::Success);
+    }
+
+    {
+        const auto all_params = param_server.retrieve_all_params();
+        assert_equal<int, ParamServer::IntParam>(test_int_params, all_params.int_params);
+        assert_equal<float, ParamServer::FloatParam>(test_float_params, all_params.float_params);
+        assert_equal<std::string, ParamServer::CustomParam>(
+            test_string_params, all_params.custom_params);
     }
 
     {
