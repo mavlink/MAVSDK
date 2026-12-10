@@ -107,7 +107,7 @@ TEST(Winch, StatusIsNotHandledAfterPluginIsDestroyed)
 
     Telemetry telemetry{system};
     telemetry.subscribe_status_text(
-        [&marker_received, &marker_prom](Telemetry::StatusText status_text) {
+        [&marker_received, &marker_prom](const Telemetry::StatusText& status_text) {
             if (status_text.text == "winch-marker" && !marker_received.exchange(true)) {
                 marker_prom.set_value(status_text.text);
             }
@@ -120,11 +120,12 @@ TEST(Winch, StatusIsNotHandledAfterPluginIsDestroyed)
     {
         Winch winch{system};
 
-        winch.subscribe_status([&status_callbacks, &first_status_prom](Winch::Status status) {
-            if (status_callbacks.fetch_add(1) == 0) {
-                first_status_prom.set_value(status);
-            }
-        });
+        winch.subscribe_status(
+            [&status_callbacks, &first_status_prom](const Winch::Status& status) {
+                if (status_callbacks.fetch_add(1) == 0) {
+                    first_status_prom.set_value(status);
+                }
+            });
 
         mavsdk.pass_received_raw_bytes(first_status.data(), first_status.size());
 
