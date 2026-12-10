@@ -5,6 +5,7 @@
 #include <cassert>
 
 #if defined(APPLE) || defined(LINUX)
+#include <poll.h>
 #include <termios.h>
 #include <unistd.h>
 #endif
@@ -140,8 +141,10 @@ ConnectionResult SerialConnection::setup_port()
     tc.c_cflag |= CS8;
     tc.c_cflag |= CLOCAL; // Without this a write() blocks indefinitely.
 
-    // VMIN=0 / VTIME=0: non-blocking raw mode — Asio drives readiness via epoll/kqueue.
-    tc.c_cc[VMIN] = 0;
+    // VMIN=1 / VTIME=0 with O_NONBLOCK: read() returns EAGAIN when no bytes are
+    // available so Asio sleeps in epoll/kqueue instead of returning 0 (EOF) and
+    // spinning.
+    tc.c_cc[VMIN] = 1;
     tc.c_cc[VTIME] = 0;
 
     if (_flow_control) {
@@ -361,17 +364,31 @@ void SerialConnection::do_receive()
     // Post an async read. The handler runs on the dedicated io_context thread (_io_thread).
     _serial_port.async_read_some(
         asio::buffer(_recv_buffer), [this](const asio::error_code& ec, std::size_t recv_len) {
-            if (ec == asio::error::operation_aborted) {
+            if (ec == asio::error::operation_aborted || _stopping) {
                 // stop() was called — do not re-arm.
                 return;
             }
 
             if (ec == asio::error::eof) {
-                // Asio maps a 0-byte read() to EOF. On serial ports with
-                // VMIN=0/VTIME=0 this can happen transiently (epoll signals
-                // readable but the driver has no bytes, BREAK, USB hiccup,
-                // etc.) — re-arm and keep going. A truly detached device will
-                // surface as a different error on the next read.
+                if (!_serial_port.is_open()) {
+                    return;
+                }
+#if defined(LINUX) || defined(APPLE)
+                // A hung-up tty (e.g., detached USB-serial on Linux or closed PTY
+                // peer on macOS) reports POLLHUP and returns 0 forever; stop
+                // re-arming instead of spinning.
+                struct pollfd pfd{};
+                pfd.fd = _serial_port.native_handle();
+                pfd.events = POLLIN;
+                if (::poll(&pfd, 1, 0) > 0 && (pfd.revents & (POLLHUP | POLLERR | POLLNVAL))) {
+                    LogErr("Read failure: port disconnected");
+                    _port_open = false;
+                    _tx_queue.clear();
+                    return;
+                }
+#endif
+                // Transient 0-byte read (e.g., BREAK or USB hiccup): re-arm and
+                // keep going.
                 do_receive();
                 return;
             }
