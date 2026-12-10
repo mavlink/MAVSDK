@@ -1043,14 +1043,16 @@ Action::Result ActionImpl::set_gps_global_origin(
                 0);
             return message;
         })) {
-        _system_impl->unregister_all_mavlink_message_handlers_blocking(cookie);
+        _system_impl->unregister_mavlink_message_handler_blocking(
+            MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN, cookie);
         return Action::Result::ConnectionError;
     }
 
     // Wait for response with timeout
     auto status = fut.wait_for(std::chrono::duration<double>(_system_impl->timeout_s()));
 
-    _system_impl->unregister_all_mavlink_message_handlers_blocking(cookie);
+    _system_impl->unregister_mavlink_message_handler_blocking(
+        MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN, cookie);
 
     if (status == std::future_status::timeout) {
         return Action::Result::Timeout;

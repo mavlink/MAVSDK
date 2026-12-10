@@ -83,13 +83,24 @@ void MavlinkMessageHandler::unregister_all_on_io_thread(const void* cookie)
 
 void MavlinkMessageHandler::unregister_all_blocking(const void* cookie)
 {
+    unregister_blocking_impl({}, cookie);
+}
+
+void MavlinkMessageHandler::unregister_one_blocking(uint16_t msg_id, const void* cookie)
+{
+    unregister_blocking_impl({msg_id}, cookie);
+}
+
+void MavlinkMessageHandler::unregister_blocking_impl(
+    std::optional<uint16_t> maybe_msg_id, const void* cookie)
+{
     // Synchronous removal: once this returns, no callback for this cookie can fire
     // anymore. Used by owners that are about to be destroyed (e.g. plugins, whose
     // destructor runs on the user thread but whose deinit can also run on the io thread
     // on disconnect).
     if (_io_context.stopped()) {
         // The io_context thread is dead -- safe to access the table directly.
-        erase_from_table({}, cookie);
+        erase_from_table(maybe_msg_id, cookie);
         return;
     }
 
@@ -98,7 +109,7 @@ void MavlinkMessageHandler::unregister_all_blocking(const void* cookie)
         // ourselves. Same caveat as unregister_all_on_io_thread(): this must not happen
         // from within a message callback.
         assert(!_processing);
-        erase_from_table({}, cookie);
+        erase_from_table(maybe_msg_id, cookie);
         return;
     }
 
@@ -108,8 +119,8 @@ void MavlinkMessageHandler::unregister_all_blocking(const void* cookie)
     // Mavsdk instance itself is not supported -- the posted removal could then never run
     // and this wait would hang.
     std::promise<void> done;
-    asio::post(_io_context, [this, cookie, &done]() {
-        erase_from_table({}, cookie);
+    asio::post(_io_context, [this, maybe_msg_id, cookie, &done]() {
+        erase_from_table(maybe_msg_id, cookie);
         done.set_value();
     });
     done.get_future().wait();
