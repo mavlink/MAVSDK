@@ -3,9 +3,11 @@
 #include "math_utils.hpp"
 #include "flight_mode.hpp"
 #include "px4_custom_mode.hpp"
+#include <atomic>
 #include <cmath>
 #include <future>
 #include <limits>
+#include <memory>
 
 namespace mavsdk {
 
@@ -996,12 +998,16 @@ Action::Result ActionImpl::set_gps_global_origin(
     const int32_t longitude_e7 = static_cast<int32_t>(std::round(longitude_deg * 1e7));
     const int32_t altitude_mm = static_cast<int32_t>(std::round(absolute_altitude_m * 1000.0f));
 
-    auto prom = std::promise<Action::Result>();
-    auto fut = prom.get_future();
-    std::atomic<bool> prom_already_set{false};
+    struct OriginWaitState {
+        std::promise<Action::Result> prom;
+        std::atomic<bool> prom_already_set{false};
+    };
+    auto state = std::make_shared<OriginWaitState>();
+    auto fut = state->prom.get_future();
 
-    // Use a unique cookie for this handler
-    const void* cookie = this;
+    // Use a unique cookie per call so unregistering neither collides with
+    // ActionImpl's own handlers nor removes another concurrent call's handler.
+    const void* cookie = state.get();
 
     // Register handler for GPS_GLOBAL_ORIGIN response.
     // Note: Older PX4 versions (pre-v1.17) had a race condition where they would
@@ -1011,16 +1017,15 @@ Action::Result ActionImpl::set_gps_global_origin(
     // the first response.
     _system_impl->register_mavlink_message_handler(
         MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN,
-        [&prom, &prom_already_set, latitude_e7, longitude_e7, altitude_mm](
-            const mavlink_message_t& message) {
+        [state, latitude_e7, longitude_e7, altitude_mm](const mavlink_message_t& message) {
             mavlink_gps_global_origin_t origin;
             mavlink_msg_gps_global_origin_decode(&message, &origin);
 
             // Only signal success when we receive the values we set
             if (origin.latitude == latitude_e7 && origin.longitude == longitude_e7 &&
                 origin.altitude == altitude_mm) {
-                if (!prom_already_set.exchange(true)) {
-                    prom.set_value(Action::Result::Success);
+                if (!state->prom_already_set.exchange(true)) {
+                    state->prom.set_value(Action::Result::Success);
                 }
             }
             // Otherwise, keep waiting for the correct values (or timeout)
@@ -1042,14 +1047,14 @@ Action::Result ActionImpl::set_gps_global_origin(
                 0);
             return message;
         })) {
-        _system_impl->unregister_mavlink_message_handler(MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN, cookie);
+        _system_impl->unregister_all_mavlink_message_handlers_blocking(cookie);
         return Action::Result::ConnectionError;
     }
 
     // Wait for response with timeout
     auto status = fut.wait_for(std::chrono::duration<double>(_system_impl->timeout_s()));
 
-    _system_impl->unregister_mavlink_message_handler(MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN, cookie);
+    _system_impl->unregister_all_mavlink_message_handlers_blocking(cookie);
 
     if (status == std::future_status::timeout) {
         return Action::Result::Timeout;
