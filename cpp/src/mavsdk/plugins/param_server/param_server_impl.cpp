@@ -151,6 +151,11 @@ ParamServer::AllParams ParamServerImpl::retrieve_all_params() const
             tmp_param.name = param_pair.first;
             tmp_param.value = param_pair.second.get<int32_t>();
             res.int_params.push_back(tmp_param);
+        } else if (param_pair.second.is<std::string>()) {
+            ParamServer::CustomParam tmp_param;
+            tmp_param.name = param_pair.first;
+            tmp_param.value = param_pair.second.get<std::string>();
+            res.custom_params.push_back(tmp_param);
         }
     }
 
