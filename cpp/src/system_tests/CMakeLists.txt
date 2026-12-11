@@ -13,6 +13,7 @@ add_executable(system_tests_runner
     component_metadata.cpp
     action_arm_disarm.cpp
     action_arm_force.cpp
+    action_set_gps_global_origin.cpp
     action_set_mode_non_custom.cpp
     action_server_commands.cpp
     ardupilot_flight_mode.cpp

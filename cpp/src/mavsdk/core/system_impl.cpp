@@ -121,6 +121,11 @@ void SystemImpl::unregister_mavlink_message_handler(uint16_t msg_id, const void*
     _mavlink_message_handler.unregister_one(msg_id, cookie);
 }
 
+void SystemImpl::unregister_mavlink_message_handler_blocking(uint16_t msg_id, const void* cookie)
+{
+    _mavlink_message_handler.unregister_one_blocking(msg_id, cookie);
+}
+
 void SystemImpl::unregister_all_mavlink_message_handlers(const void* cookie)
 {
     _mavlink_message_handler.unregister_all(cookie);

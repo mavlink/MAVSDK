@@ -3,6 +3,7 @@
 #include "math_utils.hpp"
 #include "flight_mode.hpp"
 #include "px4_custom_mode.hpp"
+#include <atomic>
 #include <cmath>
 #include <future>
 #include <limits>
@@ -1000,8 +1001,8 @@ Action::Result ActionImpl::set_gps_global_origin(
     auto fut = prom.get_future();
     std::atomic<bool> prom_already_set{false};
 
-    // Use a unique cookie for this handler
-    const void* cookie = this;
+    // Unique per call, so concurrent calls don't unregister each other.
+    const void* cookie = &prom;
 
     // Register handler for GPS_GLOBAL_ORIGIN response.
     // Note: Older PX4 versions (pre-v1.17) had a race condition where they would
@@ -1042,14 +1043,16 @@ Action::Result ActionImpl::set_gps_global_origin(
                 0);
             return message;
         })) {
-        _system_impl->unregister_mavlink_message_handler(MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN, cookie);
+        _system_impl->unregister_mavlink_message_handler_blocking(
+            MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN, cookie);
         return Action::Result::ConnectionError;
     }
 
     // Wait for response with timeout
     auto status = fut.wait_for(std::chrono::duration<double>(_system_impl->timeout_s()));
 
-    _system_impl->unregister_mavlink_message_handler(MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN, cookie);
+    _system_impl->unregister_mavlink_message_handler_blocking(
+        MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN, cookie);
 
     if (status == std::future_status::timeout) {
         return Action::Result::Timeout;

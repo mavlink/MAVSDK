@@ -57,6 +57,8 @@ public:
     // exception: it must not be called from within a message callback (see
     // unregister_all_on_io_thread above); use the posted unregister_all() there instead.
     void unregister_all_blocking(const void* cookie);
+    // Same as unregister_all_blocking() but only for one message id.
+    void unregister_one_blocking(uint16_t msg_id, const void* cookie);
     void process_message(const mavlink_message_t& message);
     void update_component_id(uint16_t msg_id, uint8_t cmp_id, const void* cookie);
 
@@ -68,6 +70,7 @@ private:
         const void* cookie);
 
     void unregister_impl(std::optional<uint16_t> maybe_msg_id, const void* cookie);
+    void unregister_blocking_impl(std::optional<uint16_t> maybe_msg_id, const void* cookie);
 
     // Erase entries matching cookie (and optionally msg_id) from the table.
     // Must be called on the io_context thread.
