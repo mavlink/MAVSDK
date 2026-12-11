@@ -36,6 +36,7 @@ void FollowMeImpl::init()
 void FollowMeImpl::deinit()
 {
     _system_impl->unregister_all_mavlink_message_handlers_blocking(this);
+    _system_impl->cancel_all_param(this);
 }
 
 void FollowMeImpl::enable()
