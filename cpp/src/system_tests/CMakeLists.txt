@@ -45,6 +45,7 @@ add_executable(system_tests_runner
     first_autopilot_async.cpp
     first_autopilot_late_component.cpp
     first_heartbeat.cpp
+    follow_me.cpp
     callback_queue_overflow.cpp
     telemetry_home_position.cpp
     request_message_rapid.cpp
