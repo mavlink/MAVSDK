@@ -96,9 +96,9 @@ MissionRawServer::Result convert_result(MavlinkMissionTransferServer::Result res
         case MavlinkMissionTransferServer::Result::Success:
             return MissionRawServer::Result::Success;
         case MavlinkMissionTransferServer::Result::ConnectionError:
-            return MissionRawServer::Result::Error; // FIXME
+            return MissionRawServer::Result::Error;
         case MavlinkMissionTransferServer::Result::Denied:
-            return MissionRawServer::Result::Error; // FIXME
+            return MissionRawServer::Result::Error;
         case MavlinkMissionTransferServer::Result::TooManyMissionItems:
             return MissionRawServer::Result::TooManyMissionItems;
         case MavlinkMissionTransferServer::Result::Timeout:
@@ -112,17 +112,17 @@ MissionRawServer::Result convert_result(MavlinkMissionTransferServer::Result res
         case MavlinkMissionTransferServer::Result::Cancelled:
             return MissionRawServer::Result::TransferCancelled;
         case MavlinkMissionTransferServer::Result::MissionTypeNotConsistent:
-            return MissionRawServer::Result::InvalidArgument; // FIXME
+            return MissionRawServer::Result::InvalidArgument;
         case MavlinkMissionTransferServer::Result::InvalidSequence:
-            return MissionRawServer::Result::InvalidArgument; // FIXME
+            return MissionRawServer::Result::InvalidArgument;
         case MavlinkMissionTransferServer::Result::CurrentInvalid:
-            return MissionRawServer::Result::InvalidArgument; // FIXME
+            return MissionRawServer::Result::InvalidArgument;
         case MavlinkMissionTransferServer::Result::ProtocolError:
-            return MissionRawServer::Result::Error; // FIXME
+            return MissionRawServer::Result::Error;
         case MavlinkMissionTransferServer::Result::InvalidParam:
-            return MissionRawServer::Result::InvalidArgument; // FIXME
+            return MissionRawServer::Result::InvalidArgument;
         case MavlinkMissionTransferServer::Result::IntMessagesNotSupported:
-            return MissionRawServer::Result::Unsupported; // FIXME
+            return MissionRawServer::Result::Unsupported;
         default:
             return MissionRawServer::Result::Unknown;
     }
