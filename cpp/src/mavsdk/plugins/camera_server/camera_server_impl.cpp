@@ -394,7 +394,6 @@ CameraServer::Result CameraServerImpl::respond_take_photo(
         // termination added by c_str().
         capture_info.file_url.resize(sizeof(mavlink_camera_image_captured_t::file_url) - 1);
 
-        // TODO: this should be a broadcast message
         _server_component_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
             mavlink_message_t message{};
             mavlink_msg_camera_image_captured_pack_chan(

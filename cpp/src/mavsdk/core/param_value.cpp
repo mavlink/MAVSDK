@@ -126,62 +126,62 @@ bool ParamValue::set_from_mavlink_param_set_bytewise(const mavlink_param_set_t& 
     return set_from_mavlink_param_value_bytewise(mavlink_value);
 }
 
-bool ParamValue::set_from_mavlink_param_ext_set(const mavlink_param_ext_set_t& mavlink_ext_set)
+bool ParamValue::set_from_mavlink_param_ext(uint8_t param_type, const char (&param_value)[128])
 {
-    switch (mavlink_ext_set.param_type) {
+    switch (param_type) {
         case MAV_PARAM_EXT_TYPE_UINT8: {
             uint8_t temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_INT8: {
             int8_t temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_UINT16: {
             uint16_t temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_INT16: {
             int16_t temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_UINT32: {
             uint32_t temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_INT32: {
             int32_t temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_UINT64: {
             uint64_t temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_INT64: {
             int64_t temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_REAL32: {
             float temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_REAL64: {
             double temp;
-            memcpy(&temp, &mavlink_ext_set.param_value[0], sizeof(temp));
+            memcpy(&temp, &param_value[0], sizeof(temp));
             _value = temp;
         } break;
         case MAV_PARAM_EXT_TYPE_CUSTOM: {
-            std::size_t len = strnlen(mavlink_ext_set.param_value, 128);
-            _value = std::string(mavlink_ext_set.param_value, mavlink_ext_set.param_value + len);
+            std::size_t len = strnlen(param_value, 128);
+            _value = std::string(param_value, param_value + len);
         } break;
         default:
             // This would be worrying
@@ -192,73 +192,15 @@ bool ParamValue::set_from_mavlink_param_ext_set(const mavlink_param_ext_set_t& m
     return true;
 }
 
-// FIXME: this function can collapse with the one above.
+bool ParamValue::set_from_mavlink_param_ext_set(const mavlink_param_ext_set_t& mavlink_ext_set)
+{
+    return set_from_mavlink_param_ext(mavlink_ext_set.param_type, mavlink_ext_set.param_value);
+}
+
 bool ParamValue::set_from_mavlink_param_ext_value(
     const mavlink_param_ext_value_t& mavlink_ext_value)
 {
-    switch (mavlink_ext_value.param_type) {
-        case MAV_PARAM_EXT_TYPE_UINT8: {
-            uint8_t temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_INT8: {
-            int8_t temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_UINT16: {
-            uint16_t temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_INT16: {
-            int16_t temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_UINT32: {
-            uint32_t temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_INT32: {
-            int32_t temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_UINT64: {
-            uint64_t temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_INT64: {
-            int64_t temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_REAL32: {
-            float temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_REAL64: {
-            double temp;
-            memcpy(&temp, &mavlink_ext_value.param_value[0], sizeof(temp));
-            _value = temp;
-        } break;
-        case MAV_PARAM_EXT_TYPE_CUSTOM: {
-            std::size_t len = strnlen(mavlink_ext_value.param_value, 128);
-            _value =
-                std::string(mavlink_ext_value.param_value, mavlink_ext_value.param_value + len);
-        } break;
-        default:
-            // This would be worrying
-            LogErr("Error: unknown mavlink ext param type");
-            assert(false);
-            return false;
-    }
-    return true;
+    return set_from_mavlink_param_ext(mavlink_ext_value.param_type, mavlink_ext_value.param_value);
 }
 
 bool ParamValue::set_from_xml(const std::string& type_str, const std::string& value_str)
@@ -662,7 +604,6 @@ std::ostream& operator<<(std::ostream& str, const ParamValue& obj)
     } else if (std::get_if<std::string>(&_value)) {
         return "custom";
     }
-    // FIXME: Added to fix CI error (control reading end of non-void function)
     return "unknown";
 }
 

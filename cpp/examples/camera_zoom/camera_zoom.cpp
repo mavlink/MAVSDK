@@ -51,14 +51,13 @@ int main(int argc, char** argv)
     Mavsdk::NewSystemHandle handle = mavsdk.subscribe_on_new_system([&mavsdk, &prom, &handle]() {
         auto system = mavsdk.systems().back();
 
-        // TODO: filter for camera
-        // if (system->has_camera()) {
-        std::cout << "Discovered camera\n";
+        if (system->has_camera()) {
+            std::cout << "Discovered camera\n";
 
-        // Unsubscribe again as we only want to find one system.
-        mavsdk.unsubscribe_on_new_system(handle);
-        prom.set_value(system);
-        //}
+            // Unsubscribe again as we only want to find one system.
+            mavsdk.unsubscribe_on_new_system(handle);
+            prom.set_value(system);
+        }
     });
 
     // We usually receive heartbeats at 1Hz, therefore we should find a
