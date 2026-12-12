@@ -1,7 +1,9 @@
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 #include <gtest/gtest.h>
+#include <asio/executor_work_guard.hpp>
 #include <asio/io_context.hpp>
 
 #include "mavlink_message_handler.hpp"
@@ -166,6 +168,16 @@ protected:
         io_context.restart();
         while (io_context.poll()) {
         }
+    }
+
+    void cancel_while_running(MavlinkParameterClient& client, const void* cookie)
+    {
+        io_context.restart();
+        auto work_guard = asio::make_work_guard(io_context);
+        std::thread io_thread([&]() { io_context.run(); });
+        client.cancel_all_param(cookie);
+        work_guard.reset();
+        io_thread.join();
     }
 
     void deliver(const mavlink_message_t& message)
@@ -363,4 +375,121 @@ TEST_F(MavlinkParameterClientTest, ParamChangedSubscriptionChecksType)
     deliver_value("SOME_FLOAT", 1.0);
     deliver_value("SOME_FLOAT", int32_t{1});
     EXPECT_EQ(num_wrong_type_calls, 0u);
+}
+
+TEST_F(MavlinkParameterClientTest, CancelActiveParamResumesQueuedWork)
+{
+    std::vector<std::string> requested_params;
+    ON_CALL(mock_sender, queue_message(_))
+        .WillByDefault([&](std::function<mavlink_message_t(MavlinkAddress, uint8_t)> fun) {
+            const mavlink_message_t msg = fun(MavlinkAddress{255, MAV_COMP_ID_MISSIONPLANNER}, 0);
+            if (msg.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_READ) {
+                mavlink_param_request_read_t req{};
+                mavlink_msg_param_request_read_decode(&msg, &req);
+                requested_params.push_back(extract_safe_param_id(req.param_id));
+            }
+            return true;
+        });
+
+    auto client = make_client(autopilot_component_id, false);
+
+    int cookie_a = 0;
+    int cookie_b = 0;
+    bool first_called = false;
+    bool second_called = false;
+    Result second_result = Result::UnknownError;
+    int32_t second_value = -1;
+
+    client->get_param_int_async(
+        "FIRST_PARAM", [&](Result, int32_t) { first_called = true; }, &cookie_a);
+    client->get_param_int_async(
+        "SECOND_PARAM",
+        [&](Result result, int32_t value) {
+            second_called = true;
+            second_result = result;
+            second_value = value;
+        },
+        &cookie_b);
+    drain_io();
+
+    ASSERT_EQ(requested_params, (std::vector<std::string>{"FIRST_PARAM"}));
+    ASSERT_TRUE(timeout_handler.next_deadline().has_value());
+
+    // Cancel the in-flight front request while io_context is running on a worker thread.
+    cancel_while_running(*client, &cookie_a);
+
+    // The queued request from cookie_b must now be sent instead of stalling forever.
+    EXPECT_EQ(requested_params, (std::vector<std::string>{"FIRST_PARAM", "SECOND_PARAM"}));
+
+    deliver(make_param_value_int(target_system_id, autopilot_component_id, "SECOND_PARAM", 42));
+    EXPECT_FALSE(first_called);
+    ASSERT_TRUE(second_called);
+    EXPECT_EQ(second_result, Result::Success);
+    EXPECT_EQ(second_value, 42);
+    EXPECT_FALSE(timeout_handler.next_deadline().has_value());
+}
+
+TEST_F(MavlinkParameterClientTest, CancelActiveParamClearsPendingTimeout)
+{
+    auto client = make_client(autopilot_component_id, false);
+
+    int cookie_a = 0;
+    bool called = false;
+    client->get_param_int_async("ONLY_PARAM", [&](Result, int32_t) { called = true; }, &cookie_a);
+    drain_io();
+
+    ASSERT_TRUE(timeout_handler.next_deadline().has_value());
+
+    cancel_while_running(*client, &cookie_a);
+
+    EXPECT_FALSE(timeout_handler.next_deadline().has_value());
+    EXPECT_FALSE(called);
+
+    // Also verify the stopped io_context path clears the pending timeout.
+    client->get_param_int_async(
+        "STOPPED_PARAM", [&](Result, int32_t) { called = true; }, &cookie_a);
+    drain_io();
+    ASSERT_TRUE(io_context.stopped());
+    ASSERT_TRUE(timeout_handler.next_deadline().has_value());
+
+    client->cancel_all_param(&cookie_a);
+    EXPECT_FALSE(timeout_handler.next_deadline().has_value());
+    EXPECT_FALSE(called);
+}
+
+TEST_F(MavlinkParameterClientTest, CancelNonActiveParamKeepsFrontActive)
+{
+    auto client = make_client(autopilot_component_id, false);
+
+    int cookie_a = 0;
+    int cookie_b = 0;
+    bool first_called = false;
+    Result first_result = Result::UnknownError;
+    int32_t first_value = -1;
+    bool second_called = false;
+
+    client->get_param_int_async(
+        "FRONT_PARAM",
+        [&](Result result, int32_t value) {
+            first_called = true;
+            first_result = result;
+            first_value = value;
+        },
+        &cookie_a);
+    client->get_param_int_async(
+        "QUEUED_PARAM", [&](Result, int32_t) { second_called = true; }, &cookie_b);
+    drain_io();
+
+    ASSERT_TRUE(timeout_handler.next_deadline().has_value());
+
+    cancel_while_running(*client, &cookie_b);
+
+    EXPECT_TRUE(timeout_handler.next_deadline().has_value());
+
+    deliver(make_param_value_int(target_system_id, autopilot_component_id, "FRONT_PARAM", 7));
+    ASSERT_TRUE(first_called);
+    EXPECT_EQ(first_result, Result::Success);
+    EXPECT_EQ(first_value, 7);
+    EXPECT_FALSE(second_called);
+    EXPECT_FALSE(timeout_handler.next_deadline().has_value());
 }

@@ -451,29 +451,39 @@ void MavlinkParameterClient::cancel_all_param(const void* cookie)
 {
     // We don't call any callbacks before erasing them as this is just used on destruction
     // where we don't care anymore.
-    if (_io_context.stopped()) {
-        // io_context is stopped and its thread is dead — safe to access directly.
+    auto cancel_work = [this, cookie](bool resume_next) {
+        const bool active_front_cancelled = !_work_queue.empty() &&
+                                            _work_queue.front()->cookie == cookie &&
+                                            _work_queue.front()->already_requested;
+
         _work_queue.erase(
             std::remove_if(
                 _work_queue.begin(),
                 _work_queue.end(),
                 [&](auto&& item) { return (item->cookie == cookie); }),
             _work_queue.end());
+
+        if (active_front_cancelled) {
+            _timeout_handler.remove(_timeout_cookie);
+            if (resume_next && !_work_queue.empty()) {
+                asio::post(_io_context, [this] { do_work(); });
+            }
+        }
+
+        // Also remove any param-change subscriptions registered under this cookie.
         unsubscribe_all_params_changed(cookie);
+    };
+
+    if (_io_context.stopped()) {
+        // io_context is stopped and its thread is dead, so access directly.
+        cancel_work(false);
         return;
     }
     // dispatch() runs inline if we're already on the io_context thread (avoiding a
     // self-deadlock on the wait below) and posts otherwise.
     std::promise<void> done;
-    asio::dispatch(_io_context, [this, cookie, &done]() {
-        _work_queue.erase(
-            std::remove_if(
-                _work_queue.begin(),
-                _work_queue.end(),
-                [&](auto&& item) { return (item->cookie == cookie); }),
-            _work_queue.end());
-        // Also remove any param-change subscriptions registered under this cookie.
-        unsubscribe_all_params_changed(cookie);
+    asio::dispatch(_io_context, [&cancel_work, &done]() {
+        cancel_work(true);
         done.set_value();
     });
     done.get_future().wait();
