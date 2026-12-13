@@ -11,6 +11,7 @@
 #include <mavsdk/plugins/telemetry_server/telemetry_server.hpp>
 #include <mavsdk/plugins/action_server/action_server.hpp>
 #include <mavsdk/plugins/mission_raw_server/mission_raw_server.hpp>
+#include <mavsdk/plugins/modes_server/modes_server.hpp>
 #include <mavsdk/plugins/mission/mission.hpp>
 
 /*
@@ -74,14 +75,29 @@ int main(int argc, char** argv)
         auto paramServer = mavsdk::ParamServer{server_component};
         auto telemServer = mavsdk::TelemetryServer{server_component};
         auto actionServer = mavsdk::ActionServer{server_component};
+        auto modesServer = mavsdk::ModesServer{server_component};
 
         // These are needed for MAVSDK at the moment
         paramServer.provide_param_int("MIS_TAKEOFF_ALT", 0);
         // Add a custom param
         paramServer.provide_param_int("MY_PARAM", 1);
 
+        // Announce the flight modes the vehicle has. The custom modes use the PX4 encoding
+        // (main mode in the third byte, sub mode in the fourth).
+        modesServer.set_available_modes({
+            {"Manual", 0x00010000, false, true, false, false},
+            {"Position", 0x00030000, true, true, false, false},
+            {"Takeoff", 0x02040000, true, true, false, true},
+            {"Mission", 0x04040000, true, true, false, true},
+            {"Land", 0x06040000, true, true, false, true},
+        });
+        modesServer.set_current_mode("Manual");
+
         // Allow the vehicle to change modes, takeoff and arm
-        actionServer.set_allowable_flight_modes({true, true, true});
+        modesServer.subscribe_mode_requested([&modesServer](ModesServer::Mode mode) {
+            std::cout << "Switching to mode: " << mode.name << std::endl;
+            modesServer.respond_mode_requested(ModesServer::ModeFeedback::Accepted);
+        });
         actionServer.set_allow_takeoff(true);
         actionServer.set_armable(true, true);
 
