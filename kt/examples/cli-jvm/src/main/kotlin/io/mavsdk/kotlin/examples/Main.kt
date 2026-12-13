@@ -5,6 +5,7 @@ val examples = mapOf(
     "Calibrate" to ::calibrate,
     "FlyMission" to ::flyMission,
     "ParamsAll" to { params() },
+    "ParamsChanged" to { params("get_changed") },
     "Params" to ::paramsGetSet,
     "CameraClient" to ::cameraClient,
     "CameraServer" to ::cameraServer,

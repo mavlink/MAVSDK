@@ -69,16 +69,30 @@ class Param internal constructor(private val native: ParamNative) {
      *
      * @property name Name of the parameter
      * @property value Value of the parameter
+     * @property defaultValue Default value of the parameter, only valid if has_default_value is set
+     * @property hasDefaultValue Whether the default value is known
      */
-    data class IntParam(val name: String, val value: Int)
+    data class IntParam(
+        val name: String,
+        val value: Int,
+        val defaultValue: Int,
+        val hasDefaultValue: Boolean,
+    )
 
     /**
      * Type for float parameters.
      *
      * @property name Name of the parameter
      * @property value Value of the parameter
+     * @property defaultValue Default value of the parameter, only valid if has_default_value is set
+     * @property hasDefaultValue Whether the default value is known
      */
-    data class FloatParam(val name: String, val value: Float)
+    data class FloatParam(
+        val name: String,
+        val value: Float,
+        val defaultValue: Float,
+        val hasDefaultValue: Boolean,
+    )
 
     /**
      * Type for custom parameters
@@ -186,6 +200,17 @@ class Param internal constructor(private val native: ParamNative) {
     fun selectComponent(componentId: Int, protocolVersion: ProtocolVersion): Result =
         Result.fromValue(native.selectComponent(componentId, protocolVersion))
 
+    /**
+     * Clear the parameter cache of the selected component.
+     *
+     * Parameters are cached on disk so that GetAllParams can skip the download if they have not
+     * changed. After clearing the cache, the next GetAllParams downloads all parameters from the
+     * vehicle again.
+     *
+     * @return The result of the request.
+     */
+    fun clearCache(): Result = Result.fromValue(native.clearCache())
+
     internal fun destroy() {
         if (closed) return
         closed = true
@@ -211,6 +236,8 @@ internal interface ParamNative {
     fun getAllParams(): Param.AllParams
 
     fun selectComponent(componentId: Int, protocolVersion: Param.ProtocolVersion): Int
+
+    fun clearCache(): Int
 
     fun destroy()
 }

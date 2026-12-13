@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <fstream>
+#include <vector>
 
 // For directory locking
 #ifdef WINDOWS
@@ -176,6 +177,33 @@ FileCache::insert(const std::string& file_tag, const std::filesystem::path& file
 
     remove_old_entries(access_counters);
     return data;
+}
+
+void FileCache::remove_matching(const std::string& tag_prefix)
+{
+    const DirectoryLock directory_lock(_path / _lock_file); // also serves as multi-threadding lock
+
+    std::error_code err;
+    std::vector<std::string> tags;
+    for (auto it = std::filesystem::directory_iterator(_path, err);
+         !err && it != std::filesystem::directory_iterator();
+         it.increment(err)) {
+        if (it->path().extension() != _meta_extension) {
+            continue;
+        }
+        const auto tag = it->path().stem().string();
+        if (tag.rfind(tag_prefix, 0) == 0) {
+            tags.push_back(tag);
+        }
+    }
+
+    for (const auto& tag : tags) {
+        if (_verbose_debugging) {
+            LogDebug("Removing {} from cache", tag);
+        }
+        std::filesystem::remove(meta_filename(tag), err);
+        std::filesystem::remove(data_filename(tag), err);
+    }
 }
 
 FileCache::AccessCounters FileCache::load_access_counters() const

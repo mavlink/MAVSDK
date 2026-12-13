@@ -9,14 +9,17 @@ import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
 
-private fun Param.IntParam.toNative(): NativeParam.IntParam = NativeParam.IntParam(name, value)
+private fun Param.IntParam.toNative(): NativeParam.IntParam =
+    NativeParam.IntParam(name, value, defaultValue, hasDefaultValue)
 
-private fun NativeParam.IntParam.toKotlin(): Param.IntParam = Param.IntParam(name, value)
+private fun NativeParam.IntParam.toKotlin(): Param.IntParam =
+    Param.IntParam(name, value, defaultValue, hasDefaultValue)
 
 private fun Param.FloatParam.toNative(): NativeParam.FloatParam =
-    NativeParam.FloatParam(name, value)
+    NativeParam.FloatParam(name, value, defaultValue, hasDefaultValue)
 
-private fun NativeParam.FloatParam.toKotlin(): Param.FloatParam = Param.FloatParam(name, value)
+private fun NativeParam.FloatParam.toKotlin(): Param.FloatParam =
+    Param.FloatParam(name, value, defaultValue, hasDefaultValue)
 
 private fun Param.CustomParam.toNative(): NativeParam.CustomParam =
     NativeParam.CustomParam(name, value)
@@ -86,6 +89,8 @@ private class ParamNativeImpl(private val handle: Long) : ParamNative {
         withOpen {
             NativeParam.selectComponent(handle, componentId, protocolVersion.value)
         }
+
+    override fun clearCache(): Int = withOpen { NativeParam.clearCache(handle) }
 
     override fun destroy() {
         lifecycle.write {

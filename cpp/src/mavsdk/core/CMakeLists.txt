@@ -86,6 +86,7 @@ target_sources(mavsdk
     mavlink_request_message_handler.cpp
     mavlink_statustext_handler.cpp
     mavlink_message_handler.cpp
+    param_pck.cpp
     param_value.cpp
     ping.cpp
     rtt_estimator.cpp
@@ -288,6 +289,7 @@ list(APPEND UNIT_TEST_SOURCES
     ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_mission_transfer_client_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_mission_transfer_server_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_parameter_client_test.cpp
+    ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_parameter_client_packed_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_statustext_handler_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/ringbuffer_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/rtt_estimator_test.cpp
@@ -308,6 +310,7 @@ list(APPEND UNIT_TEST_SOURCES
     ${PROJECT_SOURCE_DIR}/mavsdk/core/overloaded_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/handle_factory_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/compatibility_mode_test.cpp
+    ${PROJECT_SOURCE_DIR}/mavsdk/core/param_pck_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/param_value_xml_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_message_handler_test.cpp
 )

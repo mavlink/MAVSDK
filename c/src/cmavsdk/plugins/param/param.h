@@ -48,6 +48,10 @@ typedef struct CMAVSDK_EXPORT {
     char* name;
     /**  Value of the parameter */
     int32_t value;
+    /**  Default value of the parameter, only valid if has_default_value is set */
+    int32_t default_value;
+    /**  Whether the default value is known */
+    bool has_default_value;
 } mavsdk_param_int_param_t;
 
 /**
@@ -87,6 +91,10 @@ typedef struct CMAVSDK_EXPORT {
     char* name;
     /**  Value of the parameter */
     float value;
+    /**  Default value of the parameter, only valid if has_default_value is set */
+    float default_value;
+    /**  Whether the default value is known */
+    bool has_default_value;
 } mavsdk_param_float_param_t;
 
 /**
@@ -449,6 +457,20 @@ mavsdk_param_select_component(
     mavsdk_param_t param,
     int32_t component_id,
     mavsdk_param_protocol_version_t protocol_version);
+
+
+/**
+ * @brief Get the current clear cache (blocking).
+ *
+ * This function blocks until a value is available.
+ *
+ * @param telemetry The telemetry instance.
+ * @param clear_cache_out Pointer to store the result.
+ */
+CMAVSDK_EXPORT
+mavsdk_param_result_t
+mavsdk_param_clear_cache(
+    mavsdk_param_t param);
 
 
 #ifdef __cplusplus

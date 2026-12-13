@@ -11,10 +11,14 @@
 #include "callback_list.tpp"
 #include "unused.hpp"
 #include "mavsdk_export.h"
+#include "fs_utils.hpp"
 #include <algorithm>
 #include <cassert>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <functional>
+#include <iterator>
 #include <future>
 #include <utility>
 
@@ -436,6 +440,12 @@ void SystemImpl::process_autopilot_version(const mavlink_message_t& message)
 
     _mission_transfer_client.set_int_messages_supported(
         autopilot_version.capabilities & MAV_PROTOCOL_CAPABILITY_MISSION_INT);
+
+    if (message.compid == MAV_COMP_ID_AUTOPILOT1) {
+        _autopilot_ftp_support = (autopilot_version.capabilities & MAV_PROTOCOL_CAPABILITY_FTP) ?
+                                     FtpSupport::Yes :
+                                     FtpSupport::No;
+    }
 }
 
 void SystemImpl::heartbeats_timed_out()
@@ -814,7 +824,7 @@ MavlinkParameterClient::Result SystemImpl::set_param_custom(
         ->set_param_custom(name, value);
 }
 
-std::pair<MavlinkParameterClient::Result, std::map<std::string, ParamValue>>
+std::pair<MavlinkParameterClient::Result, MavlinkParameterClient::AllParams>
 SystemImpl::get_all_params(std::optional<uint8_t> maybe_component_id, bool extended)
 {
     return param_sender(maybe_component_id ? maybe_component_id.value() : 1, extended)
@@ -1606,20 +1616,103 @@ MavlinkParameterClient* SystemImpl::param_sender(uint8_t component_id, bool exte
         }
     }
 
-    _mavlink_parameter_clients.push_back(
-        {std::make_unique<MavlinkParameterClient>(
-             _mavsdk_impl.default_server_component_impl().sender(),
-             _mavlink_message_handler,
-             _mavsdk_impl.timeout_handler,
-             [this]() { return timeout_s(); },
-             [this]() { return effective_autopilot(); },
-             get_system_id(),
-             component_id,
-             extended),
-         component_id,
-         extended});
+    auto client = std::make_unique<MavlinkParameterClient>(
+        _mavsdk_impl.default_server_component_impl().sender(),
+        _mavlink_message_handler,
+        _mavsdk_impl.timeout_handler,
+        [this]() { return timeout_s(); },
+        [this]() { return effective_autopilot(); },
+        get_system_id(),
+        component_id,
+        extended);
+
+    if (!extended) {
+        client->set_packed_params_downloader(
+            [this, component_id](MavlinkParameterClient::PackedParamsCallback callback) {
+                return download_packed_params(component_id, std::move(callback));
+            });
+
+        if (component_id == MAV_COMP_ID_AUTOPILOT1) {
+            if (const auto maybe_cache_dir = get_cache_directory()) {
+                client->set_disk_cache_directory(maybe_cache_dir.value() / "params");
+            }
+        }
+    }
+
+    _mavlink_parameter_clients.push_back({std::move(client), component_id, extended});
 
     return _mavlink_parameter_clients.back().parameter_client.get();
+}
+
+void SystemImpl::clear_param_cache(std::optional<uint8_t> maybe_component_id, bool extended)
+{
+    param_sender(maybe_component_id ? maybe_component_id.value() : 1, extended)->clear_disk_cache();
+}
+
+bool SystemImpl::download_packed_params(
+    uint8_t component_id, MavlinkParameterClient::PackedParamsCallback callback)
+{
+    if (component_id != MAV_COMP_ID_AUTOPILOT1) {
+        return false;
+    }
+
+    switch (_autopilot_ftp_support.load()) {
+        case FtpSupport::No:
+            return false;
+        case FtpSupport::Unknown: {
+            // AUTOPILOT_VERSION not received yet, both of these support FTP.
+            const auto autopilot = effective_autopilot();
+            if (autopilot != Autopilot::Px4 && autopilot != Autopilot::ArduPilot) {
+                return false;
+            }
+            break;
+        }
+        case FtpSupport::Yes:
+            break;
+    }
+
+    const auto maybe_tmp_dir = create_tmp_directory("mavsdk-param-pck");
+    if (!maybe_tmp_dir) {
+        return false;
+    }
+    const auto tmp_dir = maybe_tmp_dir.value();
+
+    _mavlink_ftp_client.download_async(
+        "@PARAM/param.pck?withdefaults=1",
+        utf8_string(tmp_dir),
+        true,
+        [tmp_dir, callback = std::move(callback)](
+            MavlinkFtpClient::ClientResult result, MavlinkFtpClient::ProgressData) {
+            using ClientResult = MavlinkFtpClient::ClientResult;
+            using PackedParamsResult = MavlinkParameterClient::PackedParamsResult;
+
+            if (result == ClientResult::Next) {
+                return;
+            }
+
+            std::vector<uint8_t> data;
+            auto packed_result = PackedParamsResult::Failed;
+
+            if (result == ClientResult::Success) {
+                std::ifstream file(tmp_dir / "param.pck", std::ios::binary);
+                data.assign(
+                    (std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+                if (file.is_open() && !file.bad()) {
+                    packed_result = PackedParamsResult::Success;
+                }
+            } else if (
+                result == ClientResult::FileDoesNotExist || result == ClientResult::Unsupported) {
+                packed_result = PackedParamsResult::Unsupported;
+            }
+
+            std::error_code ec;
+            std::filesystem::remove_all(tmp_dir, ec);
+
+            callback(packed_result, std::move(data));
+        },
+        component_id);
+
+    return true;
 }
 
 std::vector<Connection*> SystemImpl::get_connections() const

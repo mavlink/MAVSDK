@@ -88,6 +88,14 @@ public:
         rpc_obj->set_value(int_param.value);
             
         
+            
+        rpc_obj->set_default_value(int_param.default_value);
+            
+        
+            
+        rpc_obj->set_has_default_value(int_param.has_default_value);
+            
+        
 
         return rpc_obj;
     }
@@ -103,6 +111,14 @@ public:
         
             
         obj.value = int_param.value();
+            
+        
+            
+        obj.default_value = int_param.default_value();
+            
+        
+            
+        obj.has_default_value = int_param.has_default_value();
             
         
         return obj;
@@ -125,6 +141,14 @@ public:
         rpc_obj->set_value(float_param.value);
             
         
+            
+        rpc_obj->set_default_value(float_param.default_value);
+            
+        
+            
+        rpc_obj->set_has_default_value(float_param.has_default_value);
+            
+        
 
         return rpc_obj;
     }
@@ -140,6 +164,14 @@ public:
         
             
         obj.value = float_param.value();
+            
+        
+            
+        obj.default_value = float_param.default_value();
+            
+        
+            
+        obj.has_default_value = float_param.has_default_value();
             
         
         return obj;
@@ -589,6 +621,34 @@ public:
             
         
         auto result = _lazy_plugin.maybe_plugin()->select_component(request->component_id(), translateFromRpcProtocolVersion(request->protocol_version()));
+        
+
+        
+        if (response != nullptr) {
+            fillResponseWithResult(response, result);
+        }
+        
+
+        return grpc::Status::OK;
+    }
+
+    grpc::Status ClearCache(
+        grpc::ServerContext* /* context */,
+        const rpc::param::ClearCacheRequest* /* request */,
+        rpc::param::ClearCacheResponse* response) override
+    {
+        if (_lazy_plugin.maybe_plugin() == nullptr) {
+            
+            if (response != nullptr) {
+                auto result = mavsdk::Param::Result::NoSystem;
+                fillResponseWithResult(response, result);
+            }
+            
+            return grpc::Status::OK;
+        }
+
+        
+        auto result = _lazy_plugin.maybe_plugin()->clear_cache();
         
 
         

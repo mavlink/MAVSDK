@@ -124,6 +124,19 @@ class ParamService final {
     std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::SelectComponentResponse>> PrepareAsyncSelectComponent(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::SelectComponentResponse>>(PrepareAsyncSelectComponentRaw(context, request, cq));
     }
+    //
+    // Clear the parameter cache of the selected component.
+    //
+    // Parameters are cached on disk so that GetAllParams can skip the download
+    // if they have not changed. After clearing the cache, the next GetAllParams
+    // downloads all parameters from the vehicle again.
+    virtual ::grpc::Status ClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::mavsdk::rpc::param::ClearCacheResponse* response) = 0;
+    std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::ClearCacheResponse>> AsyncClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::ClearCacheResponse>>(AsyncClearCacheRaw(context, request, cq));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::ClearCacheResponse>> PrepareAsyncClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::ClearCacheResponse>>(PrepareAsyncClearCacheRaw(context, request, cq));
+    }
     class async_interface {
      public:
       virtual ~async_interface() {}
@@ -173,6 +186,14 @@ class ParamService final {
       // Default is the autopilot component (1), and Version (0).
       virtual void SelectComponent(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest* request, ::mavsdk::rpc::param::SelectComponentResponse* response, std::function<void(::grpc::Status)>) = 0;
       virtual void SelectComponent(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest* request, ::mavsdk::rpc::param::SelectComponentResponse* response, ::grpc::ClientUnaryReactor* reactor) = 0;
+      //
+      // Clear the parameter cache of the selected component.
+      //
+      // Parameters are cached on disk so that GetAllParams can skip the download
+      // if they have not changed. After clearing the cache, the next GetAllParams
+      // downloads all parameters from the vehicle again.
+      virtual void ClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest* request, ::mavsdk::rpc::param::ClearCacheResponse* response, std::function<void(::grpc::Status)>) = 0;
+      virtual void ClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest* request, ::mavsdk::rpc::param::ClearCacheResponse* response, ::grpc::ClientUnaryReactor* reactor) = 0;
     };
     typedef class async_interface experimental_async_interface;
     virtual class async_interface* async() { return nullptr; }
@@ -194,6 +215,8 @@ class ParamService final {
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::GetAllParamsResponse>* PrepareAsyncGetAllParamsRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::GetAllParamsRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::SelectComponentResponse>* AsyncSelectComponentRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::SelectComponentResponse>* PrepareAsyncSelectComponentRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::ClearCacheResponse>* AsyncClearCacheRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::param::ClearCacheResponse>* PrepareAsyncClearCacheRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::grpc::CompletionQueue* cq) = 0;
   };
   class Stub final : public StubInterface {
    public:
@@ -254,6 +277,13 @@ class ParamService final {
     std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::SelectComponentResponse>> PrepareAsyncSelectComponent(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::SelectComponentResponse>>(PrepareAsyncSelectComponentRaw(context, request, cq));
     }
+    ::grpc::Status ClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::mavsdk::rpc::param::ClearCacheResponse* response) override;
+    std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::ClearCacheResponse>> AsyncClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::ClearCacheResponse>>(AsyncClearCacheRaw(context, request, cq));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::ClearCacheResponse>> PrepareAsyncClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::ClearCacheResponse>>(PrepareAsyncClearCacheRaw(context, request, cq));
+    }
     class async final :
       public StubInterface::async_interface {
      public:
@@ -273,6 +303,8 @@ class ParamService final {
       void GetAllParams(::grpc::ClientContext* context, const ::mavsdk::rpc::param::GetAllParamsRequest* request, ::mavsdk::rpc::param::GetAllParamsResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
       void SelectComponent(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest* request, ::mavsdk::rpc::param::SelectComponentResponse* response, std::function<void(::grpc::Status)>) override;
       void SelectComponent(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest* request, ::mavsdk::rpc::param::SelectComponentResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
+      void ClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest* request, ::mavsdk::rpc::param::ClearCacheResponse* response, std::function<void(::grpc::Status)>) override;
+      void ClearCache(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest* request, ::mavsdk::rpc::param::ClearCacheResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
      private:
       friend class Stub;
       explicit async(Stub* stub): stub_(stub) { }
@@ -300,6 +332,8 @@ class ParamService final {
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::GetAllParamsResponse>* PrepareAsyncGetAllParamsRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::GetAllParamsRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::SelectComponentResponse>* AsyncSelectComponentRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::SelectComponentResponse>* PrepareAsyncSelectComponentRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::SelectComponentRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::ClearCacheResponse>* AsyncClearCacheRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::param::ClearCacheResponse>* PrepareAsyncClearCacheRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::param::ClearCacheRequest& request, ::grpc::CompletionQueue* cq) override;
     const ::grpc::internal::RpcMethod rpcmethod_GetParamInt_;
     const ::grpc::internal::RpcMethod rpcmethod_SetParamInt_;
     const ::grpc::internal::RpcMethod rpcmethod_GetParamFloat_;
@@ -308,6 +342,7 @@ class ParamService final {
     const ::grpc::internal::RpcMethod rpcmethod_SetParamCustom_;
     const ::grpc::internal::RpcMethod rpcmethod_GetAllParams_;
     const ::grpc::internal::RpcMethod rpcmethod_SelectComponent_;
+    const ::grpc::internal::RpcMethod rpcmethod_ClearCache_;
   };
   static std::unique_ptr<Stub> NewStub(const std::shared_ptr< ::grpc::ChannelInterface>& channel, const ::grpc::StubOptions& options = ::grpc::StubOptions());
 
@@ -353,6 +388,13 @@ class ParamService final {
     //
     // Default is the autopilot component (1), and Version (0).
     virtual ::grpc::Status SelectComponent(::grpc::ServerContext* context, const ::mavsdk::rpc::param::SelectComponentRequest* request, ::mavsdk::rpc::param::SelectComponentResponse* response);
+    //
+    // Clear the parameter cache of the selected component.
+    //
+    // Parameters are cached on disk so that GetAllParams can skip the download
+    // if they have not changed. After clearing the cache, the next GetAllParams
+    // downloads all parameters from the vehicle again.
+    virtual ::grpc::Status ClearCache(::grpc::ServerContext* context, const ::mavsdk::rpc::param::ClearCacheRequest* request, ::mavsdk::rpc::param::ClearCacheResponse* response);
   };
   template <class BaseClass>
   class WithAsyncMethod_GetParamInt : public BaseClass {
@@ -514,7 +556,27 @@ class ParamService final {
       ::grpc::Service::RequestAsyncUnary(7, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
-  typedef WithAsyncMethod_GetParamInt<WithAsyncMethod_SetParamInt<WithAsyncMethod_GetParamFloat<WithAsyncMethod_SetParamFloat<WithAsyncMethod_GetParamCustom<WithAsyncMethod_SetParamCustom<WithAsyncMethod_GetAllParams<WithAsyncMethod_SelectComponent<Service > > > > > > > > AsyncService;
+  template <class BaseClass>
+  class WithAsyncMethod_ClearCache : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithAsyncMethod_ClearCache() {
+      ::grpc::Service::MarkMethodAsync(8);
+    }
+    ~WithAsyncMethod_ClearCache() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ClearCache(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::param::ClearCacheRequest* /*request*/, ::mavsdk::rpc::param::ClearCacheResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestClearCache(::grpc::ServerContext* context, ::mavsdk::rpc::param::ClearCacheRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::param::ClearCacheResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncUnary(8, context, request, response, new_call_cq, notification_cq, tag);
+    }
+  };
+  typedef WithAsyncMethod_GetParamInt<WithAsyncMethod_SetParamInt<WithAsyncMethod_GetParamFloat<WithAsyncMethod_SetParamFloat<WithAsyncMethod_GetParamCustom<WithAsyncMethod_SetParamCustom<WithAsyncMethod_GetAllParams<WithAsyncMethod_SelectComponent<WithAsyncMethod_ClearCache<Service > > > > > > > > > AsyncService;
   template <class BaseClass>
   class WithCallbackMethod_GetParamInt : public BaseClass {
    private:
@@ -731,7 +793,34 @@ class ParamService final {
     virtual ::grpc::ServerUnaryReactor* SelectComponent(
       ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::param::SelectComponentRequest* /*request*/, ::mavsdk::rpc::param::SelectComponentResponse* /*response*/)  { return nullptr; }
   };
-  typedef WithCallbackMethod_GetParamInt<WithCallbackMethod_SetParamInt<WithCallbackMethod_GetParamFloat<WithCallbackMethod_SetParamFloat<WithCallbackMethod_GetParamCustom<WithCallbackMethod_SetParamCustom<WithCallbackMethod_GetAllParams<WithCallbackMethod_SelectComponent<Service > > > > > > > > CallbackService;
+  template <class BaseClass>
+  class WithCallbackMethod_ClearCache : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithCallbackMethod_ClearCache() {
+      ::grpc::Service::MarkMethodCallback(8,
+          new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::param::ClearCacheRequest, ::mavsdk::rpc::param::ClearCacheResponse>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::param::ClearCacheRequest* request, ::mavsdk::rpc::param::ClearCacheResponse* response) { return this->ClearCache(context, request, response); }));}
+    void SetMessageAllocatorFor_ClearCache(
+        ::grpc::MessageAllocator< ::mavsdk::rpc::param::ClearCacheRequest, ::mavsdk::rpc::param::ClearCacheResponse>* allocator) {
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(8);
+      static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::param::ClearCacheRequest, ::mavsdk::rpc::param::ClearCacheResponse>*>(handler)
+              ->SetMessageAllocator(allocator);
+    }
+    ~WithCallbackMethod_ClearCache() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ClearCache(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::param::ClearCacheRequest* /*request*/, ::mavsdk::rpc::param::ClearCacheResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerUnaryReactor* ClearCache(
+      ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::param::ClearCacheRequest* /*request*/, ::mavsdk::rpc::param::ClearCacheResponse* /*response*/)  { return nullptr; }
+  };
+  typedef WithCallbackMethod_GetParamInt<WithCallbackMethod_SetParamInt<WithCallbackMethod_GetParamFloat<WithCallbackMethod_SetParamFloat<WithCallbackMethod_GetParamCustom<WithCallbackMethod_SetParamCustom<WithCallbackMethod_GetAllParams<WithCallbackMethod_SelectComponent<WithCallbackMethod_ClearCache<Service > > > > > > > > > CallbackService;
   typedef CallbackService ExperimentalCallbackService;
   template <class BaseClass>
   class WithGenericMethod_GetParamInt : public BaseClass {
@@ -865,6 +954,23 @@ class ParamService final {
     }
     // disable synchronous version of this method
     ::grpc::Status SelectComponent(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::param::SelectComponentRequest* /*request*/, ::mavsdk::rpc::param::SelectComponentResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+  };
+  template <class BaseClass>
+  class WithGenericMethod_ClearCache : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithGenericMethod_ClearCache() {
+      ::grpc::Service::MarkMethodGeneric(8);
+    }
+    ~WithGenericMethod_ClearCache() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ClearCache(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::param::ClearCacheRequest* /*request*/, ::mavsdk::rpc::param::ClearCacheResponse* /*response*/) override {
       abort();
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
@@ -1027,6 +1133,26 @@ class ParamService final {
     }
     void RequestSelectComponent(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
       ::grpc::Service::RequestAsyncUnary(7, context, request, response, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
+  class WithRawMethod_ClearCache : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawMethod_ClearCache() {
+      ::grpc::Service::MarkMethodRaw(8);
+    }
+    ~WithRawMethod_ClearCache() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ClearCache(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::param::ClearCacheRequest* /*request*/, ::mavsdk::rpc::param::ClearCacheResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestClearCache(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncUnary(8, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -1203,6 +1329,28 @@ class ParamService final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     virtual ::grpc::ServerUnaryReactor* SelectComponent(
+      ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/, ::grpc::ByteBuffer* /*response*/)  { return nullptr; }
+  };
+  template <class BaseClass>
+  class WithRawCallbackMethod_ClearCache : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawCallbackMethod_ClearCache() {
+      ::grpc::Service::MarkMethodRawCallback(8,
+          new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->ClearCache(context, request, response); }));
+    }
+    ~WithRawCallbackMethod_ClearCache() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ClearCache(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::param::ClearCacheRequest* /*request*/, ::mavsdk::rpc::param::ClearCacheResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerUnaryReactor* ClearCache(
       ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/, ::grpc::ByteBuffer* /*response*/)  { return nullptr; }
   };
   template <class BaseClass>
@@ -1421,9 +1569,36 @@ class ParamService final {
     // replace default version of method with streamed unary
     virtual ::grpc::Status StreamedSelectComponent(::grpc::ServerContext* context, ::grpc::ServerUnaryStreamer< ::mavsdk::rpc::param::SelectComponentRequest,::mavsdk::rpc::param::SelectComponentResponse>* server_unary_streamer) = 0;
   };
-  typedef WithStreamedUnaryMethod_GetParamInt<WithStreamedUnaryMethod_SetParamInt<WithStreamedUnaryMethod_GetParamFloat<WithStreamedUnaryMethod_SetParamFloat<WithStreamedUnaryMethod_GetParamCustom<WithStreamedUnaryMethod_SetParamCustom<WithStreamedUnaryMethod_GetAllParams<WithStreamedUnaryMethod_SelectComponent<Service > > > > > > > > StreamedUnaryService;
+  template <class BaseClass>
+  class WithStreamedUnaryMethod_ClearCache : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithStreamedUnaryMethod_ClearCache() {
+      ::grpc::Service::MarkMethodStreamed(8,
+        new ::grpc::internal::StreamedUnaryHandler<
+          ::mavsdk::rpc::param::ClearCacheRequest, ::mavsdk::rpc::param::ClearCacheResponse>(
+            [this](::grpc::ServerContext* context,
+                   ::grpc::ServerUnaryStreamer<
+                     ::mavsdk::rpc::param::ClearCacheRequest, ::mavsdk::rpc::param::ClearCacheResponse>* streamer) {
+                       return this->StreamedClearCache(context,
+                         streamer);
+                  }));
+    }
+    ~WithStreamedUnaryMethod_ClearCache() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable regular version of this method
+    ::grpc::Status ClearCache(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::param::ClearCacheRequest* /*request*/, ::mavsdk::rpc::param::ClearCacheResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    // replace default version of method with streamed unary
+    virtual ::grpc::Status StreamedClearCache(::grpc::ServerContext* context, ::grpc::ServerUnaryStreamer< ::mavsdk::rpc::param::ClearCacheRequest,::mavsdk::rpc::param::ClearCacheResponse>* server_unary_streamer) = 0;
+  };
+  typedef WithStreamedUnaryMethod_GetParamInt<WithStreamedUnaryMethod_SetParamInt<WithStreamedUnaryMethod_GetParamFloat<WithStreamedUnaryMethod_SetParamFloat<WithStreamedUnaryMethod_GetParamCustom<WithStreamedUnaryMethod_SetParamCustom<WithStreamedUnaryMethod_GetAllParams<WithStreamedUnaryMethod_SelectComponent<WithStreamedUnaryMethod_ClearCache<Service > > > > > > > > > StreamedUnaryService;
   typedef Service SplitStreamedService;
-  typedef WithStreamedUnaryMethod_GetParamInt<WithStreamedUnaryMethod_SetParamInt<WithStreamedUnaryMethod_GetParamFloat<WithStreamedUnaryMethod_SetParamFloat<WithStreamedUnaryMethod_GetParamCustom<WithStreamedUnaryMethod_SetParamCustom<WithStreamedUnaryMethod_GetAllParams<WithStreamedUnaryMethod_SelectComponent<Service > > > > > > > > StreamedService;
+  typedef WithStreamedUnaryMethod_GetParamInt<WithStreamedUnaryMethod_SetParamInt<WithStreamedUnaryMethod_GetParamFloat<WithStreamedUnaryMethod_SetParamFloat<WithStreamedUnaryMethod_GetParamCustom<WithStreamedUnaryMethod_SetParamCustom<WithStreamedUnaryMethod_GetAllParams<WithStreamedUnaryMethod_SelectComponent<WithStreamedUnaryMethod_ClearCache<Service > > > > > > > > > StreamedService;
 };
 
 }  // namespace param

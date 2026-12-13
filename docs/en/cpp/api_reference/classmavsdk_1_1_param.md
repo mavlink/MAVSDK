@@ -44,6 +44,7 @@ std::pair< [Result](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1afde69c8b60c
 [Result](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1afde69c8b60c41e2f21db148d211881df) | [set_param_custom](#classmavsdk_1_1_param_1abb9cc4e4e14d33a93b23295f836de39e) (std::string name, std::string value)const | Set a custom parameter.
 [Param::AllParams](structmavsdk_1_1_param_1_1_all_params.md) | [get_all_params](#classmavsdk_1_1_param_1ab9259e1f91809aa574404131aa540fd8) () const | Get all parameters.
 [Result](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1afde69c8b60c41e2f21db148d211881df) | [select_component](#classmavsdk_1_1_param_1a2ef2e607225d54c6fedd21a9b483937f) (int32_t component_id, [ProtocolVersion](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1a37807968ecb40a732b4fec83792bd5c8) protocol_version)const | Select component ID of parameter component to talk to and param protocol version.
+[Result](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1afde69c8b60c41e2f21db148d211881df) | [clear_cache](#classmavsdk_1_1_param_1a2a7c3924a1bb5f3cf574155183bffe80) () const | Clear the parameter cache of the selected component.
 const [Param](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1a3f15c8d0c238a68cd97a49ba5c3ea1ef) & | [operator=](#classmavsdk_1_1_param_1ac66cb2c623da03454e0cee033c3a1514) (const [Param](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1a3f15c8d0c238a68cd97a49ba5c3ea1ef) &)=delete | Equality operator (object is not copyable).
 
 
@@ -324,6 +325,23 @@ This function is blocking.
 
 * int32_t **component_id** - 
 * [ProtocolVersion](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1a37807968ecb40a732b4fec83792bd5c8) **protocol_version** - 
+
+**Returns**
+
+&emsp;[Result](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1afde69c8b60c41e2f21db148d211881df) - [Result](classmavsdk_1_1_param.md#classmavsdk_1_1_param_1afde69c8b60c41e2f21db148d211881df) of request.
+
+### clear_cache() {#classmavsdk_1_1_param_1a2a7c3924a1bb5f3cf574155183bffe80}
+```cpp
+Result mavsdk::Param::clear_cache() const
+```
+
+
+Clear the parameter cache of the selected component.
+
+Parameters are cached on disk so that GetAllParams can skip the download if they have not changed. After clearing the cache, the next GetAllParams downloads all parameters from the vehicle again.
+
+
+This function is blocking.
 
 **Returns**
 

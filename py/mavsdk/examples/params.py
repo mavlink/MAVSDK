@@ -18,6 +18,7 @@ def print_usage(bin_name):
     print()
     print("Actions:")
     print("  get_all:          Print all parameters")
+    print("  get_changed:      Print parameters that differ from their default")
     print("  get <param name>: Get one param")
     print("  set <param name> <value>: Set one param")
 
@@ -35,6 +36,12 @@ def parse_args():
             print("get_all takes no additional arguments")
             return None
         return {"action": "get_all", "connection": connection}
+
+    elif action_str == "get_changed":
+        if len(sys.argv) != 3:
+            print("get_changed takes no additional arguments")
+            return None
+        return {"action": "get_changed", "connection": connection}
 
     elif action_str == "get":
         if len(sys.argv) != 4:
@@ -63,6 +70,23 @@ def get_all(param):
     print("Float params:")
     for p in all_params.float_params:
         print(f"{p.name}: {p.value}")
+
+
+def get_changed(param):
+    all_params = param.get_all_params()
+
+    # Defaults are only available if the autopilot supports downloading params using FTP
+    # (e.g. ArduPilot, or PX4 newer than v1.18).
+    without_default = 0
+
+    for p in list(all_params.int_params) + list(all_params.float_params):
+        if not p.has_default_value:
+            without_default += 1
+        elif p.value != p.default_value:
+            print(f"{p.name}: {p.value} (default: {p.default_value})")
+
+    if without_default > 0:
+        print(f"{without_default} params without known default")
 
 
 def get_param(param, name):
@@ -157,6 +181,8 @@ def main():
 
     if args["action"] == "get_all":
         get_all(param)
+    elif args["action"] == "get_changed":
+        get_changed(param)
     elif args["action"] == "get":
         get_param(param, args["param_name"])
     elif args["action"] == "set":

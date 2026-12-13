@@ -1,10 +1,13 @@
 #include "mavlink_parameter_helper.hpp"
 #include "mavlink_parameter_client.hpp"
 #include "mavlink_message_handler.hpp"
+#include "param_pck.hpp"
 #include "system_impl.hpp"
 #include "overloaded.hpp"
 #include <algorithm>
+#include <fstream>
 #include <future>
+#include <iterator>
 #include <limits>
 #include <utility>
 #include <asio/dispatch.hpp>
@@ -430,17 +433,17 @@ void MavlinkParameterClient::get_all_params_async(GetAllParamsCallback callback,
     });
 }
 
-std::pair<MavlinkParameterClient::Result, std::map<std::string, ParamValue>>
+std::pair<MavlinkParameterClient::Result, MavlinkParameterClient::AllParams>
 MavlinkParameterClient::get_all_params()
 {
-    std::promise<std::pair<MavlinkParameterClient::Result, std::map<std::string, ParamValue>>> prom;
+    std::promise<std::pair<MavlinkParameterClient::Result, AllParams>> prom;
     auto res = prom.get_future();
     get_all_params_async(
         // Make sure to NOT use a reference for all_params here, pass by value.
         // Since for example on a timeout, the empty all_params result is constructed in-place and
         // then goes out of scope when the callback returns.
-        [&prom](Result result, std::map<std::string, ParamValue> set) {
-            prom.set_value({result, std::move(set)});
+        [&prom](Result result, AllParams all_params) {
+            prom.set_value({result, std::move(all_params)});
         },
         this);
     auto ret = res.get();
@@ -545,23 +548,8 @@ void MavlinkParameterClient::do_work()
                     _timeout_handler.add([this] { receive_timeout(); }, _timeout_s_callback());
             },
             [&](WorkItemGetAll& item) {
-                // We can't rely on the cache as we haven't implemented the hash check.
-                clear_cache();
-                if (!send_request_list_message()) {
-                    LogErr("Send message failed");
-                    _work_queue.pop_front();
-                    if (!_work_queue.empty()) {
-                        asio::post(_io_context, [this] { do_work(); });
-                    }
-                    if (item.callback) {
-                        item.callback(Result::ConnectionError, {});
-                    }
-                    return;
-                }
                 work->already_requested = true;
-                // We want to get notified if a timeout happens
-                _timeout_cookie = _timeout_handler.add(
-                    [this] { receive_timeout(); }, _timeout_s_callback() * _get_all_timeout_factor);
+                start_get_all(work, item);
             }},
         work->work_item_variant);
 }
@@ -765,7 +753,7 @@ void MavlinkParameterClient::process_param_value(const mavlink_message_t& messag
 
     if (param_value.param_index == std::numeric_limits<uint16_t>::max() &&
         safe_param_id == "_HASH_CHECK") {
-        // Ignore PX4's _HASH_CHECK param.
+        process_hash_check(received_value);
         return;
     }
 
@@ -881,6 +869,10 @@ void MavlinkParameterClient::process_param_value(const mavlink_message_t& messag
                 }
             },
             [&](WorkItemGetAll& item) {
+                if (item.stage != GetAllStage::List) {
+                    return;
+                }
+
                 auto maybe_current_missing_index = _param_cache.last_missing_requested();
 
                 switch (_param_cache.add_new_param(
@@ -911,15 +903,7 @@ void MavlinkParameterClient::process_param_value(const mavlink_message_t& messag
                                     "Getting all parameters complete: {}",
                                     (_use_extended ? "extended" : "not extended"));
                             }
-                            _work_queue.pop_front();
-                            if (!_work_queue.empty()) {
-                                asio::post(_io_context, [this] { do_work(); });
-                            }
-                            if (item.callback) {
-                                item.callback(
-                                    Result::Success,
-                                    _param_cache.all_parameters_map(_use_extended));
-                            }
+                            get_all_complete(item);
                         } else {
                             if (_parameter_debugging) {
                                 LogDebug(
@@ -1044,9 +1028,7 @@ void MavlinkParameterClient::process_param_ext_value(const mavlink_message_t& me
                                 asio::post(_io_context, [this] { do_work(); });
                             }
                             if (item.callback) {
-                                item.callback(
-                                    Result::Success,
-                                    _param_cache.all_parameters_map(_use_extended));
+                                item.callback(Result::Success, all_params_from_cache());
                             }
                         } else {
                             if (_parameter_debugging) {
@@ -1311,6 +1293,26 @@ void MavlinkParameterClient::receive_timeout()
                 }
             },
             [&](WorkItemGetAll& item) {
+                switch (item.stage) {
+                    case GetAllStage::HashCheck:
+                        if (item.hash_retries > 0) {
+                            --item.hash_retries;
+                            if (start_get_all_hash_request(item, GetAllStage::HashCheck)) {
+                                return;
+                            }
+                        }
+                        start_get_all_download(work, item);
+                        return;
+                    case GetAllStage::HashVerify:
+                        finish_get_all(item, Result::Success);
+                        return;
+                    case GetAllStage::PackedDownload:
+                        // The FTP client has its own timeouts.
+                        return;
+                    case GetAllStage::List:
+                        break;
+                }
+
                 // Request missing parameters.
                 // If retries are exceeded, give up with timeout.
 
@@ -1405,6 +1407,327 @@ bool MavlinkParameterClient::request_next_missing(uint16_t count)
     return true;
 }
 
+void MavlinkParameterClient::set_packed_params_downloader(PackedParamsDownloader downloader)
+{
+    _packed_params_downloader = std::move(downloader);
+}
+
+void MavlinkParameterClient::set_disk_cache_directory(const std::filesystem::path& path)
+{
+    std::error_code ec;
+    std::filesystem::create_directories(path, ec);
+    if (!std::filesystem::is_directory(path, ec)) {
+        LogWarn("Param cache disabled, could not create {}", path.string());
+        return;
+    }
+    _disk_cache.emplace(path, _disk_cache_max_files, _parameter_debugging);
+    _disk_cache_directory = path;
+}
+
+void MavlinkParameterClient::clear_disk_cache()
+{
+    if (_disk_cache) {
+        _disk_cache->remove_matching(disk_cache_prefix());
+    }
+    asio::post(_io_context, [this]() { _packed_params_unsupported = false; });
+}
+
+void MavlinkParameterClient::start_get_all(
+    const std::shared_ptr<WorkItem>& work, WorkItemGetAll& item)
+{
+    _param_cache.clear();
+
+    if (use_hash_check() && start_get_all_hash_request(item, GetAllStage::HashCheck)) {
+        return;
+    }
+
+    start_get_all_download(work, item);
+}
+
+void MavlinkParameterClient::start_get_all_download(
+    const std::shared_ptr<WorkItem>& work, WorkItemGetAll& item)
+{
+    if (!_use_extended && _packed_params_downloader && !_packed_params_unsupported) {
+        item.stage = GetAllStage::PackedDownload;
+        std::weak_ptr<WorkItem> weak_work = work;
+        const bool started = _packed_params_downloader(
+            [this, weak_work](PackedParamsResult result, std::vector<uint8_t> data) {
+                asio::post(
+                    _io_context, [this, weak_work, result, data = std::move(data)]() mutable {
+                        if (auto locked_work = weak_work.lock()) {
+                            process_packed_params(locked_work, result, std::move(data));
+                        }
+                    });
+            });
+        if (started) {
+            if (_parameter_debugging) {
+                LogDebug("Getting all params using FTP");
+            }
+            return;
+        }
+    }
+
+    start_get_all_list(item);
+}
+
+void MavlinkParameterClient::start_get_all_list(WorkItemGetAll& item)
+{
+    item.stage = GetAllStage::List;
+    _param_cache.clear();
+
+    if (!send_request_list_message()) {
+        LogErr("Send message failed");
+        finish_get_all(item, Result::ConnectionError);
+        return;
+    }
+
+    // We want to get notified if a timeout happens
+    _timeout_cookie = _timeout_handler.add(
+        [this] { receive_timeout(); }, _timeout_s_callback() * _get_all_timeout_factor);
+}
+
+bool MavlinkParameterClient::start_get_all_hash_request(WorkItemGetAll& item, GetAllStage stage)
+{
+    item.stage = stage;
+
+    if (!send_get_param_message(param_id_to_message_buffer("_HASH_CHECK"), -1)) {
+        return false;
+    }
+
+    _timeout_cookie = _timeout_handler.add([this] { receive_timeout(); }, _timeout_s_callback());
+    return true;
+}
+
+void MavlinkParameterClient::process_hash_check(const ParamValue& value)
+{
+    if (_work_queue.empty()) {
+        return;
+    }
+    auto work = _work_queue.front();
+    auto* item = std::get_if<WorkItemGetAll>(&work->work_item_variant);
+    if (item == nullptr || !work->already_requested) {
+        return;
+    }
+
+    uint32_t hash = 0;
+    if (value.is<uint32_t>()) {
+        hash = value.get<uint32_t>();
+    } else if (value.is<int32_t>()) {
+        hash = static_cast<uint32_t>(value.get<int32_t>());
+    } else {
+        LogWarn("Ignoring _HASH_CHECK of type {}", value.typestr());
+        return;
+    }
+
+    switch (item->stage) {
+        case GetAllStage::HashCheck:
+            _timeout_handler.remove(_timeout_cookie);
+            item->hash = hash;
+            if (load_from_disk_cache(hash)) {
+                LogInfo("Loaded {} params from cache", _param_cache.count(_use_extended));
+                finish_get_all(*item, Result::Success);
+                return;
+            }
+            start_get_all_download(work, *item);
+            return;
+
+        case GetAllStage::HashVerify:
+            _timeout_handler.remove(_timeout_cookie);
+            if (item->hash == hash) {
+                store_to_disk_cache(hash);
+            } else if (_parameter_debugging) {
+                LogDebug("Params changed during download, not caching them");
+            }
+            finish_get_all(*item, Result::Success);
+            return;
+
+        case GetAllStage::PackedDownload:
+        case GetAllStage::List:
+            // PX4 starts each param list with _HASH_CHECK, or this is a late reply.
+            return;
+    }
+}
+
+void MavlinkParameterClient::process_packed_params(
+    const std::shared_ptr<WorkItem>& work, PackedParamsResult result, std::vector<uint8_t> data)
+{
+    if (_work_queue.empty() || _work_queue.front() != work) {
+        // Cancelled in the meantime.
+        return;
+    }
+    auto* item = std::get_if<WorkItemGetAll>(&work->work_item_variant);
+    if (item == nullptr || item->stage != GetAllStage::PackedDownload) {
+        return;
+    }
+
+    switch (result) {
+        case PackedParamsResult::Success:
+            if (add_packed_params(data)) {
+                if (_parameter_debugging) {
+                    LogDebug(
+                        "Got {} params using FTP ({} bytes)",
+                        _param_cache.count(_use_extended),
+                        data.size());
+                }
+                get_all_complete(*item);
+                return;
+            }
+            LogWarn("Invalid packed params, falling back to param list");
+            break;
+
+        case PackedParamsResult::Unsupported:
+            if (_parameter_debugging) {
+                LogDebug("Packed params not supported, using param list");
+            }
+            _packed_params_unsupported = true;
+            break;
+
+        case PackedParamsResult::Failed:
+            LogWarn("Packed params download failed, falling back to param list");
+            break;
+    }
+
+    start_get_all_list(*item);
+}
+
+void MavlinkParameterClient::get_all_complete(WorkItemGetAll& item)
+{
+    if (item.hash && _disk_cache && start_get_all_hash_request(item, GetAllStage::HashVerify)) {
+        return;
+    }
+
+    finish_get_all(item, Result::Success);
+}
+
+void MavlinkParameterClient::finish_get_all(WorkItemGetAll& item, Result result)
+{
+    _timeout_handler.remove(_timeout_cookie);
+
+    // The work item is gone after pop_front().
+    const auto callback = item.callback;
+    auto params = (result == Result::Success) ? all_params_from_cache() : AllParams{};
+
+    _work_queue.pop_front();
+    if (!_work_queue.empty()) {
+        asio::post(_io_context, [this] { do_work(); });
+    }
+    if (callback) {
+        callback(result, std::move(params));
+    }
+}
+
+bool MavlinkParameterClient::use_hash_check() const
+{
+    return !_use_extended && _disk_cache && _target_component_id == MAV_COMP_ID_AUTOPILOT1 &&
+           _autopilot_callback() == Autopilot::Px4;
+}
+
+std::string MavlinkParameterClient::disk_cache_prefix() const
+{
+    return fmt::format("params_{}_{}_", _target_system_id, _target_component_id);
+}
+
+std::string MavlinkParameterClient::disk_cache_tag(uint32_t hash) const
+{
+    return fmt::format("{}{:08x}", disk_cache_prefix(), hash);
+}
+
+bool MavlinkParameterClient::load_from_disk_cache(uint32_t hash)
+{
+    if (!_disk_cache) {
+        return false;
+    }
+
+    const auto maybe_path = _disk_cache->access(disk_cache_tag(hash));
+    if (!maybe_path) {
+        return false;
+    }
+
+    std::ifstream file(maybe_path.value(), std::ios::binary);
+    const std::vector<uint8_t> data(
+        (std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    if (file.bad()) {
+        LogWarn("Could not read param cache {}", maybe_path.value().string());
+        return false;
+    }
+
+    if (!add_packed_params(data)) {
+        LogWarn("Ignoring invalid param cache {}", maybe_path.value().string());
+        _param_cache.clear();
+        return false;
+    }
+
+    return true;
+}
+
+void MavlinkParameterClient::store_to_disk_cache(uint32_t hash)
+{
+    if (!_disk_cache) {
+        return;
+    }
+
+    auto params = _param_cache.all_parameters(true);
+    std::sort(params.begin(), params.end(), [](const auto& lhs, const auto& rhs) {
+        return lhs.index < rhs.index;
+    });
+
+    std::vector<ParamPckEntry> entries;
+    entries.reserve(params.size());
+    for (auto& param : params) {
+        entries.push_back(
+            ParamPckEntry{
+                std::move(param.id), std::move(param.value), std::move(param.default_value)});
+    }
+
+    const auto maybe_data = write_param_pck(entries);
+    if (!maybe_data) {
+        LogWarn("Params can't be cached");
+        return;
+    }
+
+    const auto tag = disk_cache_tag(hash);
+    const auto tmp_path = _disk_cache_directory / (tag + ".tmp");
+    {
+        std::ofstream file(tmp_path, std::ios::binary | std::ios::trunc);
+        file.write(
+            reinterpret_cast<const char*>(maybe_data.value().data()),
+            static_cast<std::streamsize>(maybe_data.value().size()));
+        if (!file.good()) {
+            LogWarn("Could not write param cache {}", tmp_path.string());
+            std::error_code ec;
+            std::filesystem::remove(tmp_path, ec);
+            return;
+        }
+    }
+
+    if (!_disk_cache->insert(tag, tmp_path)) {
+        std::error_code ec;
+        std::filesystem::remove(tmp_path, ec);
+    } else if (_parameter_debugging) {
+        LogDebug("Stored {} params in cache as {}", entries.size(), tag);
+    }
+}
+
+bool MavlinkParameterClient::add_packed_params(const std::vector<uint8_t>& data)
+{
+    const auto maybe_entries = parse_param_pck(data.data(), data.size());
+    if (!maybe_entries) {
+        return false;
+    }
+
+    _param_cache.clear();
+    int16_t index = 0;
+    for (const auto& entry : maybe_entries.value()) {
+        if (_param_cache.add_new_param(entry.name, entry.value, index, entry.default_value) !=
+            MavlinkParameterCache::AddNewParamResult::Ok) {
+            _param_cache.clear();
+            return false;
+        }
+        ++index;
+    }
+    return true;
+}
+
 std::ostream& operator<<(std::ostream& str, const MavlinkParameterClient::Result& result)
 {
     switch (result) {
@@ -1449,6 +1772,13 @@ bool MavlinkParameterClient::validate_id_or_index(
         }
     }
     return true;
+}
+
+MavlinkParameterClient::AllParams MavlinkParameterClient::all_params_from_cache() const
+{
+    return AllParams{
+        _param_cache.all_parameters_map(_use_extended),
+        _param_cache.all_parameter_defaults_map(_use_extended)};
 }
 
 } // namespace mavsdk

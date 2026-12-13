@@ -20,7 +20,9 @@ namespace fs = std::filesystem;
 
 static fs::path download_local_path(const std::string& local_folder, const std::string& remote_path)
 {
-    return fs::path(local_folder) / utf8_path(remote_path).filename();
+    // Drop a query such as "?withdefaults=1" used by virtual files.
+    return fs::path(local_folder) /
+           utf8_path(remote_path.substr(0, remote_path.find('?'))).filename();
 }
 
 MavlinkFtpClient::MavlinkFtpClient(SystemImpl& system_impl) :

@@ -95,6 +95,8 @@ public:
         
         std::string name{}; /**< @brief Name of the parameter */
         int32_t value{}; /**< @brief Value of the parameter */
+        int32_t default_value{}; /**< @brief Default value of the parameter, only valid if has_default_value is set */
+        bool has_default_value{}; /**< @brief Whether the default value is known */
     };
 
     /**
@@ -121,6 +123,8 @@ public:
         
         std::string name{}; /**< @brief Name of the parameter */
         float value{}; /**< @brief Value of the parameter */
+        float default_value{}; /**< @brief Default value of the parameter, only valid if has_default_value is set */
+        bool has_default_value{}; /**< @brief Whether the default value is known */
     };
 
     /**
@@ -371,6 +375,26 @@ public:
      
      */
     Result select_component(int32_t component_id, ProtocolVersion protocol_version) const;
+
+
+
+
+
+
+    /**
+     * @brief Clear the parameter cache of the selected component.
+     *
+     * Parameters are cached on disk so that GetAllParams can skip the download
+     * if they have not changed. After clearing the cache, the next GetAllParams
+     * downloads all parameters from the vehicle again.
+     *
+     * This function is blocking.
+     *
+     
+     * @return Result of request.
+     
+     */
+    Result clear_cache() const;
 
 
 

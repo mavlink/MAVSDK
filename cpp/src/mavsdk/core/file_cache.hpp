@@ -42,6 +42,12 @@ public:
     std::optional<std::filesystem::path>
     insert(const std::string& file_tag, const std::filesystem::path& file_name);
 
+    /**
+     * Remove all files whose tag starts with the given prefix.
+     * @param tag_prefix
+     */
+    void remove_matching(const std::string& tag_prefix);
+
 private:
     class DirectoryLock {
     public:

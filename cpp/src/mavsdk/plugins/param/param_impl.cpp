@@ -81,32 +81,36 @@ Param::AllParams ParamImpl::get_all_params()
         return {};
     }
 
+    const auto& defaults = tmp.second.defaults;
+
     Param::AllParams res{};
-    for (auto const& param_pair : tmp.second) {
-        if (param_pair.second.is<float>()) {
+    for (auto const& [name, value] : tmp.second.values) {
+        const auto it = defaults.find(name);
+        const ParamValue* default_value = (it != defaults.end()) ? &it->second : nullptr;
+
+        if (value.is<float>()) {
             Param::FloatParam tmp_param;
-            tmp_param.name = param_pair.first;
-            tmp_param.value = param_pair.second.get<float>();
+            tmp_param.name = name;
+            tmp_param.value = value.get<float>();
+            if (default_value && default_value->is<float>()) {
+                tmp_param.default_value = default_value->get<float>();
+                tmp_param.has_default_value = true;
+            }
             res.float_params.push_back(tmp_param);
-        } else if (param_pair.second.is<int32_t>()) {
+        } else if (value.is<int32_t>() || value.is<int16_t>() || value.is<int8_t>()) {
             Param::IntParam tmp_param;
-            tmp_param.name = param_pair.first;
-            tmp_param.value = param_pair.second.get<int32_t>();
+            tmp_param.name = name;
+            tmp_param.value = value.get_int().value();
+            if (default_value && (default_value->is<int32_t>() || default_value->is<int16_t>() ||
+                                  default_value->is<int8_t>())) {
+                tmp_param.default_value = default_value->get_int().value();
+                tmp_param.has_default_value = true;
+            }
             res.int_params.push_back(tmp_param);
-        } else if (param_pair.second.is<int16_t>()) {
-            Param::IntParam tmp_param;
-            tmp_param.name = param_pair.first;
-            tmp_param.value = param_pair.second.get<int16_t>();
-            res.int_params.push_back(tmp_param);
-        } else if (param_pair.second.is<int8_t>()) {
-            Param::IntParam tmp_param;
-            tmp_param.name = param_pair.first;
-            tmp_param.value = param_pair.second.get<int8_t>();
-            res.int_params.push_back(tmp_param);
-        } else if (param_pair.second.is<std::string>()) {
+        } else if (value.is<std::string>()) {
             Param::CustomParam tmp_param;
-            tmp_param.name = param_pair.first;
-            tmp_param.value = param_pair.second.get<std::string>();
+            tmp_param.name = name;
+            tmp_param.value = value.get<std::string>();
             res.custom_params.push_back(tmp_param);
         }
     }
@@ -123,6 +127,13 @@ ParamImpl::select_component(int32_t component_id, Param::ProtocolVersion protoco
 
     _component_id = static_cast<uint8_t>(component_id);
     _protocol_version = protocol_version;
+    return Param::Result::Success;
+}
+
+Param::Result ParamImpl::clear_cache()
+{
+    _system_impl->clear_param_cache(
+        _component_id, _protocol_version == Param::ProtocolVersion::Ext);
     return Param::Result::Success;
 }
 
