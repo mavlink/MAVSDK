@@ -1,4 +1,7 @@
+#include <chrono>
+#include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -491,5 +494,130 @@ TEST_F(MavlinkParameterClientTest, CancelNonActiveParamKeepsFrontActive)
     EXPECT_EQ(first_result, Result::Success);
     EXPECT_EQ(first_value, 7);
     EXPECT_FALSE(second_called);
+    EXPECT_FALSE(timeout_handler.next_deadline().has_value());
+}
+
+class MavlinkParameterClientGetAllTest : public MavlinkParameterClientTest {
+protected:
+    void SetUp() override
+    {
+        MavlinkParameterClientTest::SetUp();
+        ON_CALL(mock_sender, queue_message(_))
+            .WillByDefault([this](std::function<mavlink_message_t(MavlinkAddress, uint8_t)> fun) {
+                const mavlink_message_t msg =
+                    fun(MavlinkAddress{255, MAV_COMP_ID_MISSIONPLANNER}, 0);
+                if (msg.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_LIST) {
+                    ++list_requests;
+                } else if (msg.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_READ) {
+                    ++read_requests;
+                }
+                return true;
+            });
+    }
+
+    void get_all(MavlinkParameterClient& client)
+    {
+        client.get_all_params_async(
+            [this](Result new_result, MavlinkParameterClient::AllParams all_params) {
+                result = new_result;
+                params = std::move(all_params.values);
+            },
+            this);
+        drain_io();
+    }
+
+    void deliver_param(const std::string& name, uint16_t count, uint16_t index)
+    {
+        deliver(
+            make_param_value_int(target_system_id, autopilot_component_id, name, 42, count, index));
+    }
+
+    void time_out()
+    {
+        time.sleep_for(std::chrono::milliseconds(static_cast<int>(timeout_s * 1000 * 5)));
+        timeout_handler.run_once();
+        drain_io();
+    }
+
+    unsigned list_requests{0};
+    unsigned read_requests{0};
+    std::optional<Result> result;
+    std::map<std::string, ParamValue> params;
+};
+
+TEST_F(MavlinkParameterClientGetAllTest, RestartsWhenParamIndexShifts)
+{
+    auto client = make_client(autopilot_component_id, false);
+    get_all(*client);
+    EXPECT_EQ(list_requests, 1u);
+
+    deliver_param("A_PARAM", 3, 0);
+    deliver_param("B_PARAM", 3, 1);
+
+    // Index 2 is missing, so it gets requested.
+    time_out();
+    EXPECT_EQ(read_requests, 1u);
+
+    // Meanwhile a param was added before B_PARAM, as PX4 does while booting.
+    deliver_param("B_PARAM", 3, 2);
+    EXPECT_EQ(list_requests, 2u);
+    EXPECT_EQ(read_requests, 1u);
+
+    deliver_param("A_PARAM", 3, 0);
+    deliver_param("NEW_PARAM", 3, 1);
+    deliver_param("B_PARAM", 3, 2);
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result.value(), Result::Success);
+    EXPECT_EQ(params.size(), 3u);
+    EXPECT_EQ(params.count("NEW_PARAM"), 1u);
+}
+
+TEST_F(MavlinkParameterClientGetAllTest, RestartsWhenParamCountChanges)
+{
+    auto client = make_client(autopilot_component_id, false);
+    get_all(*client);
+
+    deliver_param("A_PARAM", 2, 0);
+    deliver_param("NEW_PARAM", 3, 1);
+    EXPECT_EQ(list_requests, 2u);
+    EXPECT_FALSE(result);
+
+    deliver_param("A_PARAM", 3, 0);
+    deliver_param("NEW_PARAM", 3, 1);
+    deliver_param("B_PARAM", 3, 2);
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result.value(), Result::Success);
+    EXPECT_EQ(params.size(), 3u);
+}
+
+TEST_F(MavlinkParameterClientGetAllTest, DuplicateParamsDontRestart)
+{
+    auto client = make_client(autopilot_component_id, false);
+    get_all(*client);
+
+    // As if PARAM_REQUEST_LIST was received twice.
+    deliver_param("A_PARAM", 2, 0);
+    deliver_param("A_PARAM", 2, 0);
+    deliver_param("B_PARAM", 2, 1);
+    EXPECT_EQ(list_requests, 1u);
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result.value(), Result::Success);
+    EXPECT_EQ(params.size(), 2u);
+}
+
+TEST_F(MavlinkParameterClientGetAllTest, GivesUpWhenParamsKeepChanging)
+{
+    auto client = make_client(autopilot_component_id, false);
+    get_all(*client);
+
+    deliver_param("A_PARAM", 2, 0);
+    for (uint16_t count = 3; count < 7; ++count) {
+        // The first one with a new count restarts, the second one is the new set.
+        deliver_param("A_PARAM", count, 0);
+        deliver_param("A_PARAM", count, 0);
+    }
+    EXPECT_EQ(list_requests, 4u);
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result.value(), Result::InconsistentData);
     EXPECT_FALSE(timeout_handler.next_deadline().has_value());
 }
