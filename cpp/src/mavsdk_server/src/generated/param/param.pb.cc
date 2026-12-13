@@ -174,6 +174,8 @@ inline constexpr IntParam::Impl_::Impl_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         value_{0},
+        default_value_{0},
+        has_default_value_{false},
         _cached_size_{0} {}
 
 template <typename>
@@ -301,6 +303,8 @@ inline constexpr FloatParam::Impl_::Impl_(
             &::google::protobuf::internal::fixed_address_empty_string,
             ::_pbi::ConstantInitialized()),
         value_{0},
+        default_value_{0},
+        has_default_value_{false},
         _cached_size_{0} {}
 
 template <typename>
@@ -825,6 +829,8 @@ const ::uint32_t
         ~0u,  // no sizeof(Split)
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::IntParam, _impl_.name_),
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::IntParam, _impl_.value_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::IntParam, _impl_.default_value_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::IntParam, _impl_.has_default_value_),
         ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::FloatParam, _internal_metadata_),
         ~0u,  // no _extensions_
@@ -835,6 +841,8 @@ const ::uint32_t
         ~0u,  // no sizeof(Split)
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::FloatParam, _impl_.name_),
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::FloatParam, _impl_.value_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::FloatParam, _impl_.default_value_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::FloatParam, _impl_.has_default_value_),
         ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::CustomParam, _internal_metadata_),
         ~0u,  // no _extensions_
@@ -889,10 +897,10 @@ static const ::_pbi::MigrationSchema
         {161, -1, -1, sizeof(::mavsdk::rpc::param::ClearCacheRequest)},
         {169, 178, -1, sizeof(::mavsdk::rpc::param::ClearCacheResponse)},
         {179, -1, -1, sizeof(::mavsdk::rpc::param::IntParam)},
-        {189, -1, -1, sizeof(::mavsdk::rpc::param::FloatParam)},
-        {199, -1, -1, sizeof(::mavsdk::rpc::param::CustomParam)},
-        {209, -1, -1, sizeof(::mavsdk::rpc::param::AllParams)},
-        {220, -1, -1, sizeof(::mavsdk::rpc::param::ParamResult)},
+        {191, -1, -1, sizeof(::mavsdk::rpc::param::FloatParam)},
+        {203, -1, -1, sizeof(::mavsdk::rpc::param::CustomParam)},
+        {213, -1, -1, sizeof(::mavsdk::rpc::param::AllParams)},
+        {224, -1, -1, sizeof(::mavsdk::rpc::param::ParamResult)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::param::_GetParamIntRequest_default_instance_._instance,
@@ -951,54 +959,57 @@ const char descriptor_table_protodef_param_2fparam_2eproto[] ABSL_ATTRIBUTE_SECT
     "n\030\002 \001(\0162!.mavsdk.rpc.param.ProtocolVersi"
     "on\"\023\n\021ClearCacheRequest\"I\n\022ClearCacheRes"
     "ponse\0223\n\014param_result\030\001 \001(\0132\035.mavsdk.rpc"
-    ".param.ParamResult\"\'\n\010IntParam\022\014\n\004name\030\001"
-    " \001(\t\022\r\n\005value\030\002 \001(\005\")\n\nFloatParam\022\014\n\004nam"
-    "e\030\001 \001(\t\022\r\n\005value\030\002 \001(\002\"*\n\013CustomParam\022\014\n"
-    "\004name\030\001 \001(\t\022\r\n\005value\030\002 \001(\t\"\245\001\n\tAllParams"
-    "\022.\n\nint_params\030\001 \003(\0132\032.mavsdk.rpc.param."
-    "IntParam\0222\n\014float_params\030\002 \003(\0132\034.mavsdk."
-    "rpc.param.FloatParam\0224\n\rcustom_params\030\003 "
-    "\003(\0132\035.mavsdk.rpc.param.CustomParam\"\227\004\n\013P"
-    "aramResult\0224\n\006result\030\001 \001(\0162$.mavsdk.rpc."
-    "param.ParamResult.Result\022\022\n\nresult_str\030\002"
-    " \001(\t\"\275\003\n\006Result\022\022\n\016RESULT_UNKNOWN\020\000\022\022\n\016R"
-    "ESULT_SUCCESS\020\001\022\022\n\016RESULT_TIMEOUT\020\002\022\033\n\027R"
-    "ESULT_CONNECTION_ERROR\020\003\022\025\n\021RESULT_WRONG"
-    "_TYPE\020\004\022\036\n\032RESULT_PARAM_NAME_TOO_LONG\020\005\022"
-    "\024\n\020RESULT_NO_SYSTEM\020\006\022\037\n\033RESULT_PARAM_VA"
-    "LUE_TOO_LONG\020\007\022\021\n\rRESULT_FAILED\020\010\022\031\n\025RES"
-    "ULT_DOES_NOT_EXIST\020\t\022\035\n\031RESULT_VALUE_OUT"
-    "_OF_RANGE\020\n\022\034\n\030RESULT_PERMISSION_DENIED\020"
-    "\013\022\036\n\032RESULT_COMPONENT_NOT_FOUND\020\014\022\024\n\020RES"
-    "ULT_READ_ONLY\020\r\022\033\n\027RESULT_TYPE_UNSUPPORT"
-    "ED\020\016\022\030\n\024RESULT_TYPE_MISMATCH\020\017\022\024\n\020RESULT"
-    "_READ_FAIL\020\020*D\n\017ProtocolVersion\022\027\n\023PROTO"
-    "COL_VERSION_V1\020\000\022\030\n\024PROTOCOL_VERSION_EXT"
-    "\020\0012\252\007\n\014ParamService\022`\n\013GetParamInt\022$.mav"
-    "sdk.rpc.param.GetParamIntRequest\032%.mavsd"
-    "k.rpc.param.GetParamIntResponse\"\004\200\265\030\001\022`\n"
-    "\013SetParamInt\022$.mavsdk.rpc.param.SetParam"
-    "IntRequest\032%.mavsdk.rpc.param.SetParamIn"
-    "tResponse\"\004\200\265\030\001\022f\n\rGetParamFloat\022&.mavsd"
-    "k.rpc.param.GetParamFloatRequest\032\'.mavsd"
-    "k.rpc.param.GetParamFloatResponse\"\004\200\265\030\001\022"
-    "f\n\rSetParamFloat\022&.mavsdk.rpc.param.SetP"
-    "aramFloatRequest\032\'.mavsdk.rpc.param.SetP"
-    "aramFloatResponse\"\004\200\265\030\001\022i\n\016GetParamCusto"
-    "m\022\'.mavsdk.rpc.param.GetParamCustomReque"
-    "st\032(.mavsdk.rpc.param.GetParamCustomResp"
-    "onse\"\004\200\265\030\001\022i\n\016SetParamCustom\022\'.mavsdk.rp"
-    "c.param.SetParamCustomRequest\032(.mavsdk.r"
-    "pc.param.SetParamCustomResponse\"\004\200\265\030\001\022c\n"
-    "\014GetAllParams\022%.mavsdk.rpc.param.GetAllP"
-    "aramsRequest\032&.mavsdk.rpc.param.GetAllPa"
-    "ramsResponse\"\004\200\265\030\001\022l\n\017SelectComponent\022(."
-    "mavsdk.rpc.param.SelectComponentRequest\032"
-    ").mavsdk.rpc.param.SelectComponentRespon"
-    "se\"\004\200\265\030\001\022]\n\nClearCache\022#.mavsdk.rpc.para"
-    "m.ClearCacheRequest\032$.mavsdk.rpc.param.C"
-    "learCacheResponse\"\004\200\265\030\001B\035\n\017io.mavsdk.par"
-    "amB\nParamProtob\006proto3"
+    ".param.ParamResult\"Y\n\010IntParam\022\014\n\004name\030\001"
+    " \001(\t\022\r\n\005value\030\002 \001(\005\022\025\n\rdefault_value\030\003 \001"
+    "(\005\022\031\n\021has_default_value\030\004 \001(\010\"[\n\nFloatPa"
+    "ram\022\014\n\004name\030\001 \001(\t\022\r\n\005value\030\002 \001(\002\022\025\n\rdefa"
+    "ult_value\030\003 \001(\002\022\031\n\021has_default_value\030\004 \001"
+    "(\010\"*\n\013CustomParam\022\014\n\004name\030\001 \001(\t\022\r\n\005value"
+    "\030\002 \001(\t\"\245\001\n\tAllParams\022.\n\nint_params\030\001 \003(\013"
+    "2\032.mavsdk.rpc.param.IntParam\0222\n\014float_pa"
+    "rams\030\002 \003(\0132\034.mavsdk.rpc.param.FloatParam"
+    "\0224\n\rcustom_params\030\003 \003(\0132\035.mavsdk.rpc.par"
+    "am.CustomParam\"\227\004\n\013ParamResult\0224\n\006result"
+    "\030\001 \001(\0162$.mavsdk.rpc.param.ParamResult.Re"
+    "sult\022\022\n\nresult_str\030\002 \001(\t\"\275\003\n\006Result\022\022\n\016R"
+    "ESULT_UNKNOWN\020\000\022\022\n\016RESULT_SUCCESS\020\001\022\022\n\016R"
+    "ESULT_TIMEOUT\020\002\022\033\n\027RESULT_CONNECTION_ERR"
+    "OR\020\003\022\025\n\021RESULT_WRONG_TYPE\020\004\022\036\n\032RESULT_PA"
+    "RAM_NAME_TOO_LONG\020\005\022\024\n\020RESULT_NO_SYSTEM\020"
+    "\006\022\037\n\033RESULT_PARAM_VALUE_TOO_LONG\020\007\022\021\n\rRE"
+    "SULT_FAILED\020\010\022\031\n\025RESULT_DOES_NOT_EXIST\020\t"
+    "\022\035\n\031RESULT_VALUE_OUT_OF_RANGE\020\n\022\034\n\030RESUL"
+    "T_PERMISSION_DENIED\020\013\022\036\n\032RESULT_COMPONEN"
+    "T_NOT_FOUND\020\014\022\024\n\020RESULT_READ_ONLY\020\r\022\033\n\027R"
+    "ESULT_TYPE_UNSUPPORTED\020\016\022\030\n\024RESULT_TYPE_"
+    "MISMATCH\020\017\022\024\n\020RESULT_READ_FAIL\020\020*D\n\017Prot"
+    "ocolVersion\022\027\n\023PROTOCOL_VERSION_V1\020\000\022\030\n\024"
+    "PROTOCOL_VERSION_EXT\020\0012\252\007\n\014ParamService\022"
+    "`\n\013GetParamInt\022$.mavsdk.rpc.param.GetPar"
+    "amIntRequest\032%.mavsdk.rpc.param.GetParam"
+    "IntResponse\"\004\200\265\030\001\022`\n\013SetParamInt\022$.mavsd"
+    "k.rpc.param.SetParamIntRequest\032%.mavsdk."
+    "rpc.param.SetParamIntResponse\"\004\200\265\030\001\022f\n\rG"
+    "etParamFloat\022&.mavsdk.rpc.param.GetParam"
+    "FloatRequest\032\'.mavsdk.rpc.param.GetParam"
+    "FloatResponse\"\004\200\265\030\001\022f\n\rSetParamFloat\022&.m"
+    "avsdk.rpc.param.SetParamFloatRequest\032\'.m"
+    "avsdk.rpc.param.SetParamFloatResponse\"\004\200"
+    "\265\030\001\022i\n\016GetParamCustom\022\'.mavsdk.rpc.param"
+    ".GetParamCustomRequest\032(.mavsdk.rpc.para"
+    "m.GetParamCustomResponse\"\004\200\265\030\001\022i\n\016SetPar"
+    "amCustom\022\'.mavsdk.rpc.param.SetParamCust"
+    "omRequest\032(.mavsdk.rpc.param.SetParamCus"
+    "tomResponse\"\004\200\265\030\001\022c\n\014GetAllParams\022%.mavs"
+    "dk.rpc.param.GetAllParamsRequest\032&.mavsd"
+    "k.rpc.param.GetAllParamsResponse\"\004\200\265\030\001\022l"
+    "\n\017SelectComponent\022(.mavsdk.rpc.param.Sel"
+    "ectComponentRequest\032).mavsdk.rpc.param.S"
+    "electComponentResponse\"\004\200\265\030\001\022]\n\nClearCac"
+    "he\022#.mavsdk.rpc.param.ClearCacheRequest\032"
+    "$.mavsdk.rpc.param.ClearCacheResponse\"\004\200"
+    "\265\030\001B\035\n\017io.mavsdk.paramB\nParamProtob\006prot"
+    "o3"
 };
 static const ::_pbi::DescriptorTable* const descriptor_table_param_2fparam_2eproto_deps[1] =
     {
@@ -1008,7 +1019,7 @@ static ::absl::once_flag descriptor_table_param_2fparam_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_param_2fparam_2eproto = {
     false,
     false,
-    3102,
+    3202,
     descriptor_table_protodef_param_2fparam_2eproto,
     "param/param.proto",
     &descriptor_table_param_2fparam_2eproto_once,
@@ -5371,7 +5382,13 @@ IntParam::IntParam(
   _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
       from._internal_metadata_);
   new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
-  _impl_.value_ = from._impl_.value_;
+  ::memcpy(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, value_),
+           reinterpret_cast<const char *>(&from._impl_) +
+               offsetof(Impl_, value_),
+           offsetof(Impl_, has_default_value_) -
+               offsetof(Impl_, value_) +
+               sizeof(Impl_::has_default_value_));
 
   // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.param.IntParam)
 }
@@ -5383,7 +5400,12 @@ inline PROTOBUF_NDEBUG_INLINE IntParam::Impl_::Impl_(
 
 inline void IntParam::SharedCtor(::_pb::Arena* arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
-  _impl_.value_ = {};
+  ::memset(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, value_),
+           0,
+           offsetof(Impl_, has_default_value_) -
+               offsetof(Impl_, value_) +
+               sizeof(Impl_::has_default_value_));
 }
 IntParam::~IntParam() {
   // @@protoc_insertion_point(destructor:mavsdk.rpc.param.IntParam)
@@ -5433,15 +5455,15 @@ const ::google::protobuf::internal::ClassData* IntParam::GetClassData() const {
   return _class_data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<1, 2, 0, 38, 2> IntParam::_table_ = {
+const ::_pbi::TcParseTable<2, 4, 0, 38, 2> IntParam::_table_ = {
   {
     0,  // no _has_bits_
     0, // no _extensions_
-    2, 8,  // max_field_number, fast_idx_mask
+    4, 24,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
-    4294967292,  // skipmap
+    4294967280,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    2,  // num_field_entries
+    4,  // num_field_entries
     0,  // num_aux_entries
     offsetof(decltype(_table_), field_names),  // no aux_entries
     _class_data_.base(),
@@ -5451,12 +5473,18 @@ const ::_pbi::TcParseTable<1, 2, 0, 38, 2> IntParam::_table_ = {
     ::_pbi::TcParser::GetTable<::mavsdk::rpc::param::IntParam>(),  // to_prefetch
     #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
   }, {{
-    // int32 value = 2;
-    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(IntParam, _impl_.value_), 63>(),
-     {16, 63, 0, PROTOBUF_FIELD_OFFSET(IntParam, _impl_.value_)}},
+    // bool has_default_value = 4;
+    {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(IntParam, _impl_.has_default_value_), 63>(),
+     {32, 63, 0, PROTOBUF_FIELD_OFFSET(IntParam, _impl_.has_default_value_)}},
     // string name = 1;
     {::_pbi::TcParser::FastUS1,
      {10, 63, 0, PROTOBUF_FIELD_OFFSET(IntParam, _impl_.name_)}},
+    // int32 value = 2;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(IntParam, _impl_.value_), 63>(),
+     {16, 63, 0, PROTOBUF_FIELD_OFFSET(IntParam, _impl_.value_)}},
+    // int32 default_value = 3;
+    {::_pbi::TcParser::SingularVarintNoZag1<::uint32_t, offsetof(IntParam, _impl_.default_value_), 63>(),
+     {24, 63, 0, PROTOBUF_FIELD_OFFSET(IntParam, _impl_.default_value_)}},
   }}, {{
     65535, 65535
   }}, {{
@@ -5466,6 +5494,12 @@ const ::_pbi::TcParseTable<1, 2, 0, 38, 2> IntParam::_table_ = {
     // int32 value = 2;
     {PROTOBUF_FIELD_OFFSET(IntParam, _impl_.value_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // int32 default_value = 3;
+    {PROTOBUF_FIELD_OFFSET(IntParam, _impl_.default_value_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kInt32)},
+    // bool has_default_value = 4;
+    {PROTOBUF_FIELD_OFFSET(IntParam, _impl_.has_default_value_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kBool)},
   }},
   // no aux_entries
   {{
@@ -5483,7 +5517,9 @@ PROTOBUF_NOINLINE void IntParam::Clear() {
   (void) cached_has_bits;
 
   _impl_.name_.ClearToEmpty();
-  _impl_.value_ = 0;
+  ::memset(&_impl_.value_, 0, static_cast<::size_t>(
+      reinterpret_cast<char*>(&_impl_.has_default_value_) -
+      reinterpret_cast<char*>(&_impl_.value_)) + sizeof(_impl_.has_default_value_));
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
 
@@ -5515,6 +5551,20 @@ PROTOBUF_NOINLINE void IntParam::Clear() {
             target = ::google::protobuf::internal::WireFormatLite::
                 WriteInt32ToArrayWithField<2>(
                     stream, this_._internal_value(), target);
+          }
+
+          // int32 default_value = 3;
+          if (this_._internal_default_value() != 0) {
+            target = ::google::protobuf::internal::WireFormatLite::
+                WriteInt32ToArrayWithField<3>(
+                    stream, this_._internal_default_value(), target);
+          }
+
+          // bool has_default_value = 4;
+          if (this_._internal_has_default_value() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteBoolToArray(
+                4, this_._internal_has_default_value(), target);
           }
 
           if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
@@ -5552,6 +5602,15 @@ PROTOBUF_NOINLINE void IntParam::Clear() {
               total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
                   this_._internal_value());
             }
+            // int32 default_value = 3;
+            if (this_._internal_default_value() != 0) {
+              total_size += ::_pbi::WireFormatLite::Int32SizePlusOne(
+                  this_._internal_default_value());
+            }
+            // bool has_default_value = 4;
+            if (this_._internal_has_default_value() != 0) {
+              total_size += 2;
+            }
           }
           return this_.MaybeComputeUnknownFieldsSize(total_size,
                                                      &this_._impl_._cached_size_);
@@ -5571,6 +5630,12 @@ void IntParam::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google
   if (from._internal_value() != 0) {
     _this->_impl_.value_ = from._impl_.value_;
   }
+  if (from._internal_default_value() != 0) {
+    _this->_impl_.default_value_ = from._impl_.default_value_;
+  }
+  if (from._internal_has_default_value() != 0) {
+    _this->_impl_.has_default_value_ = from._impl_.has_default_value_;
+  }
   _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
 }
 
@@ -5588,7 +5653,12 @@ void IntParam::InternalSwap(IntParam* PROTOBUF_RESTRICT other) {
   ABSL_DCHECK_EQ(arena, other->GetArena());
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.name_, &other->_impl_.name_, arena);
-        swap(_impl_.value_, other->_impl_.value_);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(IntParam, _impl_.has_default_value_)
+      + sizeof(IntParam::_impl_.has_default_value_)
+      - PROTOBUF_FIELD_OFFSET(IntParam, _impl_.value_)>(
+          reinterpret_cast<char*>(&_impl_.value_),
+          reinterpret_cast<char*>(&other->_impl_.value_));
 }
 
 ::google::protobuf::Metadata IntParam::GetMetadata() const {
@@ -5628,7 +5698,13 @@ FloatParam::FloatParam(
   _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
       from._internal_metadata_);
   new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
-  _impl_.value_ = from._impl_.value_;
+  ::memcpy(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, value_),
+           reinterpret_cast<const char *>(&from._impl_) +
+               offsetof(Impl_, value_),
+           offsetof(Impl_, has_default_value_) -
+               offsetof(Impl_, value_) +
+               sizeof(Impl_::has_default_value_));
 
   // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.param.FloatParam)
 }
@@ -5640,7 +5716,12 @@ inline PROTOBUF_NDEBUG_INLINE FloatParam::Impl_::Impl_(
 
 inline void FloatParam::SharedCtor(::_pb::Arena* arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
-  _impl_.value_ = {};
+  ::memset(reinterpret_cast<char *>(&_impl_) +
+               offsetof(Impl_, value_),
+           0,
+           offsetof(Impl_, has_default_value_) -
+               offsetof(Impl_, value_) +
+               sizeof(Impl_::has_default_value_));
 }
 FloatParam::~FloatParam() {
   // @@protoc_insertion_point(destructor:mavsdk.rpc.param.FloatParam)
@@ -5690,15 +5771,15 @@ const ::google::protobuf::internal::ClassData* FloatParam::GetClassData() const 
   return _class_data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<1, 2, 0, 40, 2> FloatParam::_table_ = {
+const ::_pbi::TcParseTable<2, 4, 0, 40, 2> FloatParam::_table_ = {
   {
     0,  // no _has_bits_
     0, // no _extensions_
-    2, 8,  // max_field_number, fast_idx_mask
+    4, 24,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
-    4294967292,  // skipmap
+    4294967280,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    2,  // num_field_entries
+    4,  // num_field_entries
     0,  // num_aux_entries
     offsetof(decltype(_table_), field_names),  // no aux_entries
     _class_data_.base(),
@@ -5708,12 +5789,18 @@ const ::_pbi::TcParseTable<1, 2, 0, 40, 2> FloatParam::_table_ = {
     ::_pbi::TcParser::GetTable<::mavsdk::rpc::param::FloatParam>(),  // to_prefetch
     #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
   }, {{
-    // float value = 2;
-    {::_pbi::TcParser::FastF32S1,
-     {21, 63, 0, PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.value_)}},
+    // bool has_default_value = 4;
+    {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(FloatParam, _impl_.has_default_value_), 63>(),
+     {32, 63, 0, PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.has_default_value_)}},
     // string name = 1;
     {::_pbi::TcParser::FastUS1,
      {10, 63, 0, PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.name_)}},
+    // float value = 2;
+    {::_pbi::TcParser::FastF32S1,
+     {21, 63, 0, PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.value_)}},
+    // float default_value = 3;
+    {::_pbi::TcParser::FastF32S1,
+     {29, 63, 0, PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.default_value_)}},
   }}, {{
     65535, 65535
   }}, {{
@@ -5723,6 +5810,12 @@ const ::_pbi::TcParseTable<1, 2, 0, 40, 2> FloatParam::_table_ = {
     // float value = 2;
     {PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.value_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kFloat)},
+    // float default_value = 3;
+    {PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.default_value_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kFloat)},
+    // bool has_default_value = 4;
+    {PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.has_default_value_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kBool)},
   }},
   // no aux_entries
   {{
@@ -5740,7 +5833,9 @@ PROTOBUF_NOINLINE void FloatParam::Clear() {
   (void) cached_has_bits;
 
   _impl_.name_.ClearToEmpty();
-  _impl_.value_ = 0;
+  ::memset(&_impl_.value_, 0, static_cast<::size_t>(
+      reinterpret_cast<char*>(&_impl_.has_default_value_) -
+      reinterpret_cast<char*>(&_impl_.value_)) + sizeof(_impl_.has_default_value_));
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
 
@@ -5772,6 +5867,20 @@ PROTOBUF_NOINLINE void FloatParam::Clear() {
             target = stream->EnsureSpace(target);
             target = ::_pbi::WireFormatLite::WriteFloatToArray(
                 2, this_._internal_value(), target);
+          }
+
+          // float default_value = 3;
+          if (::absl::bit_cast<::uint32_t>(this_._internal_default_value()) != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteFloatToArray(
+                3, this_._internal_default_value(), target);
+          }
+
+          // bool has_default_value = 4;
+          if (this_._internal_has_default_value() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteBoolToArray(
+                4, this_._internal_has_default_value(), target);
           }
 
           if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
@@ -5808,6 +5917,14 @@ PROTOBUF_NOINLINE void FloatParam::Clear() {
             if (::absl::bit_cast<::uint32_t>(this_._internal_value()) != 0) {
               total_size += 5;
             }
+            // float default_value = 3;
+            if (::absl::bit_cast<::uint32_t>(this_._internal_default_value()) != 0) {
+              total_size += 5;
+            }
+            // bool has_default_value = 4;
+            if (this_._internal_has_default_value() != 0) {
+              total_size += 2;
+            }
           }
           return this_.MaybeComputeUnknownFieldsSize(total_size,
                                                      &this_._impl_._cached_size_);
@@ -5827,6 +5944,12 @@ void FloatParam::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::goog
   if (::absl::bit_cast<::uint32_t>(from._internal_value()) != 0) {
     _this->_impl_.value_ = from._impl_.value_;
   }
+  if (::absl::bit_cast<::uint32_t>(from._internal_default_value()) != 0) {
+    _this->_impl_.default_value_ = from._impl_.default_value_;
+  }
+  if (from._internal_has_default_value() != 0) {
+    _this->_impl_.has_default_value_ = from._impl_.has_default_value_;
+  }
   _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
 }
 
@@ -5844,7 +5967,12 @@ void FloatParam::InternalSwap(FloatParam* PROTOBUF_RESTRICT other) {
   ABSL_DCHECK_EQ(arena, other->GetArena());
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.name_, &other->_impl_.name_, arena);
-        swap(_impl_.value_, other->_impl_.value_);
+  ::google::protobuf::internal::memswap<
+      PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.has_default_value_)
+      + sizeof(FloatParam::_impl_.has_default_value_)
+      - PROTOBUF_FIELD_OFFSET(FloatParam, _impl_.value_)>(
+          reinterpret_cast<char*>(&_impl_.value_),
+          reinterpret_cast<char*>(&other->_impl_.value_));
 }
 
 ::google::protobuf::Metadata FloatParam::GetMetadata() const {

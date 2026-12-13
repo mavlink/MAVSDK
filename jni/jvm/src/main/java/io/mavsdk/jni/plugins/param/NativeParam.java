@@ -17,26 +17,38 @@ public final class NativeParam {
     public static final class IntParam {
         public final String name;
         public final int value;
+        public final int defaultValue;
+        public final boolean hasDefaultValue;
 
         public IntParam(
             String name,
-            int value
+            int value,
+            int defaultValue,
+            boolean hasDefaultValue
         ) {
             this.name = name;
             this.value = value;
+            this.defaultValue = defaultValue;
+            this.hasDefaultValue = hasDefaultValue;
         }
     }
 
     public static final class FloatParam {
         public final String name;
         public final float value;
+        public final float defaultValue;
+        public final boolean hasDefaultValue;
 
         public FloatParam(
             String name,
-            float value
+            float value,
+            float defaultValue,
+            boolean hasDefaultValue
         ) {
             this.name = name;
             this.value = value;
+            this.defaultValue = defaultValue;
+            this.hasDefaultValue = hasDefaultValue;
         }
     }
 

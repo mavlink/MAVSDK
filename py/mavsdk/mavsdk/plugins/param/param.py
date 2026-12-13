@@ -82,6 +82,8 @@ class IntParamCStruct(ctypes.Structure):
     _fields_ = [
         ("name", ctypes.c_char_p),
         ("value", ctypes.c_int32),
+        ("default_value", ctypes.c_int32),
+        ("has_default_value", ctypes.c_bool),
     ]
 
 
@@ -94,6 +96,8 @@ class FloatParamCStruct(ctypes.Structure):
     _fields_ = [
         ("name", ctypes.c_char_p),
         ("value", ctypes.c_float),
+        ("default_value", ctypes.c_float),
+        ("has_default_value", ctypes.c_bool),
     ]
 
 
@@ -131,9 +135,15 @@ class IntParam:
     Type for integer parameters.
     """
 
-    def __init__(self, name=None, value=None):
+    def __init__(
+        self, name=None, value=None, default_value=None, has_default_value=None
+    ):
         self.name = name if name is not None else ""
         self.value = value if value is not None else 0
+        self.default_value = default_value if default_value is not None else 0
+        self.has_default_value = (
+            has_default_value if has_default_value is not None else False
+        )
 
     @classmethod
     def from_c_struct(cls, c_struct):
@@ -141,6 +151,8 @@ class IntParam:
         instance = cls()
         instance.name = c_struct.name.decode("utf-8")
         instance.value = c_struct.value
+        instance.default_value = c_struct.default_value
+        instance.has_default_value = c_struct.has_default_value
         return instance
 
     def to_c_struct(self):
@@ -148,12 +160,16 @@ class IntParam:
         c_struct = IntParamCStruct()
         c_struct.name = self.name.encode("utf-8")
         c_struct.value = self.value
+        c_struct.default_value = self.default_value
+        c_struct.has_default_value = self.has_default_value
         return c_struct
 
     def __str__(self):
         fields = []
         fields.append(f"name={self.name}")
         fields.append(f"value={self.value}")
+        fields.append(f"default_value={self.default_value}")
+        fields.append(f"has_default_value={self.has_default_value}")
         return f"IntParam({', '.join(fields)})"
 
 
@@ -162,9 +178,15 @@ class FloatParam:
     Type for float parameters.
     """
 
-    def __init__(self, name=None, value=None):
+    def __init__(
+        self, name=None, value=None, default_value=None, has_default_value=None
+    ):
         self.name = name if name is not None else ""
         self.value = value if value is not None else 0.0
+        self.default_value = default_value if default_value is not None else 0.0
+        self.has_default_value = (
+            has_default_value if has_default_value is not None else False
+        )
 
     @classmethod
     def from_c_struct(cls, c_struct):
@@ -172,6 +194,8 @@ class FloatParam:
         instance = cls()
         instance.name = c_struct.name.decode("utf-8")
         instance.value = c_struct.value
+        instance.default_value = c_struct.default_value
+        instance.has_default_value = c_struct.has_default_value
         return instance
 
     def to_c_struct(self):
@@ -179,12 +203,16 @@ class FloatParam:
         c_struct = FloatParamCStruct()
         c_struct.name = self.name.encode("utf-8")
         c_struct.value = self.value
+        c_struct.default_value = self.default_value
+        c_struct.has_default_value = self.has_default_value
         return c_struct
 
     def __str__(self):
         fields = []
         fields.append(f"name={self.name}")
         fields.append(f"value={self.value}")
+        fields.append(f"default_value={self.default_value}")
+        fields.append(f"has_default_value={self.has_default_value}")
         return f"FloatParam({', '.join(fields)})"
 
 

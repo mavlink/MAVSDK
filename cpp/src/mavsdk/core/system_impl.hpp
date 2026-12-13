@@ -216,7 +216,7 @@ public:
         std::optional<uint8_t> maybe_component_id = {},
         bool extended = false);
 
-    std::pair<MavlinkParameterClient::Result, std::map<std::string, ParamValue>>
+    std::pair<MavlinkParameterClient::Result, MavlinkParameterClient::AllParams>
     get_all_params(std::optional<uint8_t> maybe_component_id = {}, bool extended = false);
 
     MavlinkParameterClient::Result set_param_custom(

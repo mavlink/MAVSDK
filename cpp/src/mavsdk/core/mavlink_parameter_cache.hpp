@@ -18,6 +18,7 @@ public:
         std::string id;
         ParamValue value;
         uint16_t index; // matches the index when in a vector
+        std::optional<ParamValue> default_value{};
     };
 
     enum class AddNewParamResult {
@@ -25,8 +26,11 @@ public:
         AlreadyExists,
         TooManyParams,
     };
-    AddNewParamResult
-    add_new_param(const std::string& param_id, ParamValue value, int16_t index = -1);
+    AddNewParamResult add_new_param(
+        const std::string& param_id,
+        ParamValue value,
+        int16_t index = -1,
+        std::optional<ParamValue> default_value = {});
 
     enum class UpdateExistingParamResult {
         Ok,
@@ -38,6 +42,8 @@ public:
     [[nodiscard]] std::vector<Param> all_parameters(bool including_extended) const;
     [[nodiscard]] std::map<std::string, ParamValue>
     all_parameters_map(bool including_extended) const;
+    [[nodiscard]] std::map<std::string, ParamValue>
+    all_parameter_defaults_map(bool including_extended) const;
 
     [[nodiscard]] std::optional<Param>
     param_by_id(const std::string& param_id, bool including_extended) const;

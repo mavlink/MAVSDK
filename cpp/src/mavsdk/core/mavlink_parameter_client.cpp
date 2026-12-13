@@ -433,17 +433,17 @@ void MavlinkParameterClient::get_all_params_async(GetAllParamsCallback callback,
     });
 }
 
-std::pair<MavlinkParameterClient::Result, std::map<std::string, ParamValue>>
+std::pair<MavlinkParameterClient::Result, MavlinkParameterClient::AllParams>
 MavlinkParameterClient::get_all_params()
 {
-    std::promise<std::pair<MavlinkParameterClient::Result, std::map<std::string, ParamValue>>> prom;
+    std::promise<std::pair<MavlinkParameterClient::Result, AllParams>> prom;
     auto res = prom.get_future();
     get_all_params_async(
         // Make sure to NOT use a reference for all_params here, pass by value.
         // Since for example on a timeout, the empty all_params result is constructed in-place and
         // then goes out of scope when the callback returns.
-        [&prom](Result result, std::map<std::string, ParamValue> set) {
-            prom.set_value({result, std::move(set)});
+        [&prom](Result result, AllParams all_params) {
+            prom.set_value({result, std::move(all_params)});
         },
         this);
     auto ret = res.get();
@@ -1028,9 +1028,7 @@ void MavlinkParameterClient::process_param_ext_value(const mavlink_message_t& me
                                 asio::post(_io_context, [this] { do_work(); });
                             }
                             if (item.callback) {
-                                item.callback(
-                                    Result::Success,
-                                    _param_cache.all_parameters_map(_use_extended));
+                                item.callback(Result::Success, all_params_from_cache());
                             }
                         } else {
                             if (_parameter_debugging) {
@@ -1607,8 +1605,7 @@ void MavlinkParameterClient::finish_get_all(WorkItemGetAll& item, Result result)
 
     // The work item is gone after pop_front().
     const auto callback = item.callback;
-    auto params = (result == Result::Success) ? _param_cache.all_parameters_map(_use_extended) :
-                                                std::map<std::string, ParamValue>{};
+    auto params = (result == Result::Success) ? all_params_from_cache() : AllParams{};
 
     _work_queue.pop_front();
     if (!_work_queue.empty()) {
@@ -1677,7 +1674,9 @@ void MavlinkParameterClient::store_to_disk_cache(uint32_t hash)
     std::vector<ParamPckEntry> entries;
     entries.reserve(params.size());
     for (auto& param : params) {
-        entries.push_back(ParamPckEntry{std::move(param.id), std::move(param.value), {}});
+        entries.push_back(
+            ParamPckEntry{
+                std::move(param.id), std::move(param.value), std::move(param.default_value)});
     }
 
     const auto maybe_data = write_param_pck(entries);
@@ -1719,7 +1718,7 @@ bool MavlinkParameterClient::add_packed_params(const std::vector<uint8_t>& data)
     _param_cache.clear();
     int16_t index = 0;
     for (const auto& entry : maybe_entries.value()) {
-        if (_param_cache.add_new_param(entry.name, entry.value, index) !=
+        if (_param_cache.add_new_param(entry.name, entry.value, index, entry.default_value) !=
             MavlinkParameterCache::AddNewParamResult::Ok) {
             _param_cache.clear();
             return false;
@@ -1773,6 +1772,13 @@ bool MavlinkParameterClient::validate_id_or_index(
         }
     }
     return true;
+}
+
+MavlinkParameterClient::AllParams MavlinkParameterClient::all_params_from_cache() const
+{
+    return AllParams{
+        _param_cache.all_parameters_map(_use_extended),
+        _param_cache.all_parameter_defaults_map(_use_extended)};
 }
 
 } // namespace mavsdk

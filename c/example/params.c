@@ -24,12 +24,14 @@ void print_usage(const char* bin_name)
     fprintf(stderr, "\n");
     fprintf(stderr, "Actions:\n");
     fprintf(stderr, "  get_all:          Print all parameters\n");
+    fprintf(stderr, "  get_changed:      Print parameters that differ from their default\n");
     fprintf(stderr, "  get <param name>: Get one param\n");
     fprintf(stderr, "  set <param name> <value>: Set one param\n");
 }
 
 typedef enum {
     ACTION_GET_ALL,
+    ACTION_GET_CHANGED,
     ACTION_GET,
     ACTION_SET,
 } Action;
@@ -60,6 +62,12 @@ bool parse_args(int argc, char** argv, Args* args)
             return false;
         }
         args->action = ACTION_GET_ALL;
+    } else if (strcmp(action_str, "get_changed") == 0) {
+        if (argc != 3) {
+            fprintf(stderr, "get_changed takes no additional arguments\n");
+            return false;
+        }
+        args->action = ACTION_GET_CHANGED;
     } else if (strcmp(action_str, "get") == 0) {
         if (argc != 4) {
             fprintf(stderr, "get requires a parameter name\n");
@@ -99,6 +107,40 @@ void get_all(mavsdk_param_t param)
     }
 
     // Clean up
+    mavsdk_param_all_params_destroy(&all_params);
+}
+
+void get_changed(mavsdk_param_t param)
+{
+    mavsdk_param_all_params_t all_params;
+    mavsdk_param_get_all_params(param, &all_params);
+
+    // Defaults are only available if the autopilot supports downloading params using FTP
+    // (e.g. ArduPilot, or PX4 newer than v1.18).
+    size_t without_default = 0;
+
+    for (size_t i = 0; i < all_params.int_params_size; i++) {
+        const mavsdk_param_int_param_t* p = &all_params.int_params[i];
+        if (!p->has_default_value) {
+            without_default++;
+        } else if (p->value != p->default_value) {
+            printf("%s: %d (default: %d)\n", p->name, p->value, p->default_value);
+        }
+    }
+
+    for (size_t i = 0; i < all_params.float_params_size; i++) {
+        const mavsdk_param_float_param_t* p = &all_params.float_params[i];
+        if (!p->has_default_value) {
+            without_default++;
+        } else if (p->value != p->default_value) {
+            printf("%s: %f (default: %f)\n", p->name, p->value, p->default_value);
+        }
+    }
+
+    if (without_default > 0) {
+        printf("%zu params without known default\n", without_default);
+    }
+
     mavsdk_param_all_params_destroy(&all_params);
 }
 
@@ -272,6 +314,10 @@ int main(int argc, char** argv)
     switch (args.action) {
         case ACTION_GET_ALL:
             get_all(param);
+            break;
+
+        case ACTION_GET_CHANGED:
+            get_changed(param);
             break;
 
         case ACTION_GET:

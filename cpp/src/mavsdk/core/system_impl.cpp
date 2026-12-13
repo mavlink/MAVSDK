@@ -824,7 +824,7 @@ MavlinkParameterClient::Result SystemImpl::set_param_custom(
         ->set_param_custom(name, value);
 }
 
-std::pair<MavlinkParameterClient::Result, std::map<std::string, ParamValue>>
+std::pair<MavlinkParameterClient::Result, MavlinkParameterClient::AllParams>
 SystemImpl::get_all_params(std::optional<uint8_t> maybe_component_id, bool extended)
 {
     return param_sender(maybe_component_id ? maybe_component_id.value() : 1, extended)
@@ -1678,7 +1678,7 @@ bool SystemImpl::download_packed_params(
     const auto tmp_dir = maybe_tmp_dir.value();
 
     _mavlink_ftp_client.download_async(
-        "@PARAM/param.pck",
+        "@PARAM/param.pck?withdefaults=1",
         utf8_string(tmp_dir),
         true,
         [tmp_dir, callback = std::move(callback)](

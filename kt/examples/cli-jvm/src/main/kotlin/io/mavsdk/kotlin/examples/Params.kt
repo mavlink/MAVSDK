@@ -9,6 +9,7 @@ import kotlinx.coroutines.*
  *
  * Usage (hardcoded for simplicity — adapt as needed):
  *   action = "get_all"     → list all int, float, and custom parameters
+ *   action = "get_changed" → list parameters that differ from their default
  *   action = "get"         → read a single int or float parameter
  *   action = "set_int"     → write an integer parameter
  *   action = "set_float"   → write a float parameter
@@ -37,10 +38,11 @@ fun params(action: String = "get_all", paramName: String = "", value: String = "
         val param = system.param
         when (action) {
             "get_all" -> getAllParams(param)
+            "get_changed" -> getChangedParams(param)
             "get" -> getParam(param, paramName)
             "set_int" -> setIntParam(param, paramName, value.toInt())
             "set_float" -> setFloatParam(param, paramName, value.toFloat())
-            else -> println("Unknown action '$action'. Use: get_all / get / set_int / set_float")
+            else -> println("Unknown action '$action'. Use: get_all / get_changed / get / set_int / set_float")
         }
     }
 }
@@ -81,6 +83,33 @@ private fun getAllParams(param: Param) {
     if (all.customParams.isNotEmpty()) {
         println("Custom params (${all.customParams.size}):")
         all.customParams.forEach { println("  ${it.name} = ${it.value}") }
+    }
+}
+
+private fun getChangedParams(param: Param) {
+    val all = param.getAllParams()
+
+    // Defaults are only available if the autopilot supports downloading params using FTP
+    // (e.g. ArduPilot, or PX4 newer than v1.18).
+    var withoutDefault = 0
+
+    all.intParams.forEach {
+        if (!it.hasDefaultValue) {
+            withoutDefault++
+        } else if (it.value != it.defaultValue) {
+            println("  ${it.name} = ${it.value} (default: ${it.defaultValue})")
+        }
+    }
+    all.floatParams.forEach {
+        if (!it.hasDefaultValue) {
+            withoutDefault++
+        } else if (it.value != it.defaultValue) {
+            println("  ${it.name} = ${it.value} (default: ${it.defaultValue})")
+        }
+    }
+
+    if (withoutDefault > 0) {
+        println("$withoutDefault params without known default")
     }
 }
 

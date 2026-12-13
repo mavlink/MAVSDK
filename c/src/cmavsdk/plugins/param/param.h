@@ -48,6 +48,10 @@ typedef struct CMAVSDK_EXPORT {
     char* name;
     /**  Value of the parameter */
     int32_t value;
+    /**  Default value of the parameter, only valid if has_default_value is set */
+    int32_t default_value;
+    /**  Whether the default value is known */
+    bool has_default_value;
 } mavsdk_param_int_param_t;
 
 /**
@@ -87,6 +91,10 @@ typedef struct CMAVSDK_EXPORT {
     char* name;
     /**  Value of the parameter */
     float value;
+    /**  Default value of the parameter, only valid if has_default_value is set */
+    float default_value;
+    /**  Whether the default value is known */
+    bool has_default_value;
 } mavsdk_param_float_param_t;
 
 /**

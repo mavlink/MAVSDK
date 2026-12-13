@@ -1452,6 +1452,8 @@ class IntParam final
   enum : int {
     kNameFieldNumber = 1,
     kValueFieldNumber = 2,
+    kDefaultValueFieldNumber = 3,
+    kHasDefaultValueFieldNumber = 4,
   };
   // string name = 1;
   void clear_name() ;
@@ -1479,12 +1481,32 @@ class IntParam final
   void _internal_set_value(::int32_t value);
 
   public:
+  // int32 default_value = 3;
+  void clear_default_value() ;
+  ::int32_t default_value() const;
+  void set_default_value(::int32_t value);
+
+  private:
+  ::int32_t _internal_default_value() const;
+  void _internal_set_default_value(::int32_t value);
+
+  public:
+  // bool has_default_value = 4;
+  void clear_has_default_value() ;
+  bool has_default_value() const;
+  void set_has_default_value(bool value);
+
+  private:
+  bool _internal_has_default_value() const;
+  void _internal_set_has_default_value(bool value);
+
+  public:
   // @@protoc_insertion_point(class_scope:mavsdk.rpc.param.IntParam)
  private:
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      1, 2, 0,
+      2, 4, 0,
       38, 2>
       _table_;
 
@@ -1504,6 +1526,8 @@ class IntParam final
                           const IntParam& from_msg);
     ::google::protobuf::internal::ArenaStringPtr name_;
     ::int32_t value_;
+    ::int32_t default_value_;
+    bool has_default_value_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -2398,6 +2422,8 @@ class FloatParam final
   enum : int {
     kNameFieldNumber = 1,
     kValueFieldNumber = 2,
+    kDefaultValueFieldNumber = 3,
+    kHasDefaultValueFieldNumber = 4,
   };
   // string name = 1;
   void clear_name() ;
@@ -2425,12 +2451,32 @@ class FloatParam final
   void _internal_set_value(float value);
 
   public:
+  // float default_value = 3;
+  void clear_default_value() ;
+  float default_value() const;
+  void set_default_value(float value);
+
+  private:
+  float _internal_default_value() const;
+  void _internal_set_default_value(float value);
+
+  public:
+  // bool has_default_value = 4;
+  void clear_has_default_value() ;
+  bool has_default_value() const;
+  void set_has_default_value(bool value);
+
+  private:
+  bool _internal_has_default_value() const;
+  void _internal_set_has_default_value(bool value);
+
+  public:
   // @@protoc_insertion_point(class_scope:mavsdk.rpc.param.FloatParam)
  private:
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      1, 2, 0,
+      2, 4, 0,
       40, 2>
       _table_;
 
@@ -2450,6 +2496,8 @@ class FloatParam final
                           const FloatParam& from_msg);
     ::google::protobuf::internal::ArenaStringPtr name_;
     float value_;
+    float default_value_;
+    bool has_default_value_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -6407,6 +6455,50 @@ inline void IntParam::_internal_set_value(::int32_t value) {
   _impl_.value_ = value;
 }
 
+// int32 default_value = 3;
+inline void IntParam::clear_default_value() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.default_value_ = 0;
+}
+inline ::int32_t IntParam::default_value() const {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.param.IntParam.default_value)
+  return _internal_default_value();
+}
+inline void IntParam::set_default_value(::int32_t value) {
+  _internal_set_default_value(value);
+  // @@protoc_insertion_point(field_set:mavsdk.rpc.param.IntParam.default_value)
+}
+inline ::int32_t IntParam::_internal_default_value() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.default_value_;
+}
+inline void IntParam::_internal_set_default_value(::int32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.default_value_ = value;
+}
+
+// bool has_default_value = 4;
+inline void IntParam::clear_has_default_value() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.has_default_value_ = false;
+}
+inline bool IntParam::has_default_value() const {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.param.IntParam.has_default_value)
+  return _internal_has_default_value();
+}
+inline void IntParam::set_has_default_value(bool value) {
+  _internal_set_has_default_value(value);
+  // @@protoc_insertion_point(field_set:mavsdk.rpc.param.IntParam.has_default_value)
+}
+inline bool IntParam::_internal_has_default_value() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.has_default_value_;
+}
+inline void IntParam::_internal_set_has_default_value(bool value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.has_default_value_ = value;
+}
+
 // -------------------------------------------------------------------
 
 // FloatParam
@@ -6479,6 +6571,50 @@ inline float FloatParam::_internal_value() const {
 inline void FloatParam::_internal_set_value(float value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.value_ = value;
+}
+
+// float default_value = 3;
+inline void FloatParam::clear_default_value() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.default_value_ = 0;
+}
+inline float FloatParam::default_value() const {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.param.FloatParam.default_value)
+  return _internal_default_value();
+}
+inline void FloatParam::set_default_value(float value) {
+  _internal_set_default_value(value);
+  // @@protoc_insertion_point(field_set:mavsdk.rpc.param.FloatParam.default_value)
+}
+inline float FloatParam::_internal_default_value() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.default_value_;
+}
+inline void FloatParam::_internal_set_default_value(float value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.default_value_ = value;
+}
+
+// bool has_default_value = 4;
+inline void FloatParam::clear_has_default_value() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.has_default_value_ = false;
+}
+inline bool FloatParam::has_default_value() const {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.param.FloatParam.has_default_value)
+  return _internal_has_default_value();
+}
+inline void FloatParam::set_has_default_value(bool value) {
+  _internal_set_has_default_value(value);
+  // @@protoc_insertion_point(field_set:mavsdk.rpc.param.FloatParam.has_default_value)
+}
+inline bool FloatParam::_internal_has_default_value() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.has_default_value_;
+}
+inline void FloatParam::_internal_set_has_default_value(bool value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.has_default_value_ = value;
 }
 
 // -------------------------------------------------------------------

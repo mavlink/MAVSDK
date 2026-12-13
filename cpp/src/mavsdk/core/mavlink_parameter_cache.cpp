@@ -4,8 +4,11 @@
 
 namespace mavsdk {
 
-MavlinkParameterCache::AddNewParamResult
-MavlinkParameterCache::add_new_param(const std::string& param_id, ParamValue value, int16_t index)
+MavlinkParameterCache::AddNewParamResult MavlinkParameterCache::add_new_param(
+    const std::string& param_id,
+    ParamValue value,
+    int16_t index,
+    std::optional<ParamValue> default_value)
 {
     if (exists(param_id)) {
         return AddNewParamResult::AlreadyExists;
@@ -21,7 +24,8 @@ MavlinkParameterCache::add_new_param(const std::string& param_id, ParamValue val
             param_id,
             std::move(value),
             (index != -1 ? static_cast<uint16_t>(index) :
-                           static_cast<uint16_t>(_all_params.size()))});
+                           static_cast<uint16_t>(_all_params.size())),
+            std::move(default_value)});
     return MavlinkParameterCache::AddNewParamResult::Ok;
 }
 
@@ -89,6 +93,19 @@ MavlinkParameterCache::all_parameters_map(bool including_extended) const
         }
     }
 
+    return mp;
+}
+
+std::map<std::string, ParamValue>
+MavlinkParameterCache::all_parameter_defaults_map(bool including_extended) const
+{
+    std::map<std::string, ParamValue> mp{};
+    for (const auto& param : _all_params) {
+        if (!param.default_value || (!including_extended && param.value.needs_extended())) {
+            continue;
+        }
+        mp.insert({param.id, param.default_value.value()});
+    }
     return mp;
 }
 

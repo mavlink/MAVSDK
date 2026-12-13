@@ -95,6 +95,8 @@ public:
         
         std::string name{}; /**< @brief Name of the parameter */
         int32_t value{}; /**< @brief Value of the parameter */
+        int32_t default_value{}; /**< @brief Default value of the parameter, only valid if has_default_value is set */
+        bool has_default_value{}; /**< @brief Whether the default value is known */
     };
 
     /**
@@ -121,6 +123,8 @@ public:
         
         std::string name{}; /**< @brief Name of the parameter */
         float value{}; /**< @brief Value of the parameter */
+        float default_value{}; /**< @brief Default value of the parameter, only valid if has_default_value is set */
+        bool has_default_value{}; /**< @brief Whether the default value is known */
     };
 
     /**

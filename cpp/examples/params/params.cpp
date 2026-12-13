@@ -36,6 +36,7 @@ bool set_param_with_fallback(
 bool get_param_value(Param& param, const std::string& name, bool is_float, ParsedValue& result);
 
 void get_all(Param& param);
+void get_changed(Param& param);
 void get(Param& param, std::string name);
 void set(Param& param, std::string name, std::string value);
 void set_and_verify(Param& param, std::string name, std::string value);
@@ -56,6 +57,7 @@ public:
                   << "\n"
                   << "Actions:\n"
                   << "  get_all:          Print all parameters\n"
+                  << "  get_changed:      Print parameters that differ from their default\n"
                   << "  get <param name>: Get one param\n"
                   << "  set <param name> <value>: Set one param\n"
                   << "  set_and_verify <param name> <value>: Set param and verify by reading back\n"
@@ -69,6 +71,7 @@ public:
 
     enum class Action {
         GetAll,
+        GetChanged,
         Get,
         Set,
         SetAndVerify,
@@ -99,6 +102,12 @@ public:
                 return {Result::Invalid, {}};
             }
             args.action = Action::GetAll;
+        } else if (action_str == "get_changed") {
+            if (argc != 3) {
+                std::cerr << "get_changed takes no additional arguments" << std::endl;
+                return {Result::Invalid, {}};
+            }
+            args.action = Action::GetChanged;
         } else if (action_str == "get") {
             if (argc != 4) {
                 std::cerr << "get requires a parameter name" << std::endl;
@@ -194,6 +203,10 @@ int main(int argc, char** argv)
             get_all(param);
             break;
 
+        case CommandLineParser::Action::GetChanged:
+            get_changed(param);
+            break;
+
         case CommandLineParser::Action::Get:
             get(param, args.param_name);
             break;
@@ -223,6 +236,35 @@ void get_all(Param& param)
     std::cout << "Float params: \n";
     for (auto p : result.float_params) {
         std::cout << p.name << ": " << p.value << '\n';
+    }
+}
+
+void get_changed(Param& param)
+{
+    const auto result = param.get_all_params();
+
+    // Defaults are only available if the autopilot supports downloading params using FTP
+    // (e.g. ArduPilot, or PX4 newer than v1.18).
+    unsigned without_default = 0;
+
+    for (const auto& p : result.int_params) {
+        if (!p.has_default_value) {
+            ++without_default;
+        } else if (p.value != p.default_value) {
+            std::cout << p.name << ": " << p.value << " (default: " << p.default_value << ")\n";
+        }
+    }
+
+    for (const auto& p : result.float_params) {
+        if (!p.has_default_value) {
+            ++without_default;
+        } else if (p.value != p.default_value) {
+            std::cout << p.name << ": " << p.value << " (default: " << p.default_value << ")\n";
+        }
+    }
+
+    if (without_default > 0) {
+        std::cout << without_default << " params without known default\n";
     }
 }
 

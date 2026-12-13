@@ -146,6 +146,14 @@ IntParamFromJava::IntParamFromJava(JNIEnv* env, jobject object) {
         clazz, "value", "I");
     value.value =
         static_cast<int32_t>(env->GetIntField(object, valueField));
+    jfieldID default_valueField = env->GetFieldID(
+        clazz, "defaultValue", "I");
+    value.default_value =
+        static_cast<int32_t>(env->GetIntField(object, default_valueField));
+    jfieldID has_default_valueField = env->GetFieldID(
+        clazz, "hasDefaultValue", "Z");
+    value.has_default_value =
+        static_cast<bool>(env->GetBooleanField(object, has_default_valueField));
     env->DeleteLocalRef(clazz);
 }
 
@@ -166,6 +174,14 @@ FloatParamFromJava::FloatParamFromJava(JNIEnv* env, jobject object) {
         clazz, "value", "F");
     value.value =
         static_cast<float>(env->GetFloatField(object, valueField));
+    jfieldID default_valueField = env->GetFieldID(
+        clazz, "defaultValue", "F");
+    value.default_value =
+        static_cast<float>(env->GetFloatField(object, default_valueField));
+    jfieldID has_default_valueField = env->GetFieldID(
+        clazz, "hasDefaultValue", "Z");
+    value.has_default_value =
+        static_cast<bool>(env->GetBooleanField(object, has_default_valueField));
     env->DeleteLocalRef(clazz);
 }
 
@@ -274,7 +290,7 @@ jobject toJavaIntParam(
         return nullptr;
     }
     jmethodID constructor = env->GetMethodID(
-        carrierClass, "<init>", "(Ljava/lang/String;I)V");
+        carrierClass, "<init>", "(Ljava/lang/String;IIZ)V");
     if (!constructor) {
         return nullptr;
     }
@@ -283,6 +299,8 @@ jobject toJavaIntParam(
     jobject result = env->NewObject(carrierClass, constructor
         , nameValue
         , static_cast<jint>(value.value)
+        , static_cast<jint>(value.default_value)
+        , static_cast<jboolean>(value.has_default_value)
     );
     env->DeleteLocalRef(nameValue);
     return result;
@@ -311,7 +329,7 @@ jobject toJavaFloatParam(
         return nullptr;
     }
     jmethodID constructor = env->GetMethodID(
-        carrierClass, "<init>", "(Ljava/lang/String;F)V");
+        carrierClass, "<init>", "(Ljava/lang/String;FFZ)V");
     if (!constructor) {
         return nullptr;
     }
@@ -320,6 +338,8 @@ jobject toJavaFloatParam(
     jobject result = env->NewObject(carrierClass, constructor
         , nameValue
         , static_cast<jfloat>(value.value)
+        , static_cast<jfloat>(value.default_value)
+        , static_cast<jboolean>(value.has_default_value)
     );
     env->DeleteLocalRef(nameValue);
     return result;

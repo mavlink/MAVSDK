@@ -70,7 +70,9 @@ Param::Result Param::clear_cache() const
 
 MAVSDK_PUBLIC bool operator==(const Param::IntParam& lhs, const Param::IntParam& rhs)
 {
-    return (rhs.name == lhs.name) && (rhs.value == lhs.value);
+    return (rhs.name == lhs.name) && (rhs.value == lhs.value) &&
+           (rhs.default_value == lhs.default_value) &&
+           (rhs.has_default_value == lhs.has_default_value);
 }
 
 MAVSDK_PUBLIC std::ostream& operator<<(std::ostream& str, Param::IntParam const& int_param)
@@ -79,6 +81,8 @@ MAVSDK_PUBLIC std::ostream& operator<<(std::ostream& str, Param::IntParam const&
     str << "int_param:" << '\n' << "{\n";
     str << "    name: " << int_param.name << '\n';
     str << "    value: " << int_param.value << '\n';
+    str << "    default_value: " << int_param.default_value << '\n';
+    str << "    has_default_value: " << int_param.has_default_value << '\n';
     str << '}';
     return str;
 }
@@ -86,7 +90,10 @@ MAVSDK_PUBLIC std::ostream& operator<<(std::ostream& str, Param::IntParam const&
 MAVSDK_PUBLIC bool operator==(const Param::FloatParam& lhs, const Param::FloatParam& rhs)
 {
     return (rhs.name == lhs.name) &&
-           ((std::isnan(rhs.value) && std::isnan(lhs.value)) || rhs.value == lhs.value);
+           ((std::isnan(rhs.value) && std::isnan(lhs.value)) || rhs.value == lhs.value) &&
+           ((std::isnan(rhs.default_value) && std::isnan(lhs.default_value)) ||
+            rhs.default_value == lhs.default_value) &&
+           (rhs.has_default_value == lhs.has_default_value);
 }
 
 MAVSDK_PUBLIC std::ostream& operator<<(std::ostream& str, Param::FloatParam const& float_param)
@@ -95,6 +102,8 @@ MAVSDK_PUBLIC std::ostream& operator<<(std::ostream& str, Param::FloatParam cons
     str << "float_param:" << '\n' << "{\n";
     str << "    name: " << float_param.name << '\n';
     str << "    value: " << float_param.value << '\n';
+    str << "    default_value: " << float_param.default_value << '\n';
+    str << "    has_default_value: " << float_param.has_default_value << '\n';
     str << '}';
     return str;
 }

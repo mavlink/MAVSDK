@@ -149,11 +149,15 @@ public:
     void get_param_custom_async(
         const std::string& name, const GetParamCustomCallback& callback, const void* cookie);
 
-    using GetAllParamsCallback =
-        std::function<void(Result result, std::map<std::string, ParamValue> set)>;
+    struct AllParams {
+        std::map<std::string, ParamValue> values{};
+        std::map<std::string, ParamValue> defaults{}; // Only params with a known default
+    };
+
+    using GetAllParamsCallback = std::function<void(Result result, AllParams all_params)>;
 
     void get_all_params_async(GetAllParamsCallback callback, void* cookie);
-    std::pair<Result, std::map<std::string, ParamValue>> get_all_params();
+    std::pair<Result, AllParams> get_all_params();
 
     void cancel_all_param(const void* cookie);
 
@@ -253,6 +257,7 @@ private:
     bool load_from_disk_cache(uint32_t hash);
     void store_to_disk_cache(uint32_t hash);
     bool add_packed_params(const std::vector<uint8_t>& data);
+    AllParams all_params_from_cache() const;
 
     Sender& _sender;
     MavlinkMessageHandler& _message_handler;

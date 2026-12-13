@@ -81,6 +81,8 @@ translate_int_param_from_c(const mavsdk_param_int_param_t& c_struct) {
         cpp_struct.name = c_struct.name;
     }
     cpp_struct.value = c_struct.value;
+    cpp_struct.default_value = c_struct.default_value;
+    cpp_struct.has_default_value = c_struct.has_default_value;
     return cpp_struct;
 }
 
@@ -89,6 +91,8 @@ translate_int_param_to_c(const mavsdk::Param::IntParam& cpp_struct) {
     mavsdk_param_int_param_t c_struct{};
     c_struct.name = strdup(cpp_struct.name.c_str());
     c_struct.value = cpp_struct.value;
+    c_struct.default_value = cpp_struct.default_value;
+    c_struct.has_default_value = cpp_struct.has_default_value;
     return c_struct;
 }
 
@@ -122,6 +126,8 @@ translate_float_param_from_c(const mavsdk_param_float_param_t& c_struct) {
         cpp_struct.name = c_struct.name;
     }
     cpp_struct.value = c_struct.value;
+    cpp_struct.default_value = c_struct.default_value;
+    cpp_struct.has_default_value = c_struct.has_default_value;
     return cpp_struct;
 }
 
@@ -130,6 +136,8 @@ translate_float_param_to_c(const mavsdk::Param::FloatParam& cpp_struct) {
     mavsdk_param_float_param_t c_struct{};
     c_struct.name = strdup(cpp_struct.name.c_str());
     c_struct.value = cpp_struct.value;
+    c_struct.default_value = cpp_struct.default_value;
+    c_struct.has_default_value = cpp_struct.has_default_value;
     return c_struct;
 }
 
