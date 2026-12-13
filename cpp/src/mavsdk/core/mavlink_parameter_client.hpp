@@ -8,6 +8,7 @@
 #include "mavlink_parameter_subscription.hpp"
 #include "mavlink_parameter_cache.hpp"
 #include "mavlink_parameter_helper.hpp"
+#include "file_cache.hpp"
 #include "mavsdk_export.h"
 #include "timeout_handler.hpp"
 #include <asio/io_context.hpp>
@@ -17,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <filesystem>
 #include <string>
 #include <functional>
 #include <utility>
@@ -157,6 +159,23 @@ public:
 
     void clear_cache();
 
+    enum class PackedParamsResult {
+        Success,
+        Unsupported, // Not served by this component, don't try again.
+        Failed,
+    };
+    using PackedParamsCallback =
+        std::function<void(PackedParamsResult result, std::vector<uint8_t> data)>;
+    // Starts a download of @PARAM/param.pck, returns false if it can't be used right now.
+    using PackedParamsDownloader = std::function<bool(PackedParamsCallback callback)>;
+
+    // Both need to be set before the client is used.
+    void set_packed_params_downloader(PackedParamsDownloader downloader);
+    void set_disk_cache_directory(const std::filesystem::path& path);
+
+    // Removes the params of this component from the disk cache and memory.
+    void clear_disk_cache();
+
     void do_work();
 
     friend MAVSDK_TEST_EXPORT std::ostream& operator<<(std::ostream&, const Result&);
@@ -176,10 +195,20 @@ private:
         const GetParamAnyCallback callback;
     };
 
+    enum class GetAllStage {
+        HashCheck, // PX4: ask for _HASH_CHECK to look up the disk cache.
+        PackedDownload, // FTP download of @PARAM/param.pck.
+        List, // PARAM_REQUEST_LIST.
+        HashVerify, // PX4: check _HASH_CHECK didn't change before storing to disk.
+    };
+
     struct WorkItemGetAll {
         const GetAllParamsCallback callback;
         uint16_t count;
         bool rerequesting;
+        GetAllStage stage{GetAllStage::List};
+        std::optional<uint32_t> hash{};
+        unsigned hash_retries{1};
     };
 
     struct WorkItem {
@@ -208,6 +237,23 @@ private:
 
     bool request_next_missing(uint16_t count);
 
+    void start_get_all(const std::shared_ptr<WorkItem>& work, WorkItemGetAll& item);
+    void start_get_all_download(const std::shared_ptr<WorkItem>& work, WorkItemGetAll& item);
+    void start_get_all_list(WorkItemGetAll& item);
+    bool start_get_all_hash_request(WorkItemGetAll& item, GetAllStage stage);
+    void process_hash_check(const ParamValue& value);
+    void process_packed_params(
+        const std::shared_ptr<WorkItem>& work, PackedParamsResult result, std::vector<uint8_t> data);
+    void get_all_complete(WorkItemGetAll& item);
+    void finish_get_all(WorkItemGetAll& item, Result result);
+
+    [[nodiscard]] bool use_hash_check() const;
+    [[nodiscard]] std::string disk_cache_tag(uint32_t hash) const;
+    [[nodiscard]] std::string disk_cache_prefix() const;
+    bool load_from_disk_cache(uint32_t hash);
+    void store_to_disk_cache(uint32_t hash);
+    bool add_packed_params(const std::vector<uint8_t>& data);
+
     Sender& _sender;
     MavlinkMessageHandler& _message_handler;
     TimeoutHandler& _timeout_handler;
@@ -223,6 +269,12 @@ private:
     TimeoutHandler::Cookie _timeout_cookie{};
 
     MavlinkParameterCache _param_cache{};
+
+    PackedParamsDownloader _packed_params_downloader{};
+    bool _packed_params_unsupported{false};
+    std::optional<FileCache> _disk_cache{};
+    std::filesystem::path _disk_cache_directory{};
+    static constexpr int _disk_cache_max_files = 20;
 
     bool _parameter_debugging = false;
 

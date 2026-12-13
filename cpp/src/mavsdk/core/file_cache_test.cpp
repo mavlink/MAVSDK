@@ -149,3 +149,25 @@ TEST_F(FileCacheFixture, Multi)
         EXPECT_EQ(cache.access(_tmp_files[10].cache_tag).value(), _tmp_files[10].cached_path);
     }
 }
+
+TEST_F(FileCacheFixture, RemoveMatching)
+{
+    FileCache cache(_cache_dir, 20, true);
+
+    for (int i = 0; i < 12; ++i) {
+        ASSERT_TRUE(cache.insert(_tmp_files[i].cache_tag, _tmp_files[i].path));
+    }
+
+    // Matches tags 0 to 9.
+    cache.remove_matching("_tag_0000000");
+
+    for (int i = 0; i < 10; ++i) {
+        EXPECT_FALSE(cache.access(_tmp_files[i].cache_tag));
+    }
+    EXPECT_TRUE(cache.access(_tmp_files[10].cache_tag));
+    EXPECT_TRUE(cache.access(_tmp_files[11].cache_tag));
+
+    // Still usable afterwards.
+    ASSERT_TRUE(cache.insert(_tmp_files[12].cache_tag, _tmp_files[12].path));
+    EXPECT_TRUE(cache.access(_tmp_files[12].cache_tag));
+}

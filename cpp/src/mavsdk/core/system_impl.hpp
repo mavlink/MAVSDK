@@ -195,6 +195,9 @@ public:
 
     MavlinkParameterClient* param_sender(uint8_t component_id, bool extended);
 
+    // Removes cached params of this component from disk.
+    void clear_param_cache(std::optional<uint8_t> maybe_component_id, bool extended);
+
     MavlinkParameterClient::Result set_param(
         const std::string& name,
         ParamValue value,
@@ -454,6 +457,12 @@ private:
     TimeoutHandler::Cookie _heartbeat_timeout_cookie{};
 
     std::atomic<bool> _autopilot_version_pending{false};
+
+    enum class FtpSupport { Unknown, Yes, No };
+    std::atomic<FtpSupport> _autopilot_ftp_support{FtpSupport::Unknown};
+
+    bool download_packed_params(
+        uint8_t component_id, MavlinkParameterClient::PackedParamsCallback callback);
 
     static constexpr double _timesync_interval_s = 5.0;
 
