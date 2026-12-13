@@ -31,7 +31,7 @@ The main steps are:
    Mavsdk mavsdk{Mavsdk::Configuration{Mavsdk::ComponentType::GroundStation}};
    ConnectionResult conn_result = mavsdk.add_udp_connection();
    // Wait for the system to connect via heartbeat
-   while (mavsdk.system().size() == 0) {
+   while (mavsdk.systems().size() == 0) {
       sleep_for(seconds(1));
    }
    // System got discovered.
