@@ -743,7 +743,7 @@ public:
 #endif
 
     /**
-     * @brief Start recording all incoming MAVLink traffic to a .tlog file.
+     * @brief Start recording all incoming and outgoing MAVLink traffic to a .tlog file.
      *
      * A .tlog (telemetry log) is a binary file where each record consists of
      * an 8-byte big-endian microsecond Unix timestamp followed by the raw
@@ -751,8 +751,11 @@ public:
      * Mission Planner, MAVProxy, and pymavlink.
      *
      * Recording captures traffic across the entire Mavsdk instance (all
-     * connected systems and connections), not per-system. If recording is
-     * already active it is stopped and restarted with the new file.
+     * connected systems and connections), not per-system. Outgoing messages
+     * are recorded once as sent, after interception and signing, even when
+     * they go out on several connections. Forwarded messages are recorded
+     * only once, as received. If recording is already active it is stopped
+     * and restarted with the new file.
      *
      * The recording is automatically stopped and flushed when the Mavsdk
      * instance is destroyed, so explicit stop_tlog_recording() is optional.

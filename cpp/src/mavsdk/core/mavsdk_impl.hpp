@@ -253,6 +253,7 @@ private:
     void process_libmav_message(const Mavsdk::MavlinkMessage& message, Connection* connection);
 
     void deliver_message(mavlink_message_t& message);
+    void write_tlog_record(const uint8_t* data, size_t length);
 
     bool is_any_system_connected() const;
 
