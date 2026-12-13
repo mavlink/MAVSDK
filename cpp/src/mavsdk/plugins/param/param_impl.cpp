@@ -126,6 +126,13 @@ ParamImpl::select_component(int32_t component_id, Param::ProtocolVersion protoco
     return Param::Result::Success;
 }
 
+Param::Result ParamImpl::clear_cache()
+{
+    _system_impl->clear_param_cache(
+        _component_id, _protocol_version == Param::ProtocolVersion::Ext);
+    return Param::Result::Success;
+}
+
 Param::Result
 ParamImpl::result_from_mavlink_parameter_client_result(MavlinkParameterClient::Result result)
 {

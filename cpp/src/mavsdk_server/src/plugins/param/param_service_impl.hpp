@@ -600,6 +600,34 @@ public:
         return grpc::Status::OK;
     }
 
+    grpc::Status ClearCache(
+        grpc::ServerContext* /* context */,
+        const rpc::param::ClearCacheRequest* /* request */,
+        rpc::param::ClearCacheResponse* response) override
+    {
+        if (_lazy_plugin.maybe_plugin() == nullptr) {
+            
+            if (response != nullptr) {
+                auto result = mavsdk::Param::Result::NoSystem;
+                fillResponseWithResult(response, result);
+            }
+            
+            return grpc::Status::OK;
+        }
+
+        
+        auto result = _lazy_plugin.maybe_plugin()->clear_cache();
+        
+
+        
+        if (response != nullptr) {
+            fillResponseWithResult(response, result);
+        }
+        
+
+        return grpc::Status::OK;
+    }
+
 
     void stop() {
         _stopped.store(true);

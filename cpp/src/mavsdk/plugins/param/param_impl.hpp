@@ -36,6 +36,8 @@ public:
 
     Param::Result select_component(int32_t component_id, Param::ProtocolVersion protocol_version);
 
+    Param::Result clear_cache();
+
 private:
     static Param::Result
     result_from_mavlink_parameter_client_result(MavlinkParameterClient::Result result);

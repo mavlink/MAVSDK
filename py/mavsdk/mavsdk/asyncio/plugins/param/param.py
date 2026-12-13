@@ -192,6 +192,22 @@ class ParamAsync:
             None, lambda: self._plugin.select_component(component_id, protocol_version)
         )
 
+    async def clear_cache(self):
+        """
+               Clear the parameter cache of the selected component.
+
+        Parameters are cached on disk so that GetAllParams can skip the download
+        if they have not changed. After clearing the cache, the next GetAllParams
+        downloads all parameters from the vehicle again.
+
+               Raises
+               ------
+               ParamError
+                   If the request fails. The error contains the reason for the failure.
+        """
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, lambda: self._plugin.clear_cache())
+
     def destroy(self):
         self._plugin.destroy()
 

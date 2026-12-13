@@ -447,6 +447,18 @@ class Param:
 
         return result
 
+    def clear_cache(self):
+        """Get clear_cache (blocking)"""
+
+        result_code = self._lib.mavsdk_param_clear_cache(
+            self._require_handle(),
+        )
+        result = ParamResult(result_code)
+        if result != ParamResult.SUCCESS:
+            raise ParamError(result, "clear_cache()")
+
+        return result
+
     def _require_handle(self) -> ctypes.c_void_p:
         """Fail loudly rather than dereferencing a null handle in C.
 
@@ -605,3 +617,9 @@ _cmavsdk_lib.mavsdk_param_select_component.argtypes = [
 ]
 
 _cmavsdk_lib.mavsdk_param_select_component.restype = ctypes.c_int
+
+_cmavsdk_lib.mavsdk_param_clear_cache.argtypes = [
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_param_clear_cache.restype = ctypes.c_int

@@ -89,4 +89,6 @@ public final class NativeParam {
 
     public static native int selectComponent(long pluginHandle, int componentId, int protocolVersion);
 
+    public static native int clearCache(long pluginHandle);
+
 }

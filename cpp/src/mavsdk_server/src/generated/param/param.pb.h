@@ -60,6 +60,12 @@ namespace param {
 class AllParams;
 struct AllParamsDefaultTypeInternal;
 extern AllParamsDefaultTypeInternal _AllParams_default_instance_;
+class ClearCacheRequest;
+struct ClearCacheRequestDefaultTypeInternal;
+extern ClearCacheRequestDefaultTypeInternal _ClearCacheRequest_default_instance_;
+class ClearCacheResponse;
+struct ClearCacheResponseDefaultTypeInternal;
+extern ClearCacheResponseDefaultTypeInternal _ClearCacheResponse_default_instance_;
 class CustomParam;
 struct CustomParamDefaultTypeInternal;
 extern CustomParamDefaultTypeInternal _CustomParam_default_instance_;
@@ -1114,7 +1120,7 @@ class ParamResult final
     return reinterpret_cast<const ParamResult*>(
         &_ParamResult_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 20;
+  static constexpr int kIndexInFileMessages = 22;
   friend void swap(ParamResult& a, ParamResult& b) { a.Swap(&b); }
   inline void Swap(ParamResult* other) {
     if (other == this) return;
@@ -1357,7 +1363,7 @@ class IntParam final
     return reinterpret_cast<const IntParam*>(
         &_IntParam_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 16;
+  static constexpr int kIndexInFileMessages = 18;
   friend void swap(IntParam& a, IntParam& b) { a.Swap(&b); }
   inline void Swap(IntParam* other) {
     if (other == this) return;
@@ -2303,7 +2309,7 @@ class FloatParam final
     return reinterpret_cast<const FloatParam*>(
         &_FloatParam_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 17;
+  static constexpr int kIndexInFileMessages = 19;
   friend void swap(FloatParam& a, FloatParam& b) { a.Swap(&b); }
   inline void Swap(FloatParam* other) {
     if (other == this) return;
@@ -2512,7 +2518,7 @@ class CustomParam final
     return reinterpret_cast<const CustomParam*>(
         &_CustomParam_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 18;
+  static constexpr int kIndexInFileMessages = 20;
   friend void swap(CustomParam& a, CustomParam& b) { a.Swap(&b); }
   inline void Swap(CustomParam* other) {
     if (other == this) return;
@@ -2663,6 +2669,152 @@ class CustomParam final
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
+  friend struct ::TableStruct_param_2fparam_2eproto;
+};
+// -------------------------------------------------------------------
+
+class ClearCacheRequest final
+    : public ::google::protobuf::internal::ZeroFieldsBase
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.param.ClearCacheRequest) */ {
+ public:
+  inline ClearCacheRequest() : ClearCacheRequest(nullptr) {}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(ClearCacheRequest* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(ClearCacheRequest));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR ClearCacheRequest(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline ClearCacheRequest(const ClearCacheRequest& from) : ClearCacheRequest(nullptr, from) {}
+  inline ClearCacheRequest(ClearCacheRequest&& from) noexcept
+      : ClearCacheRequest(nullptr, std::move(from)) {}
+  inline ClearCacheRequest& operator=(const ClearCacheRequest& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline ClearCacheRequest& operator=(ClearCacheRequest&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const ClearCacheRequest& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const ClearCacheRequest* internal_default_instance() {
+    return reinterpret_cast<const ClearCacheRequest*>(
+        &_ClearCacheRequest_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 16;
+  friend void swap(ClearCacheRequest& a, ClearCacheRequest& b) { a.Swap(&b); }
+  inline void Swap(ClearCacheRequest* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(ClearCacheRequest* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  ClearCacheRequest* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::internal::ZeroFieldsBase::DefaultConstruct<ClearCacheRequest>(arena);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::CopyFrom;
+  inline void CopyFrom(const ClearCacheRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::CopyImpl(*this, from);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::MergeFrom;
+  void MergeFrom(const ClearCacheRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::MergeImpl(*this, from);
+  }
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.param.ClearCacheRequest"; }
+
+ protected:
+  explicit ClearCacheRequest(::google::protobuf::Arena* arena);
+  ClearCacheRequest(::google::protobuf::Arena* arena, const ClearCacheRequest& from);
+  ClearCacheRequest(::google::protobuf::Arena* arena, ClearCacheRequest&& from) noexcept
+      : ClearCacheRequest(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.param.ClearCacheRequest)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 0, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const ClearCacheRequest& from_msg);
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
   friend struct ::TableStruct_param_2fparam_2eproto;
 };
 // -------------------------------------------------------------------
@@ -4088,6 +4240,203 @@ class GetParamCustomResponse final
 };
 // -------------------------------------------------------------------
 
+class ClearCacheResponse final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.param.ClearCacheResponse) */ {
+ public:
+  inline ClearCacheResponse() : ClearCacheResponse(nullptr) {}
+  ~ClearCacheResponse() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(ClearCacheResponse* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(ClearCacheResponse));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR ClearCacheResponse(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline ClearCacheResponse(const ClearCacheResponse& from) : ClearCacheResponse(nullptr, from) {}
+  inline ClearCacheResponse(ClearCacheResponse&& from) noexcept
+      : ClearCacheResponse(nullptr, std::move(from)) {}
+  inline ClearCacheResponse& operator=(const ClearCacheResponse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline ClearCacheResponse& operator=(ClearCacheResponse&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const ClearCacheResponse& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const ClearCacheResponse* internal_default_instance() {
+    return reinterpret_cast<const ClearCacheResponse*>(
+        &_ClearCacheResponse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 17;
+  friend void swap(ClearCacheResponse& a, ClearCacheResponse& b) { a.Swap(&b); }
+  inline void Swap(ClearCacheResponse* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(ClearCacheResponse* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  ClearCacheResponse* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<ClearCacheResponse>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const ClearCacheResponse& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const ClearCacheResponse& from) { ClearCacheResponse::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(ClearCacheResponse* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.param.ClearCacheResponse"; }
+
+ protected:
+  explicit ClearCacheResponse(::google::protobuf::Arena* arena);
+  ClearCacheResponse(::google::protobuf::Arena* arena, const ClearCacheResponse& from);
+  ClearCacheResponse(::google::protobuf::Arena* arena, ClearCacheResponse&& from) noexcept
+      : ClearCacheResponse(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kParamResultFieldNumber = 1,
+  };
+  // .mavsdk.rpc.param.ParamResult param_result = 1;
+  bool has_param_result() const;
+  void clear_param_result() ;
+  const ::mavsdk::rpc::param::ParamResult& param_result() const;
+  PROTOBUF_NODISCARD ::mavsdk::rpc::param::ParamResult* release_param_result();
+  ::mavsdk::rpc::param::ParamResult* mutable_param_result();
+  void set_allocated_param_result(::mavsdk::rpc::param::ParamResult* value);
+  void unsafe_arena_set_allocated_param_result(::mavsdk::rpc::param::ParamResult* value);
+  ::mavsdk::rpc::param::ParamResult* unsafe_arena_release_param_result();
+
+  private:
+  const ::mavsdk::rpc::param::ParamResult& _internal_param_result() const;
+  ::mavsdk::rpc::param::ParamResult* _internal_mutable_param_result();
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.param.ClearCacheResponse)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 1,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const ClearCacheResponse& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::mavsdk::rpc::param::ParamResult* param_result_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_param_2fparam_2eproto;
+};
+// -------------------------------------------------------------------
+
 class AllParams final
     : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:mavsdk.rpc.param.AllParams) */ {
@@ -4148,7 +4497,7 @@ class AllParams final
     return reinterpret_cast<const AllParams*>(
         &_AllParams_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 19;
+  static constexpr int kIndexInFileMessages = 21;
   friend void swap(AllParams& a, AllParams& b) { a.Swap(&b); }
   inline void Swap(AllParams* other) {
     if (other == this) return;
@@ -5878,6 +6227,110 @@ inline ::mavsdk::rpc::param::ProtocolVersion SelectComponentRequest::_internal_p
 inline void SelectComponentRequest::_internal_set_protocol_version(::mavsdk::rpc::param::ProtocolVersion value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.protocol_version_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// ClearCacheRequest
+
+// -------------------------------------------------------------------
+
+// ClearCacheResponse
+
+// .mavsdk.rpc.param.ParamResult param_result = 1;
+inline bool ClearCacheResponse::has_param_result() const {
+  bool value = (_impl_._has_bits_[0] & 0x00000001u) != 0;
+  PROTOBUF_ASSUME(!value || _impl_.param_result_ != nullptr);
+  return value;
+}
+inline void ClearCacheResponse::clear_param_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.param_result_ != nullptr) _impl_.param_result_->Clear();
+  _impl_._has_bits_[0] &= ~0x00000001u;
+}
+inline const ::mavsdk::rpc::param::ParamResult& ClearCacheResponse::_internal_param_result() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::mavsdk::rpc::param::ParamResult* p = _impl_.param_result_;
+  return p != nullptr ? *p : reinterpret_cast<const ::mavsdk::rpc::param::ParamResult&>(::mavsdk::rpc::param::_ParamResult_default_instance_);
+}
+inline const ::mavsdk::rpc::param::ParamResult& ClearCacheResponse::param_result() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.param.ClearCacheResponse.param_result)
+  return _internal_param_result();
+}
+inline void ClearCacheResponse::unsafe_arena_set_allocated_param_result(::mavsdk::rpc::param::ParamResult* value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.param_result_);
+  }
+  _impl_.param_result_ = reinterpret_cast<::mavsdk::rpc::param::ParamResult*>(value);
+  if (value != nullptr) {
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:mavsdk.rpc.param.ClearCacheResponse.param_result)
+}
+inline ::mavsdk::rpc::param::ParamResult* ClearCacheResponse::release_param_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::param::ParamResult* released = _impl_.param_result_;
+  _impl_.param_result_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::mavsdk::rpc::param::ParamResult* ClearCacheResponse::unsafe_arena_release_param_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:mavsdk.rpc.param.ClearCacheResponse.param_result)
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::param::ParamResult* temp = _impl_.param_result_;
+  _impl_.param_result_ = nullptr;
+  return temp;
+}
+inline ::mavsdk::rpc::param::ParamResult* ClearCacheResponse::_internal_mutable_param_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.param_result_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::mavsdk::rpc::param::ParamResult>(GetArena());
+    _impl_.param_result_ = reinterpret_cast<::mavsdk::rpc::param::ParamResult*>(p);
+  }
+  return _impl_.param_result_;
+}
+inline ::mavsdk::rpc::param::ParamResult* ClearCacheResponse::mutable_param_result() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  _impl_._has_bits_[0] |= 0x00000001u;
+  ::mavsdk::rpc::param::ParamResult* _msg = _internal_mutable_param_result();
+  // @@protoc_insertion_point(field_mutable:mavsdk.rpc.param.ClearCacheResponse.param_result)
+  return _msg;
+}
+inline void ClearCacheResponse::set_allocated_param_result(::mavsdk::rpc::param::ParamResult* value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete (_impl_.param_result_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = (value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+
+  _impl_.param_result_ = reinterpret_cast<::mavsdk::rpc::param::ParamResult*>(value);
+  // @@protoc_insertion_point(field_set_allocated:mavsdk.rpc.param.ClearCacheResponse.param_result)
 }
 
 // -------------------------------------------------------------------

@@ -507,3 +507,16 @@ mavsdk_param_select_component(
 
     return translate_result(ret_value);
 }
+
+
+// ClearCache sync
+mavsdk_param_result_t
+mavsdk_param_clear_cache(
+    mavsdk_param_t param)
+{
+    auto wrapper = reinterpret_cast<mavsdk_param_wrapper*>(param);
+
+    auto ret_value = wrapper->cpp_plugin->clear_cache();
+
+    return translate_result(ret_value);
+}

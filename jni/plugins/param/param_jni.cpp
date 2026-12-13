@@ -641,4 +641,20 @@ JNICALL Java_io_mavsdk_jni_plugins_param_NativeParam_selectComponent(
     return static_cast<jint>(result);
 }
 
+JNIEXPORT
+jint
+JNICALL Java_io_mavsdk_jni_plugins_param_NativeParam_clearCache(
+    JNIEnv* env,
+    jclass,
+    jlong handle) {
+    if (!requireHandle(env, handle, "Param plugin")) {
+        return {};
+    }
+
+    mavsdk_param_result_t result =
+        mavsdk_param_clear_cache(
+            reinterpret_cast<mavsdk_param_t>(handle));
+    return static_cast<jint>(result);
+}
+
 } // extern "C"

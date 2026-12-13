@@ -375,6 +375,26 @@ public:
 
 
 
+
+
+    /**
+     * @brief Clear the parameter cache of the selected component.
+     *
+     * Parameters are cached on disk so that GetAllParams can skip the download
+     * if they have not changed. After clearing the cache, the next GetAllParams
+     * downloads all parameters from the vehicle again.
+     *
+     * This function is blocking.
+     *
+     
+     * @return Result of request.
+     
+     */
+    Result clear_cache() const;
+
+
+
+
     /**
      * @brief Copy constructor.
      */

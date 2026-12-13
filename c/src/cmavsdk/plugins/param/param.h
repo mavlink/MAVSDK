@@ -451,6 +451,20 @@ mavsdk_param_select_component(
     mavsdk_param_protocol_version_t protocol_version);
 
 
+/**
+ * @brief Get the current clear cache (blocking).
+ *
+ * This function blocks until a value is available.
+ *
+ * @param telemetry The telemetry instance.
+ * @param clear_cache_out Pointer to store the result.
+ */
+CMAVSDK_EXPORT
+mavsdk_param_result_t
+mavsdk_param_clear_cache(
+    mavsdk_param_t param);
+
+
 #ifdef __cplusplus
 }
 #endif

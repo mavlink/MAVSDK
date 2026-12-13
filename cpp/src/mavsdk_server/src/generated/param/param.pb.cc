@@ -352,6 +352,24 @@ struct CustomParamDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 CustomParamDefaultTypeInternal _CustomParam_default_instance_;
+              template <typename>
+PROTOBUF_CONSTEXPR ClearCacheRequest::ClearCacheRequest(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(_class_data_.base()){}
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase() {
+}
+#endif  // PROTOBUF_CUSTOM_VTABLE
+struct ClearCacheRequestDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR ClearCacheRequestDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~ClearCacheRequestDefaultTypeInternal() {}
+  union {
+    ClearCacheRequest _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 ClearCacheRequestDefaultTypeInternal _ClearCacheRequest_default_instance_;
 
 inline constexpr SetParamIntResponse::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
@@ -532,6 +550,31 @@ struct GetParamCustomResponseDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 GetParamCustomResponseDefaultTypeInternal _GetParamCustomResponse_default_instance_;
+
+inline constexpr ClearCacheResponse::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        param_result_{nullptr} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR ClearCacheResponse::ClearCacheResponse(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct ClearCacheResponseDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR ClearCacheResponseDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~ClearCacheResponseDefaultTypeInternal() {}
+  union {
+    ClearCacheResponse _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 ClearCacheResponseDefaultTypeInternal _ClearCacheResponse_default_instance_;
 
 inline constexpr AllParams::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
@@ -755,6 +798,24 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::SelectComponentRequest, _impl_.component_id_),
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::SelectComponentRequest, _impl_.protocol_version_),
         ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::ClearCacheRequest, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::ClearCacheResponse, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::ClearCacheResponse, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::ClearCacheResponse, _impl_.param_result_),
+        0,
+        ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::param::IntParam, _internal_metadata_),
         ~0u,  // no _extensions_
         ~0u,  // no _oneof_case_
@@ -825,11 +886,13 @@ static const ::_pbi::MigrationSchema
         {131, 140, -1, sizeof(::mavsdk::rpc::param::GetAllParamsResponse)},
         {141, 150, -1, sizeof(::mavsdk::rpc::param::SelectComponentResponse)},
         {151, -1, -1, sizeof(::mavsdk::rpc::param::SelectComponentRequest)},
-        {161, -1, -1, sizeof(::mavsdk::rpc::param::IntParam)},
-        {171, -1, -1, sizeof(::mavsdk::rpc::param::FloatParam)},
-        {181, -1, -1, sizeof(::mavsdk::rpc::param::CustomParam)},
-        {191, -1, -1, sizeof(::mavsdk::rpc::param::AllParams)},
-        {202, -1, -1, sizeof(::mavsdk::rpc::param::ParamResult)},
+        {161, -1, -1, sizeof(::mavsdk::rpc::param::ClearCacheRequest)},
+        {169, 178, -1, sizeof(::mavsdk::rpc::param::ClearCacheResponse)},
+        {179, -1, -1, sizeof(::mavsdk::rpc::param::IntParam)},
+        {189, -1, -1, sizeof(::mavsdk::rpc::param::FloatParam)},
+        {199, -1, -1, sizeof(::mavsdk::rpc::param::CustomParam)},
+        {209, -1, -1, sizeof(::mavsdk::rpc::param::AllParams)},
+        {220, -1, -1, sizeof(::mavsdk::rpc::param::ParamResult)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::param::_GetParamIntRequest_default_instance_._instance,
@@ -848,6 +911,8 @@ static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::param::_GetAllParamsResponse_default_instance_._instance,
     &::mavsdk::rpc::param::_SelectComponentResponse_default_instance_._instance,
     &::mavsdk::rpc::param::_SelectComponentRequest_default_instance_._instance,
+    &::mavsdk::rpc::param::_ClearCacheRequest_default_instance_._instance,
+    &::mavsdk::rpc::param::_ClearCacheResponse_default_instance_._instance,
     &::mavsdk::rpc::param::_IntParam_default_instance_._instance,
     &::mavsdk::rpc::param::_FloatParam_default_instance_._instance,
     &::mavsdk::rpc::param::_CustomParam_default_instance_._instance,
@@ -884,51 +949,56 @@ const char descriptor_table_protodef_param_2fparam_2eproto[] ABSL_ATTRIBUTE_SECT
     "m.ParamResult\"k\n\026SelectComponentRequest\022"
     "\024\n\014component_id\030\001 \001(\005\022;\n\020protocol_versio"
     "n\030\002 \001(\0162!.mavsdk.rpc.param.ProtocolVersi"
-    "on\"\'\n\010IntParam\022\014\n\004name\030\001 \001(\t\022\r\n\005value\030\002 "
-    "\001(\005\")\n\nFloatParam\022\014\n\004name\030\001 \001(\t\022\r\n\005value"
-    "\030\002 \001(\002\"*\n\013CustomParam\022\014\n\004name\030\001 \001(\t\022\r\n\005v"
-    "alue\030\002 \001(\t\"\245\001\n\tAllParams\022.\n\nint_params\030\001"
-    " \003(\0132\032.mavsdk.rpc.param.IntParam\0222\n\014floa"
-    "t_params\030\002 \003(\0132\034.mavsdk.rpc.param.FloatP"
-    "aram\0224\n\rcustom_params\030\003 \003(\0132\035.mavsdk.rpc"
-    ".param.CustomParam\"\227\004\n\013ParamResult\0224\n\006re"
-    "sult\030\001 \001(\0162$.mavsdk.rpc.param.ParamResul"
-    "t.Result\022\022\n\nresult_str\030\002 \001(\t\"\275\003\n\006Result\022"
-    "\022\n\016RESULT_UNKNOWN\020\000\022\022\n\016RESULT_SUCCESS\020\001\022"
-    "\022\n\016RESULT_TIMEOUT\020\002\022\033\n\027RESULT_CONNECTION"
-    "_ERROR\020\003\022\025\n\021RESULT_WRONG_TYPE\020\004\022\036\n\032RESUL"
-    "T_PARAM_NAME_TOO_LONG\020\005\022\024\n\020RESULT_NO_SYS"
-    "TEM\020\006\022\037\n\033RESULT_PARAM_VALUE_TOO_LONG\020\007\022\021"
-    "\n\rRESULT_FAILED\020\010\022\031\n\025RESULT_DOES_NOT_EXI"
-    "ST\020\t\022\035\n\031RESULT_VALUE_OUT_OF_RANGE\020\n\022\034\n\030R"
-    "ESULT_PERMISSION_DENIED\020\013\022\036\n\032RESULT_COMP"
-    "ONENT_NOT_FOUND\020\014\022\024\n\020RESULT_READ_ONLY\020\r\022"
-    "\033\n\027RESULT_TYPE_UNSUPPORTED\020\016\022\030\n\024RESULT_T"
-    "YPE_MISMATCH\020\017\022\024\n\020RESULT_READ_FAIL\020\020*D\n\017"
-    "ProtocolVersion\022\027\n\023PROTOCOL_VERSION_V1\020\000"
-    "\022\030\n\024PROTOCOL_VERSION_EXT\020\0012\313\006\n\014ParamServ"
-    "ice\022`\n\013GetParamInt\022$.mavsdk.rpc.param.Ge"
-    "tParamIntRequest\032%.mavsdk.rpc.param.GetP"
-    "aramIntResponse\"\004\200\265\030\001\022`\n\013SetParamInt\022$.m"
-    "avsdk.rpc.param.SetParamIntRequest\032%.mav"
-    "sdk.rpc.param.SetParamIntResponse\"\004\200\265\030\001\022"
-    "f\n\rGetParamFloat\022&.mavsdk.rpc.param.GetP"
-    "aramFloatRequest\032\'.mavsdk.rpc.param.GetP"
-    "aramFloatResponse\"\004\200\265\030\001\022f\n\rSetParamFloat"
-    "\022&.mavsdk.rpc.param.SetParamFloatRequest"
-    "\032\'.mavsdk.rpc.param.SetParamFloatRespons"
-    "e\"\004\200\265\030\001\022i\n\016GetParamCustom\022\'.mavsdk.rpc.p"
-    "aram.GetParamCustomRequest\032(.mavsdk.rpc."
-    "param.GetParamCustomResponse\"\004\200\265\030\001\022i\n\016Se"
-    "tParamCustom\022\'.mavsdk.rpc.param.SetParam"
-    "CustomRequest\032(.mavsdk.rpc.param.SetPara"
-    "mCustomResponse\"\004\200\265\030\001\022c\n\014GetAllParams\022%."
-    "mavsdk.rpc.param.GetAllParamsRequest\032&.m"
-    "avsdk.rpc.param.GetAllParamsResponse\"\004\200\265"
-    "\030\001\022l\n\017SelectComponent\022(.mavsdk.rpc.param"
-    ".SelectComponentRequest\032).mavsdk.rpc.par"
-    "am.SelectComponentResponse\"\004\200\265\030\001B\035\n\017io.m"
-    "avsdk.paramB\nParamProtob\006proto3"
+    "on\"\023\n\021ClearCacheRequest\"I\n\022ClearCacheRes"
+    "ponse\0223\n\014param_result\030\001 \001(\0132\035.mavsdk.rpc"
+    ".param.ParamResult\"\'\n\010IntParam\022\014\n\004name\030\001"
+    " \001(\t\022\r\n\005value\030\002 \001(\005\")\n\nFloatParam\022\014\n\004nam"
+    "e\030\001 \001(\t\022\r\n\005value\030\002 \001(\002\"*\n\013CustomParam\022\014\n"
+    "\004name\030\001 \001(\t\022\r\n\005value\030\002 \001(\t\"\245\001\n\tAllParams"
+    "\022.\n\nint_params\030\001 \003(\0132\032.mavsdk.rpc.param."
+    "IntParam\0222\n\014float_params\030\002 \003(\0132\034.mavsdk."
+    "rpc.param.FloatParam\0224\n\rcustom_params\030\003 "
+    "\003(\0132\035.mavsdk.rpc.param.CustomParam\"\227\004\n\013P"
+    "aramResult\0224\n\006result\030\001 \001(\0162$.mavsdk.rpc."
+    "param.ParamResult.Result\022\022\n\nresult_str\030\002"
+    " \001(\t\"\275\003\n\006Result\022\022\n\016RESULT_UNKNOWN\020\000\022\022\n\016R"
+    "ESULT_SUCCESS\020\001\022\022\n\016RESULT_TIMEOUT\020\002\022\033\n\027R"
+    "ESULT_CONNECTION_ERROR\020\003\022\025\n\021RESULT_WRONG"
+    "_TYPE\020\004\022\036\n\032RESULT_PARAM_NAME_TOO_LONG\020\005\022"
+    "\024\n\020RESULT_NO_SYSTEM\020\006\022\037\n\033RESULT_PARAM_VA"
+    "LUE_TOO_LONG\020\007\022\021\n\rRESULT_FAILED\020\010\022\031\n\025RES"
+    "ULT_DOES_NOT_EXIST\020\t\022\035\n\031RESULT_VALUE_OUT"
+    "_OF_RANGE\020\n\022\034\n\030RESULT_PERMISSION_DENIED\020"
+    "\013\022\036\n\032RESULT_COMPONENT_NOT_FOUND\020\014\022\024\n\020RES"
+    "ULT_READ_ONLY\020\r\022\033\n\027RESULT_TYPE_UNSUPPORT"
+    "ED\020\016\022\030\n\024RESULT_TYPE_MISMATCH\020\017\022\024\n\020RESULT"
+    "_READ_FAIL\020\020*D\n\017ProtocolVersion\022\027\n\023PROTO"
+    "COL_VERSION_V1\020\000\022\030\n\024PROTOCOL_VERSION_EXT"
+    "\020\0012\252\007\n\014ParamService\022`\n\013GetParamInt\022$.mav"
+    "sdk.rpc.param.GetParamIntRequest\032%.mavsd"
+    "k.rpc.param.GetParamIntResponse\"\004\200\265\030\001\022`\n"
+    "\013SetParamInt\022$.mavsdk.rpc.param.SetParam"
+    "IntRequest\032%.mavsdk.rpc.param.SetParamIn"
+    "tResponse\"\004\200\265\030\001\022f\n\rGetParamFloat\022&.mavsd"
+    "k.rpc.param.GetParamFloatRequest\032\'.mavsd"
+    "k.rpc.param.GetParamFloatResponse\"\004\200\265\030\001\022"
+    "f\n\rSetParamFloat\022&.mavsdk.rpc.param.SetP"
+    "aramFloatRequest\032\'.mavsdk.rpc.param.SetP"
+    "aramFloatResponse\"\004\200\265\030\001\022i\n\016GetParamCusto"
+    "m\022\'.mavsdk.rpc.param.GetParamCustomReque"
+    "st\032(.mavsdk.rpc.param.GetParamCustomResp"
+    "onse\"\004\200\265\030\001\022i\n\016SetParamCustom\022\'.mavsdk.rp"
+    "c.param.SetParamCustomRequest\032(.mavsdk.r"
+    "pc.param.SetParamCustomResponse\"\004\200\265\030\001\022c\n"
+    "\014GetAllParams\022%.mavsdk.rpc.param.GetAllP"
+    "aramsRequest\032&.mavsdk.rpc.param.GetAllPa"
+    "ramsResponse\"\004\200\265\030\001\022l\n\017SelectComponent\022(."
+    "mavsdk.rpc.param.SelectComponentRequest\032"
+    ").mavsdk.rpc.param.SelectComponentRespon"
+    "se\"\004\200\265\030\001\022]\n\nClearCache\022#.mavsdk.rpc.para"
+    "m.ClearCacheRequest\032$.mavsdk.rpc.param.C"
+    "learCacheResponse\"\004\200\265\030\001B\035\n\017io.mavsdk.par"
+    "amB\nParamProtob\006proto3"
 };
 static const ::_pbi::DescriptorTable* const descriptor_table_param_2fparam_2eproto_deps[1] =
     {
@@ -938,13 +1008,13 @@ static ::absl::once_flag descriptor_table_param_2fparam_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_param_2fparam_2eproto = {
     false,
     false,
-    2911,
+    3102,
     descriptor_table_protodef_param_2fparam_2eproto,
     "param/param.proto",
     &descriptor_table_param_2fparam_2eproto_once,
     descriptor_table_param_2fparam_2eproto_deps,
     1,
-    21,
+    23,
     schemas,
     file_default_instances,
     TableStruct_param_2fparam_2eproto::offsets,
@@ -4912,6 +4982,359 @@ void SelectComponentRequest::InternalSwap(SelectComponentRequest* PROTOBUF_RESTR
 }
 
 ::google::protobuf::Metadata SelectComponentRequest::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class ClearCacheRequest::_Internal {
+ public:
+};
+
+ClearCacheRequest::ClearCacheRequest(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.param.ClearCacheRequest)
+}
+ClearCacheRequest::ClearCacheRequest(
+    ::google::protobuf::Arena* arena,
+    const ClearCacheRequest& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  ClearCacheRequest* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.param.ClearCacheRequest)
+}
+
+inline void* ClearCacheRequest::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) ClearCacheRequest(arena);
+}
+constexpr auto ClearCacheRequest::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(ClearCacheRequest),
+                                            alignof(ClearCacheRequest));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull ClearCacheRequest::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_ClearCacheRequest_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &ClearCacheRequest::MergeImpl,
+        ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<ClearCacheRequest>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &ClearCacheRequest::SharedDtor,
+        ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<ClearCacheRequest>(), &ClearCacheRequest::ByteSizeLong,
+            &ClearCacheRequest::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(ClearCacheRequest, _impl_._cached_size_),
+        false,
+    },
+    &ClearCacheRequest::kDescriptorMethods,
+    &descriptor_table_param_2fparam_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* ClearCacheRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 0, 0, 0, 2> ClearCacheRequest::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    0, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967295,  // skipmap
+    offsetof(decltype(_table_), field_names),  // no field_entries
+    0,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::param::ClearCacheRequest>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    {::_pbi::TcParser::MiniParse, {}},
+  }}, {{
+    65535, 65535
+  }},
+  // no field_entries, or aux_entries
+  {{
+  }},
+};
+
+
+
+
+
+
+
+
+::google::protobuf::Metadata ClearCacheRequest::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class ClearCacheResponse::_Internal {
+ public:
+  using HasBits =
+      decltype(std::declval<ClearCacheResponse>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(ClearCacheResponse, _impl_._has_bits_);
+};
+
+ClearCacheResponse::ClearCacheResponse(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.param.ClearCacheResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE ClearCacheResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility, ::google::protobuf::Arena* arena,
+    const Impl_& from, const ::mavsdk::rpc::param::ClearCacheResponse& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0} {}
+
+ClearCacheResponse::ClearCacheResponse(
+    ::google::protobuf::Arena* arena,
+    const ClearCacheResponse& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  ClearCacheResponse* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.param_result_ = (cached_has_bits & 0x00000001u) ? ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::param::ParamResult>(
+                              arena, *from._impl_.param_result_)
+                        : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.param.ClearCacheResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE ClearCacheResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void ClearCacheResponse::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.param_result_ = {};
+}
+ClearCacheResponse::~ClearCacheResponse() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.param.ClearCacheResponse)
+  SharedDtor(*this);
+}
+inline void ClearCacheResponse::SharedDtor(MessageLite& self) {
+  ClearCacheResponse& this_ = static_cast<ClearCacheResponse&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.param_result_;
+  this_._impl_.~Impl_();
+}
+
+inline void* ClearCacheResponse::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) ClearCacheResponse(arena);
+}
+constexpr auto ClearCacheResponse::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(ClearCacheResponse),
+                                            alignof(ClearCacheResponse));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull ClearCacheResponse::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_ClearCacheResponse_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &ClearCacheResponse::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<ClearCacheResponse>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &ClearCacheResponse::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<ClearCacheResponse>(), &ClearCacheResponse::ByteSizeLong,
+            &ClearCacheResponse::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(ClearCacheResponse, _impl_._cached_size_),
+        false,
+    },
+    &ClearCacheResponse::kDescriptorMethods,
+    &descriptor_table_param_2fparam_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* ClearCacheResponse::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 1, 0, 2> ClearCacheResponse::_table_ = {
+  {
+    PROTOBUF_FIELD_OFFSET(ClearCacheResponse, _impl_._has_bits_),
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    1,  // num_aux_entries
+    offsetof(decltype(_table_), aux_entries),
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::param::ClearCacheResponse>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // .mavsdk.rpc.param.ParamResult param_result = 1;
+    {::_pbi::TcParser::FastMtS1,
+     {10, 0, 0, PROTOBUF_FIELD_OFFSET(ClearCacheResponse, _impl_.param_result_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // .mavsdk.rpc.param.ParamResult param_result = 1;
+    {PROTOBUF_FIELD_OFFSET(ClearCacheResponse, _impl_.param_result_), _Internal::kHasBitsOffset + 0, 0,
+    (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+  }}, {{
+    {::_pbi::TcParser::GetTable<::mavsdk::rpc::param::ParamResult>()},
+  }}, {{
+  }},
+};
+
+PROTOBUF_NOINLINE void ClearCacheResponse::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.param.ClearCacheResponse)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(_impl_.param_result_ != nullptr);
+    _impl_.param_result_->Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* ClearCacheResponse::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const ClearCacheResponse& this_ = static_cast<const ClearCacheResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* ClearCacheResponse::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const ClearCacheResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.param.ClearCacheResponse)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          cached_has_bits = this_._impl_._has_bits_[0];
+          // .mavsdk.rpc.param.ParamResult param_result = 1;
+          if (cached_has_bits & 0x00000001u) {
+            target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                1, *this_._impl_.param_result_, this_._impl_.param_result_->GetCachedSize(), target,
+                stream);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.param.ClearCacheResponse)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t ClearCacheResponse::ByteSizeLong(const MessageLite& base) {
+          const ClearCacheResponse& this_ = static_cast<const ClearCacheResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t ClearCacheResponse::ByteSizeLong() const {
+          const ClearCacheResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.param.ClearCacheResponse)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // .mavsdk.rpc.param.ParamResult param_result = 1;
+            cached_has_bits = this_._impl_._has_bits_[0];
+            if (cached_has_bits & 0x00000001u) {
+              total_size += 1 +
+                            ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.param_result_);
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void ClearCacheResponse::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<ClearCacheResponse*>(&to_msg);
+  auto& from = static_cast<const ClearCacheResponse&>(from_msg);
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.param.ClearCacheResponse)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(from._impl_.param_result_ != nullptr);
+    if (_this->_impl_.param_result_ == nullptr) {
+      _this->_impl_.param_result_ =
+          ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::param::ParamResult>(arena, *from._impl_.param_result_);
+    } else {
+      _this->_impl_.param_result_->MergeFrom(*from._impl_.param_result_);
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void ClearCacheResponse::CopyFrom(const ClearCacheResponse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.param.ClearCacheResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void ClearCacheResponse::InternalSwap(ClearCacheResponse* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.param_result_, other->_impl_.param_result_);
+}
+
+::google::protobuf::Metadata ClearCacheResponse::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================

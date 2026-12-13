@@ -63,6 +63,11 @@ Param::Result Param::select_component(int32_t component_id, ProtocolVersion prot
     return _impl->select_component(component_id, protocol_version);
 }
 
+Param::Result Param::clear_cache() const
+{
+    return _impl->clear_cache();
+}
+
 MAVSDK_PUBLIC bool operator==(const Param::IntParam& lhs, const Param::IntParam& rhs)
 {
     return (rhs.name == lhs.name) && (rhs.value == lhs.value);

@@ -87,6 +87,8 @@ private class ParamNativeImpl(private val handle: Long) : ParamNative {
             NativeParam.selectComponent(handle, componentId, protocolVersion.value)
         }
 
+    override fun clearCache(): Int = withOpen { NativeParam.clearCache(handle) }
+
     override fun destroy() {
         lifecycle.write {
             if (destroyed) return
