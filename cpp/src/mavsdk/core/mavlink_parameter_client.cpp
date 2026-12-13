@@ -873,6 +873,12 @@ void MavlinkParameterClient::process_param_value(const mavlink_message_t& messag
                     return;
                 }
 
+                if (param_set_changed(
+                        item, safe_param_id, param_value.param_index, param_value.param_count)) {
+                    restart_get_all(item);
+                    return;
+                }
+
                 auto maybe_current_missing_index = _param_cache.last_missing_requested();
 
                 switch (_param_cache.add_new_param(
@@ -1379,6 +1385,34 @@ void MavlinkParameterClient::receive_timeout()
                 }
             }},
         work->work_item_variant);
+}
+
+bool MavlinkParameterClient::param_set_changed(
+    const WorkItemGetAll& item, const std::string& param_id, uint16_t index, uint16_t count) const
+{
+    // PX4 adds params while booting, which shifts the indices of the ones after it.
+    if (item.count != 0 && item.count != count) {
+        return true;
+    }
+
+    const auto maybe_param = _param_cache.param_by_id(param_id, true);
+    return maybe_param && maybe_param->index != index;
+}
+
+void MavlinkParameterClient::restart_get_all(WorkItemGetAll& item)
+{
+    if (item.restarts_left == 0) {
+        LogErr("Params keep changing while getting all params");
+        finish_get_all(item, Result::InconsistentData);
+        return;
+    }
+    --item.restarts_left;
+
+    LogWarn("Params changed while getting all params, starting again");
+    _timeout_handler.remove(_timeout_cookie);
+    item.count = 0;
+    item.rerequesting = false;
+    start_get_all_list(item);
 }
 
 bool MavlinkParameterClient::request_next_missing(uint16_t count)

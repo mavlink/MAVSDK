@@ -213,6 +213,7 @@ private:
         GetAllStage stage{GetAllStage::List};
         std::optional<uint32_t> hash{};
         unsigned hash_retries{1};
+        unsigned restarts_left{3};
     };
 
     struct WorkItem {
@@ -240,6 +241,10 @@ private:
     bool send_request_list_message();
 
     bool request_next_missing(uint16_t count);
+    bool param_set_changed(
+        const WorkItemGetAll& item, const std::string& param_id, uint16_t index, uint16_t count)
+        const;
+    void restart_get_all(WorkItemGetAll& item);
 
     void start_get_all(const std::shared_ptr<WorkItem>& work, WorkItemGetAll& item);
     void start_get_all_download(const std::shared_ptr<WorkItem>& work, WorkItemGetAll& item);
