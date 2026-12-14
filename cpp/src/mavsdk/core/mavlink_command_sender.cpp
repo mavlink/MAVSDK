@@ -141,7 +141,7 @@ void MavlinkCommandSender::queue_command_async(
     }
 
     auto new_work = std::make_shared<Work>();
-    new_work->timeout_s = _system_impl.timeout_s();
+    new_work->timeout_s = command.maybe_timeout_s.value_or(_system_impl.timeout_s());
     new_work->command = command;
     new_work->identification = identification_from_command(command);
     new_work->callback = callback;
