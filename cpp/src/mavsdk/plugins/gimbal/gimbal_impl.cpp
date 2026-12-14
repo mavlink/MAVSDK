@@ -882,13 +882,24 @@ Gimbal::Result GimbalImpl::take_control(int32_t gimbal_id, Gimbal::ControlMode c
     auto prom = std::promise<Gimbal::Result>();
     auto fut = prom.get_future();
 
-    take_control_async(
+    take_control_async_internal(
         gimbal_id, control_mode, [&prom](Gimbal::Result result) { prom.set_value(result); });
 
     return fut.get();
 }
 
 void GimbalImpl::take_control_async(
+    int32_t gimbal_id, Gimbal::ControlMode control_mode, const Gimbal::ResultCallback& callback)
+{
+    take_control_async_internal(
+        gimbal_id, control_mode, [system_impl = _system_impl, callback](Gimbal::Result result) {
+            if (callback) {
+                system_impl->call_user_callback([callback, result]() { callback(result); });
+            }
+        });
+}
+
+void GimbalImpl::take_control_async_internal(
     int32_t gimbal_id, Gimbal::ControlMode control_mode, const Gimbal::ResultCallback& callback)
 {
     auto maybe_address = maybe_address_for_gimbal_id(gimbal_id);
@@ -900,37 +911,42 @@ void GimbalImpl::take_control_async(
         return;
     }
 
-    auto address = maybe_address.value();
-
-    if (control_mode == Gimbal::ControlMode::None) {
-        release_control_async(gimbal_id, callback);
-        return;
-    }
-    if (control_mode == Gimbal::ControlMode::Secondary) {
-        if (callback) {
-            _system_impl->call_user_callback(
-                [callback]() { callback(Gimbal::Result::Unsupported); });
-        }
-        LogErr("Gimbal secondary control is not implemented yet!");
-        return;
-    }
-
     const auto own_sysid = static_cast<float>(_system_impl->get_own_system_id());
     const auto own_compid = static_cast<float>(_system_impl->get_own_component_id());
 
     MavlinkCommandSender::CommandLong command{};
-
     command.command = MAV_CMD_DO_GIMBAL_MANAGER_CONFIGURE;
-    command.params.maybe_param1 =
-        control_mode == Gimbal::ControlMode::Primary ? own_sysid : -3.0f; // sysid primary control
-    command.params.maybe_param2 =
-        control_mode == Gimbal::ControlMode::Primary ? own_compid : -3.0f; // compid primary control
-    command.params.maybe_param3 =
-        control_mode == Gimbal::ControlMode::Primary ? own_sysid : -3.0f; // sysid secondary control
-    command.params.maybe_param4 = control_mode == Gimbal::ControlMode::Primary ?
-                                      own_compid :
-                                      -3.0f; // compid secondary control
 
+    switch (control_mode) {
+        case Gimbal::ControlMode::None:
+            command.params.maybe_param1 = -3.0f; // sysid primary control
+            command.params.maybe_param2 = -3.0f; // compid primary control
+            command.params.maybe_param3 = -3.0f; // sysid secondary control
+            command.params.maybe_param4 = -3.0f; // compid secondary control
+            break;
+        case Gimbal::ControlMode::Primary:
+            command.params.maybe_param1 = own_sysid; // sysid primary control
+            command.params.maybe_param2 = own_compid; // compid primary control
+            // Release secondary if we currently hold it, without disturbing another controller.
+            command.params.maybe_param3 = -3.0f; // sysid secondary control
+            command.params.maybe_param4 = -3.0f; // compid secondary control
+            break;
+        case Gimbal::ControlMode::Secondary:
+            // Release primary if we currently hold it, without disturbing another controller.
+            command.params.maybe_param1 = -3.0f; // sysid primary control
+            command.params.maybe_param2 = -3.0f; // compid primary control
+            command.params.maybe_param3 = own_sysid; // sysid secondary control
+            command.params.maybe_param4 = own_compid; // compid secondary control
+            break;
+        default:
+            LogErr("Invalid gimbal control mode");
+            if (callback) {
+                callback(Gimbal::Result::InvalidArgument);
+            }
+            return;
+    }
+
+    auto address = maybe_address.value();
     command.params.maybe_param7 = address.gimbal_device_id;
     command.target_system_id = _system_impl->get_system_id();
     command.target_component_id = address.gimbal_manager_compid;
@@ -943,43 +959,12 @@ void GimbalImpl::take_control_async(
 
 Gimbal::Result GimbalImpl::release_control(int32_t gimbal_id)
 {
-    auto prom = std::promise<Gimbal::Result>();
-    auto fut = prom.get_future();
-
-    release_control_async(gimbal_id, [&prom](Gimbal::Result result) { prom.set_value(result); });
-
-    return fut.get();
+    return take_control(gimbal_id, Gimbal::ControlMode::None);
 }
 
 void GimbalImpl::release_control_async(int32_t gimbal_id, const Gimbal::ResultCallback& callback)
 {
-    auto maybe_address = maybe_address_for_gimbal_id(gimbal_id);
-
-    if (!maybe_address) {
-        if (callback) {
-            _system_impl->call_user_callback(
-                [callback]() { callback(Gimbal::Result::InvalidArgument); });
-        }
-        return;
-    }
-
-    auto address = maybe_address.value();
-
-    MavlinkCommandSender::CommandLong command{};
-
-    command.command = MAV_CMD_DO_GIMBAL_MANAGER_CONFIGURE;
-    command.params.maybe_param1 = -3.0f; // sysid primary control
-    command.params.maybe_param2 = -3.0f; // compid primary control
-    command.params.maybe_param3 = -3.0f; // sysid secondary control
-    command.params.maybe_param4 = -3.0f; // compid secondary control
-    command.target_component_id = address.gimbal_manager_compid;
-    command.target_system_id = _system_impl->get_system_id();
-    command.params.maybe_param7 = address.gimbal_device_id;
-
-    _system_impl->send_command_async(
-        command, [callback](MavlinkCommandSender::Result result, float) {
-            receive_command_result(result, callback);
-        });
+    take_control_async(gimbal_id, Gimbal::ControlMode::None, callback);
 }
 
 std::pair<Gimbal::Result, Gimbal::ControlStatus> GimbalImpl::get_control_status(int32_t gimbal_id)
@@ -1105,7 +1090,10 @@ GimbalImpl::gimbal_result_from_command_result(MavlinkCommandSender::Result comma
             return Gimbal::Result::Success;
         case MavlinkCommandSender::Result::Timeout:
             return Gimbal::Result::Timeout;
+        case MavlinkCommandSender::Result::Unsupported:
+            return Gimbal::Result::Unsupported;
         case MavlinkCommandSender::Result::NoSystem:
+            return Gimbal::Result::NoSystem;
         case MavlinkCommandSender::Result::ConnectionError:
         case MavlinkCommandSender::Result::Busy:
         case MavlinkCommandSender::Result::Denied:

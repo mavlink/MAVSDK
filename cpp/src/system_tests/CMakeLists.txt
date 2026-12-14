@@ -40,6 +40,7 @@ add_executable(system_tests_runner
     telemetry_odometry.cpp
     telemetry_server_publish.cpp
     geofence_download.cpp
+    gimbal_control.cpp
     heartbeat_watchdog.cpp
     plugin_lifetime_churn.cpp
     mavsdk_outlived.cpp
