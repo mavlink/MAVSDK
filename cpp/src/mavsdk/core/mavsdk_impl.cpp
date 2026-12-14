@@ -801,34 +801,9 @@ void MavsdkImpl::process_message(mavlink_message_t& message, Connection* connect
 
     // Record to tlog before any intercept/drop logic so all received traffic is captured.
     {
-        std::lock_guard<std::mutex> tlog_lock(_tlog_mutex);
-        if (_tlog_file && _tlog_file->stream.is_open()) {
-            constexpr size_t timestamp_bytes = 8;
-            // Big-endian microsecond Unix timestamp.
-            const auto now_us =
-                static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
-                                          std::chrono::system_clock::now().time_since_epoch())
-                                          .count());
-            std::array<uint8_t, timestamp_bytes> ts{};
-            uint64_t v = now_us;
-            for (int i = static_cast<int>(timestamp_bytes) - 1; i >= 0; --i) {
-                ts.at(static_cast<size_t>(i)) = static_cast<uint8_t>(v & 0xFFu);
-                v >>= 8u;
-            }
-            _tlog_file->stream.write(
-                reinterpret_cast<const char*>(ts.data()),
-                static_cast<std::streamsize>(timestamp_bytes));
-
-            std::array<uint8_t, MAVLINK_MAX_PACKET_LEN> wire{};
-            const uint16_t wire_len = mavlink_message_to_wire(wire.data(), message);
-            _tlog_file->stream.write(reinterpret_cast<const char*>(wire.data()), wire_len);
-            _tlog_file->stream.flush();
-
-            if (!_tlog_file->stream.good()) {
-                LogErr("Tlog: write failed, stopping recording");
-                _tlog_file.reset();
-            }
-        }
+        std::array<uint8_t, MAVLINK_MAX_PACKET_LEN> wire{};
+        const uint16_t wire_len = mavlink_message_to_wire(wire.data(), message);
+        write_tlog_record(wire.data(), wire_len);
     }
 
     {
@@ -1023,33 +998,8 @@ void MavsdkImpl::process_libmav_message(
 
     // Record to tlog before any processing so all received traffic is captured.
     if (!message.raw_bytes.empty()) {
-        std::lock_guard<std::mutex> tlog_lock(_tlog_mutex);
-        if (_tlog_file && _tlog_file->stream.is_open()) {
-            constexpr size_t timestamp_bytes = 8;
-            // Big-endian microsecond Unix timestamp.
-            const auto now_us =
-                static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
-                                          std::chrono::system_clock::now().time_since_epoch())
-                                          .count());
-            std::array<uint8_t, timestamp_bytes> ts{};
-            uint64_t v = now_us;
-            for (int i = static_cast<int>(timestamp_bytes) - 1; i >= 0; --i) {
-                ts.at(static_cast<size_t>(i)) = static_cast<uint8_t>(v & 0xFFu);
-                v >>= 8u;
-            }
-            _tlog_file->stream.write(
-                reinterpret_cast<const char*>(ts.data()),
-                static_cast<std::streamsize>(timestamp_bytes));
-            _tlog_file->stream.write(
-                reinterpret_cast<const char*>(message.raw_bytes.data()),
-                static_cast<std::streamsize>(message.raw_bytes.size()));
-            _tlog_file->stream.flush();
-
-            if (!_tlog_file->stream.good()) {
-                LogErr("Tlog: write failed, stopping recording");
-                _tlog_file.reset();
-            }
-        }
+        write_tlog_record(
+            reinterpret_cast<const uint8_t*>(message.raw_bytes.data()), message.raw_bytes.size());
     }
 
     {
@@ -1247,7 +1197,14 @@ void MavsdkImpl::deliver_message(mavlink_message_t& message)
 
     if (successful_emissions == 0) {
         LogErr("Sending message failed");
+        return;
     }
+
+    // Record what actually went out: after interception and signing, once per message
+    // regardless of how many connections it was sent on.
+    std::array<uint8_t, MAVLINK_MAX_PACKET_LEN> wire{};
+    const uint16_t wire_len = mavlink_message_to_wire(wire.data(), message);
+    write_tlog_record(wire.data(), wire_len);
 }
 
 std::pair<ConnectionResult, Mavsdk::ConnectionHandle> MavsdkImpl::add_any_connection(
@@ -2110,6 +2067,37 @@ bool MavsdkImpl::start_tlog_recording(const std::string& path)
     _tlog_file = std::make_unique<TlogFile>();
     _tlog_file->stream.open(path, std::ios::binary | std::ios::trunc);
     return _tlog_file->stream.is_open();
+}
+
+void MavsdkImpl::write_tlog_record(const uint8_t* data, size_t length)
+{
+    std::lock_guard<std::mutex> lock(_tlog_mutex);
+    if (!_tlog_file || !_tlog_file->stream.is_open()) {
+        return;
+    }
+
+    constexpr size_t timestamp_bytes = 8;
+    // Big-endian microsecond Unix timestamp.
+    const auto now_us =
+        static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                                  std::chrono::system_clock::now().time_since_epoch())
+                                  .count());
+    std::array<uint8_t, timestamp_bytes> ts{};
+    uint64_t v = now_us;
+    for (int i = static_cast<int>(timestamp_bytes) - 1; i >= 0; --i) {
+        ts.at(static_cast<size_t>(i)) = static_cast<uint8_t>(v & 0xFFu);
+        v >>= 8u;
+    }
+    _tlog_file->stream.write(
+        reinterpret_cast<const char*>(ts.data()), static_cast<std::streamsize>(timestamp_bytes));
+    _tlog_file->stream.write(
+        reinterpret_cast<const char*>(data), static_cast<std::streamsize>(length));
+    _tlog_file->stream.flush();
+
+    if (!_tlog_file->stream.good()) {
+        LogErr("Tlog: write failed, stopping recording");
+        _tlog_file.reset();
+    }
 }
 
 void MavsdkImpl::stop_tlog_recording()
