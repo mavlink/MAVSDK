@@ -54,6 +54,11 @@ Calibration::Result Calibration::cancel() const
     return _impl->cancel();
 }
 
+Calibration::Result Calibration::confirm_vehicle_position() const
+{
+    return _impl->confirm_vehicle_position();
+}
+
 MAVSDK_PUBLIC std::string_view to_string(Calibration::Result const& result)
 {
     switch (result) {
@@ -97,7 +102,8 @@ operator==(const Calibration::ProgressData& lhs, const Calibration::ProgressData
     return (rhs.has_progress == lhs.has_progress) &&
            ((std::isnan(rhs.progress) && std::isnan(lhs.progress)) ||
             rhs.progress == lhs.progress) &&
-           (rhs.has_status_text == lhs.has_status_text) && (rhs.status_text == lhs.status_text);
+           (rhs.has_status_text == lhs.has_status_text) && (rhs.status_text == lhs.status_text) &&
+           (rhs.awaiting_confirmation == lhs.awaiting_confirmation);
 }
 
 MAVSDK_PUBLIC std::ostream&
@@ -109,6 +115,7 @@ operator<<(std::ostream& str, Calibration::ProgressData const& progress_data)
     str << "    progress: " << progress_data.progress << '\n';
     str << "    has_status_text: " << progress_data.has_status_text << '\n';
     str << "    status_text: " << progress_data.status_text << '\n';
+    str << "    awaiting_confirmation: " << progress_data.awaiting_confirmation << '\n';
     str << '}';
     return str;
 }

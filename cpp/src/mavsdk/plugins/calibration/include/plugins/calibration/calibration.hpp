@@ -114,6 +114,7 @@ public:
         float progress{float(NAN)}; /**< @brief Progress (percentage) */
         bool has_status_text{false}; /**< @brief Whether this ProgressData contains a 'status_text' or not */
         std::string status_text{}; /**< @brief Instruction text */
+        bool awaiting_confirmation{false}; /**< @brief Whether the vehicle waits for 'confirm_vehicle_position' (ArduPilot accelerometer calibration only, never set for PX4) */
     };
 
     /**
@@ -241,6 +242,27 @@ public:
      
      */
     Result cancel() const;
+
+
+
+
+
+
+    /**
+     * @brief Confirm that the vehicle is in the position requested during accelerometer calibration.
+     *
+     * ArduPilot waits for this confirmation before it samples each position. Call it once the
+     * vehicle is placed and still, whenever the progress data has 'awaiting_confirmation' set.
+     *
+     * Not used for PX4, which detects the vehicle position by itself. Returns 'Unsupported' there.
+     *
+     * This function is blocking.
+     *
+     
+     * @return Result of request.
+     
+     */
+    Result confirm_vehicle_position() const;
 
 
 

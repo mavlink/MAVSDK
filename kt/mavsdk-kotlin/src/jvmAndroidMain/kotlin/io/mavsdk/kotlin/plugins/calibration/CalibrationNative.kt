@@ -10,10 +10,16 @@ import kotlin.concurrent.read
 import kotlin.concurrent.write
 
 private fun Calibration.ProgressData.toNative(): NativeCalibration.ProgressData =
-    NativeCalibration.ProgressData(hasProgress, progress, hasStatusText, statusText)
+    NativeCalibration.ProgressData(
+        hasProgress,
+        progress,
+        hasStatusText,
+        statusText,
+        awaitingConfirmation,
+    )
 
 private fun NativeCalibration.ProgressData.toKotlin(): Calibration.ProgressData =
-    Calibration.ProgressData(hasProgress, progress, hasStatusText, statusText)
+    Calibration.ProgressData(hasProgress, progress, hasStatusText, statusText, awaitingConfirmation)
 
 private class CalibrationNativeImpl(private val handle: Long) : CalibrationNative {
     // The read lock keeps `handle` alive for the duration of a native call; destroy()
@@ -86,6 +92,10 @@ private class CalibrationNativeImpl(private val handle: Long) : CalibrationNativ
     }
 
     override fun cancel(): Int = withOpen { NativeCalibration.cancel(handle) }
+
+    override fun confirmVehiclePosition(): Int = withOpen {
+        NativeCalibration.confirmVehiclePosition(handle)
+    }
 
     override fun destroy() {
         lifecycle.write {

@@ -30,6 +30,7 @@ static const char* CalibrationService_method_names[] = {
   "/mavsdk.rpc.calibration.CalibrationService/SubscribeCalibrateLevelHorizon",
   "/mavsdk.rpc.calibration.CalibrationService/SubscribeCalibrateGimbalAccelerometer",
   "/mavsdk.rpc.calibration.CalibrationService/Cancel",
+  "/mavsdk.rpc.calibration.CalibrationService/ConfirmVehiclePosition",
 };
 
 std::unique_ptr< CalibrationService::Stub> CalibrationService::NewStub(const std::shared_ptr< ::grpc::ChannelInterface>& channel, const ::grpc::StubOptions& options) {
@@ -45,6 +46,7 @@ CalibrationService::Stub::Stub(const std::shared_ptr< ::grpc::ChannelInterface>&
   , rpcmethod_SubscribeCalibrateLevelHorizon_(CalibrationService_method_names[3], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
   , rpcmethod_SubscribeCalibrateGimbalAccelerometer_(CalibrationService_method_names[4], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
   , rpcmethod_Cancel_(CalibrationService_method_names[5], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
+  , rpcmethod_ConfirmVehiclePosition_(CalibrationService_method_names[6], options.suffix_for_stats(),::grpc::internal::RpcMethod::NORMAL_RPC, channel)
   {}
 
 ::grpc::ClientReader< ::mavsdk::rpc::calibration::CalibrateGyroResponse>* CalibrationService::Stub::SubscribeCalibrateGyroRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::SubscribeCalibrateGyroRequest& request) {
@@ -150,6 +152,29 @@ void CalibrationService::Stub::async::Cancel(::grpc::ClientContext* context, con
   return result;
 }
 
+::grpc::Status CalibrationService::Stub::ConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response) {
+  return ::grpc::internal::BlockingUnaryCall< ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(channel_.get(), rpcmethod_ConfirmVehiclePosition_, context, request, response);
+}
+
+void CalibrationService::Stub::async::ConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response, std::function<void(::grpc::Status)> f) {
+  ::grpc::internal::CallbackUnaryCall< ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(stub_->channel_.get(), stub_->rpcmethod_ConfirmVehiclePosition_, context, request, response, std::move(f));
+}
+
+void CalibrationService::Stub::async::ConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response, ::grpc::ClientUnaryReactor* reactor) {
+  ::grpc::internal::ClientCallbackUnaryFactory::Create< ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(stub_->channel_.get(), stub_->rpcmethod_ConfirmVehiclePosition_, context, request, response, reactor);
+}
+
+::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* CalibrationService::Stub::PrepareAsyncConfirmVehiclePositionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) {
+  return ::grpc::internal::ClientAsyncResponseReaderHelper::Create< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse, ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(channel_.get(), cq, rpcmethod_ConfirmVehiclePosition_, context, request);
+}
+
+::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* CalibrationService::Stub::AsyncConfirmVehiclePositionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) {
+  auto* result =
+    this->PrepareAsyncConfirmVehiclePositionRaw(context, request, cq);
+  result->StartCall();
+  return result;
+}
+
 CalibrationService::Service::Service() {
   AddMethod(new ::grpc::internal::RpcServiceMethod(
       CalibrationService_method_names[0],
@@ -211,6 +236,16 @@ CalibrationService::Service::Service() {
              ::mavsdk::rpc::calibration::CancelResponse* resp) {
                return service->Cancel(ctx, req, resp);
              }, this)));
+  AddMethod(new ::grpc::internal::RpcServiceMethod(
+      CalibrationService_method_names[6],
+      ::grpc::internal::RpcMethod::NORMAL_RPC,
+      new ::grpc::internal::RpcMethodHandler< CalibrationService::Service, ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse, ::grpc::protobuf::MessageLite, ::grpc::protobuf::MessageLite>(
+          [](CalibrationService::Service* service,
+             ::grpc::ServerContext* ctx,
+             const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* req,
+             ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* resp) {
+               return service->ConfirmVehiclePosition(ctx, req, resp);
+             }, this)));
 }
 
 CalibrationService::Service::~Service() {
@@ -252,6 +287,13 @@ CalibrationService::Service::~Service() {
 }
 
 ::grpc::Status CalibrationService::Service::Cancel(::grpc::ServerContext* context, const ::mavsdk::rpc::calibration::CancelRequest* request, ::mavsdk::rpc::calibration::CancelResponse* response) {
+  (void) context;
+  (void) request;
+  (void) response;
+  return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+}
+
+::grpc::Status CalibrationService::Service::ConfirmVehiclePosition(::grpc::ServerContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response) {
   (void) context;
   (void) request;
   (void) response;

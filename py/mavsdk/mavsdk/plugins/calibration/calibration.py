@@ -74,6 +74,7 @@ class ProgressDataCStruct(ctypes.Structure):
         ("progress", ctypes.c_float),
         ("has_status_text", ctypes.c_bool),
         ("status_text", ctypes.c_char_p),
+        ("awaiting_confirmation", ctypes.c_bool),
     ]
 
 
@@ -86,12 +87,20 @@ class ProgressData:
     """
 
     def __init__(
-        self, has_progress=None, progress=None, has_status_text=None, status_text=None
+        self,
+        has_progress=None,
+        progress=None,
+        has_status_text=None,
+        status_text=None,
+        awaiting_confirmation=None,
     ):
         self.has_progress = has_progress if has_progress is not None else False
         self.progress = progress if progress is not None else float("nan")
         self.has_status_text = has_status_text if has_status_text is not None else False
         self.status_text = status_text if status_text is not None else ""
+        self.awaiting_confirmation = (
+            awaiting_confirmation if awaiting_confirmation is not None else False
+        )
 
     @classmethod
     def from_c_struct(cls, c_struct):
@@ -101,6 +110,7 @@ class ProgressData:
         instance.progress = c_struct.progress
         instance.has_status_text = c_struct.has_status_text
         instance.status_text = c_struct.status_text.decode("utf-8")
+        instance.awaiting_confirmation = c_struct.awaiting_confirmation
         return instance
 
     def to_c_struct(self):
@@ -110,6 +120,7 @@ class ProgressData:
         c_struct.progress = self.progress
         c_struct.has_status_text = self.has_status_text
         c_struct.status_text = self.status_text.encode("utf-8")
+        c_struct.awaiting_confirmation = self.awaiting_confirmation
         return c_struct
 
     def __str__(self):
@@ -118,6 +129,7 @@ class ProgressData:
         fields.append(f"progress={self.progress}")
         fields.append(f"has_status_text={self.has_status_text}")
         fields.append(f"status_text={self.status_text}")
+        fields.append(f"awaiting_confirmation={self.awaiting_confirmation}")
         return f"ProgressData({', '.join(fields)})"
 
 
@@ -287,6 +299,18 @@ class Calibration:
 
         return result
 
+    def confirm_vehicle_position(self):
+        """Get confirm_vehicle_position (blocking)"""
+
+        result_code = self._lib.mavsdk_calibration_confirm_vehicle_position(
+            self._require_handle(),
+        )
+        result = CalibrationResult(result_code)
+        if result != CalibrationResult.SUCCESS:
+            raise CalibrationError(result, "confirm_vehicle_position()")
+
+        return result
+
     def _require_handle(self) -> ctypes.c_void_p:
         """Fail loudly rather than dereferencing a null handle in C.
 
@@ -414,3 +438,9 @@ _cmavsdk_lib.mavsdk_calibration_cancel.argtypes = [
 ]
 
 _cmavsdk_lib.mavsdk_calibration_cancel.restype = ctypes.c_int
+
+_cmavsdk_lib.mavsdk_calibration_confirm_vehicle_position.argtypes = [
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_calibration_confirm_vehicle_position.restype = ctypes.c_int

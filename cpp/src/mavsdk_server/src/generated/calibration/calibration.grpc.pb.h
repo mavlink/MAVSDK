@@ -96,6 +96,20 @@ class CalibrationService final {
     std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::CancelResponse>> PrepareAsyncCancel(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::CancelResponse>>(PrepareAsyncCancelRaw(context, request, cq));
     }
+    //
+    // Confirm that the vehicle is in the position requested during accelerometer calibration.
+    //
+    // ArduPilot waits for this confirmation before it samples each position. Call it once the
+    // vehicle is placed and still, whenever the progress data has 'awaiting_confirmation' set.
+    //
+    // Not used for PX4, which detects the vehicle position by itself. Returns 'Unsupported' there.
+    virtual ::grpc::Status ConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response) = 0;
+    std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>> AsyncConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>>(AsyncConfirmVehiclePositionRaw(context, request, cq));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>> PrepareAsyncConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>>(PrepareAsyncConfirmVehiclePositionRaw(context, request, cq));
+    }
     class async_interface {
      public:
       virtual ~async_interface() {}
@@ -112,6 +126,15 @@ class CalibrationService final {
       // Cancel ongoing calibration process.
       virtual void Cancel(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest* request, ::mavsdk::rpc::calibration::CancelResponse* response, std::function<void(::grpc::Status)>) = 0;
       virtual void Cancel(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest* request, ::mavsdk::rpc::calibration::CancelResponse* response, ::grpc::ClientUnaryReactor* reactor) = 0;
+      //
+      // Confirm that the vehicle is in the position requested during accelerometer calibration.
+      //
+      // ArduPilot waits for this confirmation before it samples each position. Call it once the
+      // vehicle is placed and still, whenever the progress data has 'awaiting_confirmation' set.
+      //
+      // Not used for PX4, which detects the vehicle position by itself. Returns 'Unsupported' there.
+      virtual void ConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response, std::function<void(::grpc::Status)>) = 0;
+      virtual void ConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response, ::grpc::ClientUnaryReactor* reactor) = 0;
     };
     typedef class async_interface experimental_async_interface;
     virtual class async_interface* async() { return nullptr; }
@@ -134,6 +157,8 @@ class CalibrationService final {
     virtual ::grpc::ClientAsyncReaderInterface< ::mavsdk::rpc::calibration::CalibrateGimbalAccelerometerResponse>* PrepareAsyncSubscribeCalibrateGimbalAccelerometerRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::SubscribeCalibrateGimbalAccelerometerRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::CancelResponse>* AsyncCancelRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest& request, ::grpc::CompletionQueue* cq) = 0;
     virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::CancelResponse>* PrepareAsyncCancelRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* AsyncConfirmVehiclePositionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* PrepareAsyncConfirmVehiclePositionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) = 0;
   };
   class Stub final : public StubInterface {
    public:
@@ -190,6 +215,13 @@ class CalibrationService final {
     std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::CancelResponse>> PrepareAsyncCancel(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::CancelResponse>>(PrepareAsyncCancelRaw(context, request, cq));
     }
+    ::grpc::Status ConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response) override;
+    std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>> AsyncConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>>(AsyncConfirmVehiclePositionRaw(context, request, cq));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>> PrepareAsyncConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>>(PrepareAsyncConfirmVehiclePositionRaw(context, request, cq));
+    }
     class async final :
       public StubInterface::async_interface {
      public:
@@ -200,6 +232,8 @@ class CalibrationService final {
       void SubscribeCalibrateGimbalAccelerometer(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::SubscribeCalibrateGimbalAccelerometerRequest* request, ::grpc::ClientReadReactor< ::mavsdk::rpc::calibration::CalibrateGimbalAccelerometerResponse>* reactor) override;
       void Cancel(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest* request, ::mavsdk::rpc::calibration::CancelResponse* response, std::function<void(::grpc::Status)>) override;
       void Cancel(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest* request, ::mavsdk::rpc::calibration::CancelResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
+      void ConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response, std::function<void(::grpc::Status)>) override;
+      void ConfirmVehiclePosition(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response, ::grpc::ClientUnaryReactor* reactor) override;
      private:
       friend class Stub;
       explicit async(Stub* stub): stub_(stub) { }
@@ -228,12 +262,15 @@ class CalibrationService final {
     ::grpc::ClientAsyncReader< ::mavsdk::rpc::calibration::CalibrateGimbalAccelerometerResponse>* PrepareAsyncSubscribeCalibrateGimbalAccelerometerRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::SubscribeCalibrateGimbalAccelerometerRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::CancelResponse>* AsyncCancelRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest& request, ::grpc::CompletionQueue* cq) override;
     ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::CancelResponse>* PrepareAsyncCancelRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::CancelRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* AsyncConfirmVehiclePositionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientAsyncResponseReader< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* PrepareAsyncConfirmVehiclePositionRaw(::grpc::ClientContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest& request, ::grpc::CompletionQueue* cq) override;
     const ::grpc::internal::RpcMethod rpcmethod_SubscribeCalibrateGyro_;
     const ::grpc::internal::RpcMethod rpcmethod_SubscribeCalibrateAccelerometer_;
     const ::grpc::internal::RpcMethod rpcmethod_SubscribeCalibrateMagnetometer_;
     const ::grpc::internal::RpcMethod rpcmethod_SubscribeCalibrateLevelHorizon_;
     const ::grpc::internal::RpcMethod rpcmethod_SubscribeCalibrateGimbalAccelerometer_;
     const ::grpc::internal::RpcMethod rpcmethod_Cancel_;
+    const ::grpc::internal::RpcMethod rpcmethod_ConfirmVehiclePosition_;
   };
   static std::unique_ptr<Stub> NewStub(const std::shared_ptr< ::grpc::ChannelInterface>& channel, const ::grpc::StubOptions& options = ::grpc::StubOptions());
 
@@ -253,6 +290,14 @@ class CalibrationService final {
     virtual ::grpc::Status SubscribeCalibrateGimbalAccelerometer(::grpc::ServerContext* context, const ::mavsdk::rpc::calibration::SubscribeCalibrateGimbalAccelerometerRequest* request, ::grpc::ServerWriter< ::mavsdk::rpc::calibration::CalibrateGimbalAccelerometerResponse>* writer);
     // Cancel ongoing calibration process.
     virtual ::grpc::Status Cancel(::grpc::ServerContext* context, const ::mavsdk::rpc::calibration::CancelRequest* request, ::mavsdk::rpc::calibration::CancelResponse* response);
+    //
+    // Confirm that the vehicle is in the position requested during accelerometer calibration.
+    //
+    // ArduPilot waits for this confirmation before it samples each position. Call it once the
+    // vehicle is placed and still, whenever the progress data has 'awaiting_confirmation' set.
+    //
+    // Not used for PX4, which detects the vehicle position by itself. Returns 'Unsupported' there.
+    virtual ::grpc::Status ConfirmVehiclePosition(::grpc::ServerContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response);
   };
   template <class BaseClass>
   class WithAsyncMethod_SubscribeCalibrateGyro : public BaseClass {
@@ -374,7 +419,27 @@ class CalibrationService final {
       ::grpc::Service::RequestAsyncUnary(5, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
-  typedef WithAsyncMethod_SubscribeCalibrateGyro<WithAsyncMethod_SubscribeCalibrateAccelerometer<WithAsyncMethod_SubscribeCalibrateMagnetometer<WithAsyncMethod_SubscribeCalibrateLevelHorizon<WithAsyncMethod_SubscribeCalibrateGimbalAccelerometer<WithAsyncMethod_Cancel<Service > > > > > > AsyncService;
+  template <class BaseClass>
+  class WithAsyncMethod_ConfirmVehiclePosition : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithAsyncMethod_ConfirmVehiclePosition() {
+      ::grpc::Service::MarkMethodAsync(6);
+    }
+    ~WithAsyncMethod_ConfirmVehiclePosition() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ConfirmVehiclePosition(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* /*request*/, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestConfirmVehiclePosition(::grpc::ServerContext* context, ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::grpc::ServerAsyncResponseWriter< ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncUnary(6, context, request, response, new_call_cq, notification_cq, tag);
+    }
+  };
+  typedef WithAsyncMethod_SubscribeCalibrateGyro<WithAsyncMethod_SubscribeCalibrateAccelerometer<WithAsyncMethod_SubscribeCalibrateMagnetometer<WithAsyncMethod_SubscribeCalibrateLevelHorizon<WithAsyncMethod_SubscribeCalibrateGimbalAccelerometer<WithAsyncMethod_Cancel<WithAsyncMethod_ConfirmVehiclePosition<Service > > > > > > > AsyncService;
   template <class BaseClass>
   class WithCallbackMethod_SubscribeCalibrateGyro : public BaseClass {
    private:
@@ -512,7 +577,34 @@ class CalibrationService final {
     virtual ::grpc::ServerUnaryReactor* Cancel(
       ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::calibration::CancelRequest* /*request*/, ::mavsdk::rpc::calibration::CancelResponse* /*response*/)  { return nullptr; }
   };
-  typedef WithCallbackMethod_SubscribeCalibrateGyro<WithCallbackMethod_SubscribeCalibrateAccelerometer<WithCallbackMethod_SubscribeCalibrateMagnetometer<WithCallbackMethod_SubscribeCalibrateLevelHorizon<WithCallbackMethod_SubscribeCalibrateGimbalAccelerometer<WithCallbackMethod_Cancel<Service > > > > > > CallbackService;
+  template <class BaseClass>
+  class WithCallbackMethod_ConfirmVehiclePosition : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithCallbackMethod_ConfirmVehiclePosition() {
+      ::grpc::Service::MarkMethodCallback(6,
+          new ::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* request, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* response) { return this->ConfirmVehiclePosition(context, request, response); }));}
+    void SetMessageAllocatorFor_ConfirmVehiclePosition(
+        ::grpc::MessageAllocator< ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* allocator) {
+      ::grpc::internal::MethodHandler* const handler = ::grpc::Service::GetHandler(6);
+      static_cast<::grpc::internal::CallbackUnaryHandler< ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>*>(handler)
+              ->SetMessageAllocator(allocator);
+    }
+    ~WithCallbackMethod_ConfirmVehiclePosition() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ConfirmVehiclePosition(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* /*request*/, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerUnaryReactor* ConfirmVehiclePosition(
+      ::grpc::CallbackServerContext* /*context*/, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* /*request*/, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* /*response*/)  { return nullptr; }
+  };
+  typedef WithCallbackMethod_SubscribeCalibrateGyro<WithCallbackMethod_SubscribeCalibrateAccelerometer<WithCallbackMethod_SubscribeCalibrateMagnetometer<WithCallbackMethod_SubscribeCalibrateLevelHorizon<WithCallbackMethod_SubscribeCalibrateGimbalAccelerometer<WithCallbackMethod_Cancel<WithCallbackMethod_ConfirmVehiclePosition<Service > > > > > > > CallbackService;
   typedef CallbackService ExperimentalCallbackService;
   template <class BaseClass>
   class WithGenericMethod_SubscribeCalibrateGyro : public BaseClass {
@@ -612,6 +704,23 @@ class CalibrationService final {
     }
     // disable synchronous version of this method
     ::grpc::Status Cancel(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::calibration::CancelRequest* /*request*/, ::mavsdk::rpc::calibration::CancelResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+  };
+  template <class BaseClass>
+  class WithGenericMethod_ConfirmVehiclePosition : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithGenericMethod_ConfirmVehiclePosition() {
+      ::grpc::Service::MarkMethodGeneric(6);
+    }
+    ~WithGenericMethod_ConfirmVehiclePosition() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ConfirmVehiclePosition(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* /*request*/, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* /*response*/) override {
       abort();
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
@@ -734,6 +843,26 @@ class CalibrationService final {
     }
     void RequestCancel(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
       ::grpc::Service::RequestAsyncUnary(5, context, request, response, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
+  class WithRawMethod_ConfirmVehiclePosition : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawMethod_ConfirmVehiclePosition() {
+      ::grpc::Service::MarkMethodRaw(6);
+    }
+    ~WithRawMethod_ConfirmVehiclePosition() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ConfirmVehiclePosition(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* /*request*/, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestConfirmVehiclePosition(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncResponseWriter< ::grpc::ByteBuffer>* response, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncUnary(6, context, request, response, new_call_cq, notification_cq, tag);
     }
   };
   template <class BaseClass>
@@ -869,6 +998,28 @@ class CalibrationService final {
       ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/, ::grpc::ByteBuffer* /*response*/)  { return nullptr; }
   };
   template <class BaseClass>
+  class WithRawCallbackMethod_ConfirmVehiclePosition : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawCallbackMethod_ConfirmVehiclePosition() {
+      ::grpc::Service::MarkMethodRawCallback(6,
+          new ::grpc::internal::CallbackUnaryHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::grpc::ByteBuffer* request, ::grpc::ByteBuffer* response) { return this->ConfirmVehiclePosition(context, request, response); }));
+    }
+    ~WithRawCallbackMethod_ConfirmVehiclePosition() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status ConfirmVehiclePosition(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* /*request*/, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerUnaryReactor* ConfirmVehiclePosition(
+      ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/, ::grpc::ByteBuffer* /*response*/)  { return nullptr; }
+  };
+  template <class BaseClass>
   class WithStreamedUnaryMethod_Cancel : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
@@ -895,7 +1046,34 @@ class CalibrationService final {
     // replace default version of method with streamed unary
     virtual ::grpc::Status StreamedCancel(::grpc::ServerContext* context, ::grpc::ServerUnaryStreamer< ::mavsdk::rpc::calibration::CancelRequest,::mavsdk::rpc::calibration::CancelResponse>* server_unary_streamer) = 0;
   };
-  typedef WithStreamedUnaryMethod_Cancel<Service > StreamedUnaryService;
+  template <class BaseClass>
+  class WithStreamedUnaryMethod_ConfirmVehiclePosition : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithStreamedUnaryMethod_ConfirmVehiclePosition() {
+      ::grpc::Service::MarkMethodStreamed(6,
+        new ::grpc::internal::StreamedUnaryHandler<
+          ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>(
+            [this](::grpc::ServerContext* context,
+                   ::grpc::ServerUnaryStreamer<
+                     ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* streamer) {
+                       return this->StreamedConfirmVehiclePosition(context,
+                         streamer);
+                  }));
+    }
+    ~WithStreamedUnaryMethod_ConfirmVehiclePosition() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable regular version of this method
+    ::grpc::Status ConfirmVehiclePosition(::grpc::ServerContext* /*context*/, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest* /*request*/, ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse* /*response*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    // replace default version of method with streamed unary
+    virtual ::grpc::Status StreamedConfirmVehiclePosition(::grpc::ServerContext* context, ::grpc::ServerUnaryStreamer< ::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest,::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>* server_unary_streamer) = 0;
+  };
+  typedef WithStreamedUnaryMethod_Cancel<WithStreamedUnaryMethod_ConfirmVehiclePosition<Service > > StreamedUnaryService;
   template <class BaseClass>
   class WithSplitStreamingMethod_SubscribeCalibrateGyro : public BaseClass {
    private:
@@ -1032,7 +1210,7 @@ class CalibrationService final {
     virtual ::grpc::Status StreamedSubscribeCalibrateGimbalAccelerometer(::grpc::ServerContext* context, ::grpc::ServerSplitStreamer< ::mavsdk::rpc::calibration::SubscribeCalibrateGimbalAccelerometerRequest,::mavsdk::rpc::calibration::CalibrateGimbalAccelerometerResponse>* server_split_streamer) = 0;
   };
   typedef WithSplitStreamingMethod_SubscribeCalibrateGyro<WithSplitStreamingMethod_SubscribeCalibrateAccelerometer<WithSplitStreamingMethod_SubscribeCalibrateMagnetometer<WithSplitStreamingMethod_SubscribeCalibrateLevelHorizon<WithSplitStreamingMethod_SubscribeCalibrateGimbalAccelerometer<Service > > > > > SplitStreamedService;
-  typedef WithSplitStreamingMethod_SubscribeCalibrateGyro<WithSplitStreamingMethod_SubscribeCalibrateAccelerometer<WithSplitStreamingMethod_SubscribeCalibrateMagnetometer<WithSplitStreamingMethod_SubscribeCalibrateLevelHorizon<WithSplitStreamingMethod_SubscribeCalibrateGimbalAccelerometer<WithStreamedUnaryMethod_Cancel<Service > > > > > > StreamedService;
+  typedef WithSplitStreamingMethod_SubscribeCalibrateGyro<WithSplitStreamingMethod_SubscribeCalibrateAccelerometer<WithSplitStreamingMethod_SubscribeCalibrateMagnetometer<WithSplitStreamingMethod_SubscribeCalibrateLevelHorizon<WithSplitStreamingMethod_SubscribeCalibrateGimbalAccelerometer<WithStreamedUnaryMethod_Cancel<WithStreamedUnaryMethod_ConfirmVehiclePosition<Service > > > > > > > StreamedService;
 };
 
 }  // namespace calibration

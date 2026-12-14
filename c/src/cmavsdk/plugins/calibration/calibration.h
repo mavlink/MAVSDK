@@ -80,6 +80,8 @@ typedef struct CMAVSDK_EXPORT {
     bool has_status_text;
     /**  Instruction text */
     char* status_text;
+    /**  Whether the vehicle waits for 'confirm_vehicle_position' (ArduPilot accelerometer calibration only, never set for PX4) */
+    bool awaiting_confirmation;
 } mavsdk_calibration_progress_data_t;
 
 /**
@@ -284,6 +286,20 @@ CMAVSDK_EXPORT void mavsdk_calibration_calibrate_gimbal_accelerometer_async(
 CMAVSDK_EXPORT
 mavsdk_calibration_result_t
 mavsdk_calibration_cancel(
+    mavsdk_calibration_t calibration);
+
+
+/**
+ * @brief Get the current confirm vehicle position (blocking).
+ *
+ * This function blocks until a value is available.
+ *
+ * @param telemetry The telemetry instance.
+ * @param confirm_vehicle_position_out Pointer to store the result.
+ */
+CMAVSDK_EXPORT
+mavsdk_calibration_result_t
+mavsdk_calibration_confirm_vehicle_position(
     mavsdk_calibration_t calibration);
 
 

@@ -54,12 +54,15 @@ class Calibration internal constructor(private val native: CalibrationNative) {
      * @property progress Progress (percentage)
      * @property hasStatusText Whether this ProgressData contains a 'status_text' or not
      * @property statusText Instruction text
+     * @property awaitingConfirmation Whether the vehicle waits for 'confirm_vehicle_position'
+     *   (ArduPilot accelerometer calibration only, never set for PX4)
      */
     data class ProgressData(
         val hasProgress: Boolean,
         val progress: Float,
         val hasStatusText: Boolean,
         val statusText: String,
+        val awaitingConfirmation: Boolean,
     )
 
     /**
@@ -204,6 +207,18 @@ class Calibration internal constructor(private val native: CalibrationNative) {
      */
     fun cancel(): Result = Result.fromValue(native.cancel())
 
+    /**
+     * Confirm that the vehicle is in the position requested during accelerometer calibration.
+     *
+     * ArduPilot waits for this confirmation before it samples each position. Call it once the
+     * vehicle is placed and still, whenever the progress data has 'awaiting_confirmation' set.
+     *
+     * Not used for PX4, which detects the vehicle position by itself. Returns 'Unsupported' there.
+     *
+     * @return The result of the request.
+     */
+    fun confirmVehiclePosition(): Result = Result.fromValue(native.confirmVehiclePosition())
+
     internal fun destroy() {
         if (closed) return
         closed = true
@@ -225,6 +240,8 @@ internal interface CalibrationNative {
     fun calibrateGimbalAccelerometerAsync(callback: (Int, Calibration.ProgressData) -> Unit)
 
     fun cancel(): Int
+
+    fun confirmVehiclePosition(): Int
 
     fun destroy()
 }
