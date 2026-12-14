@@ -182,6 +182,34 @@ private:
     std::vector<MavlinkDirectServer::CommandHandle> _handles;
 };
 
+// A thread started from a command callback and joined from the test body.
+class BackgroundThread {
+public:
+    ~BackgroundThread() { join(); }
+
+    void start(std::function<void()> work)
+    {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _thread = std::thread(std::move(work));
+    }
+
+    void join()
+    {
+        std::thread thread;
+        {
+            std::lock_guard<std::mutex> lock(_mutex);
+            thread = std::move(_thread);
+        }
+        if (thread.joinable()) {
+            thread.join();
+        }
+    }
+
+private:
+    std::mutex _mutex;
+    std::thread _thread;
+};
+
 // Collects all updates of one calibration and the final one.
 struct Collector {
     std::mutex mutex;
@@ -236,8 +264,7 @@ TEST(CalibrationArduPilot, LevelWaitsForSlowAck)
     // sending again too early turns a good calibration into a rejected one.
     FakeArduPilot vehicle{"17159"};
     std::atomic<int> received{0};
-    std::mutex delayed_ack_mutex;
-    std::thread delayed_ack;
+    BackgroundThread delayed_ack;
     vehicle.on_command([&](const MavlinkDirectServer::MavlinkMessage& message, int command) {
         if (command != cmd_preflight_calibration) {
             return;
@@ -248,8 +275,7 @@ TEST(CalibrationArduPilot, LevelWaitsForSlowAck)
         }
         const auto fields = nlohmann::json::parse(message.fields_json);
         EXPECT_EQ(fields["param5"].get<float>(), 2.0f);
-        std::lock_guard<std::mutex> lock(delayed_ack_mutex);
-        delayed_ack = std::thread([&vehicle, message]() {
+        delayed_ack.start([&vehicle, message]() {
             std::this_thread::sleep_for(std::chrono::seconds(2));
             vehicle.ack(message, mav_result_accepted);
         });
@@ -262,14 +288,7 @@ TEST(CalibrationArduPilot, LevelWaitsForSlowAck)
     EXPECT_EQ(collector.wait_for_final().result, Calibration::Result::Success);
     EXPECT_EQ(received, 1);
 
-    std::thread to_join;
-    {
-        std::lock_guard<std::mutex> lock(delayed_ack_mutex);
-        to_join = std::move(delayed_ack);
-    }
-    if (to_join.joinable()) {
-        to_join.join();
-    }
+    delayed_ack.join();
 }
 
 TEST(CalibrationArduPilot, AccelerometerWaitsForEachPosition)
@@ -280,13 +299,13 @@ TEST(CalibrationArduPilot, AccelerometerWaitsForEachPosition)
     std::atomic<bool> stop{false};
 
     // ArduPilot asks for the current position about once per second until it is confirmed.
-    std::thread requester;
+    BackgroundThread requester;
     vehicle.on_command([&](const MavlinkDirectServer::MavlinkMessage& message, int command) {
         const auto fields = nlohmann::json::parse(message.fields_json);
         if (command == cmd_preflight_calibration) {
             EXPECT_EQ(fields["param5"].get<float>(), 1.0f);
             vehicle.ack(message, mav_result_accepted);
-            requester = std::thread([&]() {
+            requester.start([&]() {
                 // The result of the previous calibration, which must be ignored.
                 vehicle.send_vehicle_position(accelcal_vehicle_pos_success);
                 int position = 1;
@@ -335,9 +354,7 @@ TEST(CalibrationArduPilot, AccelerometerWaitsForEachPosition)
     EXPECT_EQ(final_future.get().result, Calibration::Result::Success);
 
     stop = true;
-    if (requester.joinable()) {
-        requester.join();
-    }
+    requester.join();
     std::lock_guard<std::mutex> lock(mutex);
     for (auto& confirmer : confirmers) {
         confirmer.join();
@@ -359,7 +376,7 @@ TEST(CalibrationArduPilot, MagnetometerTwoCompasses)
     FakeArduPilot vehicle{"17162"};
     std::atomic<int> cancels{0};
 
-    std::thread sender;
+    BackgroundThread sender;
     vehicle.on_command([&](const MavlinkDirectServer::MavlinkMessage& message, int command) {
         if (command == cmd_do_cancel_mag_cal) {
             ++cancels;
@@ -370,7 +387,7 @@ TEST(CalibrationArduPilot, MagnetometerTwoCompasses)
             // A failed report of an earlier calibration still in flight, to be ignored.
             vehicle.send_mag_cal_report(0, 0b11, mag_cal_failed);
             vehicle.ack(message, mav_result_accepted);
-            sender = std::thread([&]() {
+            sender.start([&]() {
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
                 vehicle.send_mag_cal_progress(0, 0b11, 40);
                 vehicle.send_mag_cal_progress(1, 0b11, 20);
@@ -386,9 +403,7 @@ TEST(CalibrationArduPilot, MagnetometerTwoCompasses)
     Collector collector;
     calibration.calibrate_magnetometer_async(collector.callback());
     const auto final_update = collector.wait_for_final();
-    if (sender.joinable()) {
-        sender.join();
-    }
+    sender.join();
 
     EXPECT_EQ(final_update.result, Calibration::Result::Success);
     EXPECT_TRUE(final_update.progress_data.has_status_text);
@@ -415,14 +430,14 @@ TEST(CalibrationArduPilot, MagnetometerFailureCancels)
     FakeArduPilot vehicle{"17163"};
     std::atomic<int> cancels{0};
 
-    std::thread sender;
+    BackgroundThread sender;
     vehicle.on_command([&](const MavlinkDirectServer::MavlinkMessage& message, int command) {
         if (command == cmd_do_cancel_mag_cal) {
             ++cancels;
             vehicle.ack(message, mav_result_accepted);
         } else if (command == cmd_do_start_mag_cal) {
             vehicle.ack(message, mav_result_accepted);
-            sender = std::thread([&]() {
+            sender.start([&]() {
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
                 vehicle.send_mag_cal_progress(0, 0b1, 50);
                 vehicle.send_mag_cal_report(0, 0b1, mag_cal_failed);
@@ -434,9 +449,7 @@ TEST(CalibrationArduPilot, MagnetometerFailureCancels)
     Collector collector;
     calibration.calibrate_magnetometer_async(collector.callback());
     EXPECT_EQ(collector.wait_for_final().result, Calibration::Result::Failed);
-    if (sender.joinable()) {
-        sender.join();
-    }
+    sender.join();
 
     // One before the start, one to stop the failed report.
     for (int i = 0; i < 20 && cancels < 2; ++i) {
