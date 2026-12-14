@@ -108,7 +108,7 @@ void | [unsubscribe_take_photo](#classmavsdk_1_1_camera_server_1a9b6c0b59f8990b4
 [Result](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1aa625af622ca91165c737cffebfe57f8d) | [respond_take_photo](#classmavsdk_1_1_camera_server_1aef1d7b26221a1e98b9d6ff099a6f1299) ([CameraFeedback](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a088cdcd9da37b84f075d20d5b7458a72) take_photo_feedback, [CaptureInfo](structmavsdk_1_1_camera_server_1_1_capture_info.md) capture_info)const | Respond to an image capture request from SubscribeTakePhoto.
 [StartVideoHandle](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a2ec6dce94dfca9b5d102306df53072a1) | [subscribe_start_video](#classmavsdk_1_1_camera_server_1a11e48131fac66f1f54a7f433a18cb000) (const [StartVideoCallback](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a01810f7bdc3ab4a59c633c7e11d02d0f) & callback) | Subscribe to start video requests. Each request received should respond to using RespondStartVideo.
 void | [unsubscribe_start_video](#classmavsdk_1_1_camera_server_1a408195cfa869e1146c054320c8bf74c2) ([StartVideoHandle](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a2ec6dce94dfca9b5d102306df53072a1) handle) | Unsubscribe from subscribe_start_video.
-[Result](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1aa625af622ca91165c737cffebfe57f8d) | [respond_start_video](#classmavsdk_1_1_camera_server_1aae8ca562aed415a803e5cf116d3860ab) ([CameraFeedback](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a088cdcd9da37b84f075d20d5b7458a72) start_video_feedback)const | Subscribe to stop video requests. Each request received should respond using StopVideoResponse.
+[Result](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1aa625af622ca91165c737cffebfe57f8d) | [respond_start_video](#classmavsdk_1_1_camera_server_1aae8ca562aed415a803e5cf116d3860ab) ([CameraFeedback](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a088cdcd9da37b84f075d20d5b7458a72) start_video_feedback)const | Respond to start video request from SubscribeStartVideo.
 [StopVideoHandle](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a7ca737d29d078f98770b7e2de6a93e8c) | [subscribe_stop_video](#classmavsdk_1_1_camera_server_1a1f9bf41790c13bfac00e83a07a0aabc2) (const [StopVideoCallback](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a37a4bd54432b5ffa866edd6cd9310c7f) & callback) | Subscribe to stop video requests. Each request received should response to using RespondStopVideo.
 void | [unsubscribe_stop_video](#classmavsdk_1_1_camera_server_1a46087c9b9131d5b56c937a7a0f9b82cd) ([StopVideoHandle](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a7ca737d29d078f98770b7e2de6a93e8c) handle) | Unsubscribe from subscribe_stop_video.
 [Result](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1aa625af622ca91165c737cffebfe57f8d) | [respond_stop_video](#classmavsdk_1_1_camera_server_1a72504e0a97587dbd4e92cbdf2aedd36f) ([CameraFeedback](classmavsdk_1_1_camera_server.md#classmavsdk_1_1_camera_server_1a088cdcd9da37b84f075d20d5b7458a72) stop_video_feedback)const | Respond to stop video request from SubscribeStopVideo.
@@ -977,7 +977,7 @@ Result mavsdk::CameraServer::respond_start_video(CameraFeedback start_video_feed
 ```
 
 
-Subscribe to stop video requests. Each request received should respond using StopVideoResponse.
+Respond to start video request from SubscribeStartVideo.
 
 This function is blocking.
 

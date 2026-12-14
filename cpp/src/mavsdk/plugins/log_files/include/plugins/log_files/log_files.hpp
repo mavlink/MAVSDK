@@ -121,7 +121,7 @@ public:
 
 
     /**
-     * @brief Possible results returned for calibration commands
+     * @brief Possible results returned for log file requests
      */
     enum class Result {
         Unknown = 0, /**< @brief Unknown result. */

@@ -30,7 +30,7 @@ float [param4](#structmavsdk_1_1_mission_raw_server_1_1_mission_item_1a2138e23fd
 
 int32_t [x](#structmavsdk_1_1_mission_raw_server_1_1_mission_item_1a10dbaabc66e323382e193546a8a111b6) {} - PARAM5 / local: x position in meters * 1e4, global: latitude in degrees * 10^7.
 
-int32_t [y](#structmavsdk_1_1_mission_raw_server_1_1_mission_item_1aeb1c4e1399f493f128cc43b3f3d166a3) {} - PARAM6 / y position: local: x position in meters * 1e4, global: longitude in degrees *10^7.
+int32_t [y](#structmavsdk_1_1_mission_raw_server_1_1_mission_item_1aeb1c4e1399f493f128cc43b3f3d166a3) {} - PARAM6 / local: y position in meters * 1e4, global: longitude in degrees *10^7.
 
 float [z](#structmavsdk_1_1_mission_raw_server_1_1_mission_item_1a9513624833c36a8a29472cb582e175b8) {} - PARAM7 / local: Z coordinate, global: altitude (relative or absolute, depending on frame).
 
@@ -147,7 +147,7 @@ int32_t mavsdk::MissionRawServer::MissionItem::y {}
 ```
 
 
-PARAM6 / y position: local: x position in meters * 1e4, global: longitude in degrees *10^7.
+PARAM6 / local: y position in meters * 1e4, global: longitude in degrees *10^7.
 
 
 ### z {#structmavsdk_1_1_mission_raw_server_1_1_mission_item_1a9513624833c36a8a29472cb582e175b8}

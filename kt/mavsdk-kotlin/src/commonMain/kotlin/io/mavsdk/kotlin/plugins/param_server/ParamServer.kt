@@ -27,7 +27,7 @@ class ParamServer internal constructor(private val native: ParamServerNative) {
         PARAM_NAME_TOO_LONG(4),
         /** No system available */
         NO_SYSTEM(5),
-        /** Parameter name too long (> 128) */
+        /** Parameter value too long (> 128) */
         PARAM_VALUE_TOO_LONG(6),
         /** New params have to be provided before the param set is locked down */
         PARAM_PROVIDED_TOO_LATE(7);
@@ -54,7 +54,7 @@ class ParamServer internal constructor(private val native: ParamServerNative) {
     data class FloatParam(val name: String, val value: Float)
 
     /**
-     * Type for float parameters.
+     * Type for custom parameters.
      *
      * @property name Name of the parameter
      * @property value Value of the parameter

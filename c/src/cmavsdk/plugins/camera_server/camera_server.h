@@ -148,7 +148,7 @@ CMAVSDK_EXPORT void mavsdk_camera_server_information_array_destroy(
  *       mavsdk_camera_server_video_streaming_destroy() when done to avoid memory leaks.
  */
 typedef struct CMAVSDK_EXPORT {
-    /**  True if the capture was successful */
+    /**  True if the camera has an RTSP server */
     bool has_rtsp_server;
     /**  RTSP URI (e.g. rtsp://192.168.1.42:8554/live) */
     char* rtsp_uri;
@@ -510,7 +510,7 @@ typedef struct CMAVSDK_EXPORT {
     float point_x;
     /**  Point to track y value (normalized 0..1, 0 is top, 1 is bottom). */
     float point_y;
-    /**  Point to track y value (normalized 0..1, 0 is top, 1 is bottom). */
+    /**  Point radius (normalized 0..1, 0 is one pixel, 1 is full image width). */
     float radius;
 } mavsdk_camera_server_track_point_t;
 

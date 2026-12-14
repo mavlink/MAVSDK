@@ -92,8 +92,8 @@ public:
      * @brief Commanded values for relays
      */
     enum class RelayCommand {
-        On = 0, /**< @brief Turn the relay off. */
-        Off = 1, /**< @brief Turn the relay on.. */
+        On = 0, /**< @brief Turn the relay on. */
+        Off = 1, /**< @brief Turn the relay off.. */
     };
 
     /**

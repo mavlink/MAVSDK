@@ -108,7 +108,7 @@ CMAVSDK_EXPORT void mavsdk_log_files_entry_array_destroy(
     size_t size);
 
 /**
- * @brief Possible results returned for calibration commands
+ * @brief Possible results returned for log file requests
  */
 typedef enum {
     /**  Unknown result. */

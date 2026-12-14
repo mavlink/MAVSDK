@@ -45,9 +45,9 @@ typedef enum {
  * @brief Commanded values for relays
  */
 typedef enum {
-    /**  Turn the relay off. */
+    /**  Turn the relay on. */
     MAVSDK_ACTION_RELAY_COMMAND_ON = 0,
-    /**  Turn the relay on.. */
+    /**  Turn the relay off.. */
     MAVSDK_ACTION_RELAY_COMMAND_OFF = 1,
 } mavsdk_action_relay_command_t;
 

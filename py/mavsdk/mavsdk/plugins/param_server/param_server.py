@@ -176,7 +176,7 @@ class FloatParam:
 
 class CustomParam:
     """
-    Type for float parameters.
+    Type for custom parameters.
     """
 
     def __init__(self, name=None, value=None):

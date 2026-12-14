@@ -4,7 +4,7 @@
 ----
 
 
-Type for float parameters. 
+Type for custom parameters. 
 
 
 ## Data Fields

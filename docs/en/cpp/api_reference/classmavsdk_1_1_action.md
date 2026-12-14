@@ -198,8 +198,8 @@ Commanded values for relays.
 
 Value | Description
 --- | ---
-<span id="classmavsdk_1_1_action_1a074487be5ea2fa534ce7bd779682ee21a521c36a31c2762741cf0f8890cbe05e3"></span> `On` | Turn the relay off. 
-<span id="classmavsdk_1_1_action_1a074487be5ea2fa534ce7bd779682ee21ad15305d7a4e34e02489c74a5ef542f36"></span> `Off` | Turn the relay on.. 
+<span id="classmavsdk_1_1_action_1a074487be5ea2fa534ce7bd779682ee21a521c36a31c2762741cf0f8890cbe05e3"></span> `On` | Turn the relay on. 
+<span id="classmavsdk_1_1_action_1a074487be5ea2fa534ce7bd779682ee21ad15305d7a4e34e02489c74a5ef542f36"></span> `Off` | Turn the relay off.. 
 
 ### enum Result {#classmavsdk_1_1_action_1adc2e13257ef13de0e7610cf879a0ec51}
 

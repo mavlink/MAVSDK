@@ -107,7 +107,7 @@ public:
 
 
     /**
-     * @brief Type for float parameters.
+     * @brief Type for custom parameters.
      */
     struct CustomParam {
         
@@ -170,7 +170,7 @@ public:
         WrongType = 3, /**< @brief Wrong type. */
         ParamNameTooLong = 4, /**< @brief Parameter name too long (> 16). */
         NoSystem = 5, /**< @brief No system available. */
-        ParamValueTooLong = 6, /**< @brief Parameter name too long (> 128). */
+        ParamValueTooLong = 6, /**< @brief Parameter value too long (> 128). */
         ParamProvidedTooLate = 7, /**< @brief New params have to be provided before the param set is locked down. */
     };
 

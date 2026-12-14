@@ -81,7 +81,7 @@ public:
         float param3{}; /**< @brief PARAM3, see MAV_CMD enum */
         float param4{}; /**< @brief PARAM4, see MAV_CMD enum */
         int32_t x{}; /**< @brief PARAM5 / local: x position in meters * 1e4, global: latitude in degrees * 10^7 */
-        int32_t y{}; /**< @brief PARAM6 / y position: local: x position in meters * 1e4, global: longitude in degrees *10^7 */
+        int32_t y{}; /**< @brief PARAM6 / local: y position in meters * 1e4, global: longitude in degrees *10^7 */
         float z{}; /**< @brief PARAM7 / local: Z coordinate, global: altitude (relative or absolute, depending on frame) */
         uint32_t mission_type{}; /**< @brief Mission type (actually uint8_t) */
     };
