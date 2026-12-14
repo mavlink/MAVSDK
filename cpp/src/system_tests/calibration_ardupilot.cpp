@@ -73,8 +73,8 @@ public:
     }
 
     // Called with each command the calibration may send, which the callback has to ack.
-    void on_command(
-        const std::function<void(const MavlinkDirectServer::MavlinkMessage&, int)>& callback)
+    void
+    on_command(const std::function<void(const MavlinkDirectServer::MavlinkMessage&, int)>& callback)
     {
         for (const int command :
              {cmd_preflight_calibration,
@@ -94,14 +94,15 @@ public:
         ack.message_name = "COMMAND_ACK";
         ack.target_system_id = command.system_id;
         ack.target_component_id = command.component_id;
-        ack.fields_json = nlohmann::json{
-            {"command", nlohmann::json::parse(command.fields_json)["command"]},
-            {"result", result},
-            {"progress", 0},
-            {"result_param2", 0},
-            {"target_system", command.system_id},
-            {"target_component", command.component_id}}
-                              .dump();
+        ack.fields_json =
+            nlohmann::json{
+                {"command", nlohmann::json::parse(command.fields_json)["command"]},
+                {"result", result},
+                {"progress", 0},
+                {"result_param2", 0},
+                {"target_system", command.system_id},
+                {"target_component", command.component_id}}
+                .dump();
         EXPECT_EQ(server->send_message(ack), MavlinkDirectServer::Result::Success);
     }
 
@@ -109,19 +110,20 @@ public:
     {
         MavlinkDirectServer::MavlinkMessage command{};
         command.message_name = "COMMAND_LONG";
-        command.fields_json = nlohmann::json{
-            {"target_system", 0},
-            {"target_component", 0},
-            {"command", cmd_accelcal_vehicle_pos},
-            {"confirmation", 0},
-            {"param1", static_cast<float>(position)},
-            {"param2", 0.0f},
-            {"param3", 0.0f},
-            {"param4", 0.0f},
-            {"param5", 0.0f},
-            {"param6", 0.0f},
-            {"param7", 0.0f}}
-                                  .dump();
+        command.fields_json =
+            nlohmann::json{
+                {"target_system", 0},
+                {"target_component", 0},
+                {"command", cmd_accelcal_vehicle_pos},
+                {"confirmation", 0},
+                {"param1", static_cast<float>(position)},
+                {"param2", 0.0f},
+                {"param3", 0.0f},
+                {"param4", 0.0f},
+                {"param5", 0.0f},
+                {"param6", 0.0f},
+                {"param7", 0.0f}}
+                .dump();
         EXPECT_EQ(server->send_message(command), MavlinkDirectServer::Result::Success);
     }
 
@@ -129,17 +131,18 @@ public:
     {
         MavlinkDirectServer::MavlinkMessage progress{};
         progress.message_name = "MAG_CAL_PROGRESS";
-        progress.fields_json = nlohmann::json{
-            {"compass_id", compass_id},
-            {"cal_mask", cal_mask},
-            {"cal_status", mag_cal_running_step_two},
-            {"attempt", 1},
-            {"completion_pct", completion_pct},
-            {"completion_mask", std::vector<int>(10, 0)},
-            {"direction_x", 0.0f},
-            {"direction_y", 0.0f},
-            {"direction_z", 0.0f}}
-                                   .dump();
+        progress.fields_json =
+            nlohmann::json{
+                {"compass_id", compass_id},
+                {"cal_mask", cal_mask},
+                {"cal_status", mag_cal_running_step_two},
+                {"attempt", 1},
+                {"completion_pct", completion_pct},
+                {"completion_mask", std::vector<int>(10, 0)},
+                {"direction_x", 0.0f},
+                {"direction_y", 0.0f},
+                {"direction_z", 0.0f}}
+                .dump();
         EXPECT_EQ(server->send_message(progress), MavlinkDirectServer::Result::Success);
     }
 
@@ -147,26 +150,27 @@ public:
     {
         MavlinkDirectServer::MavlinkMessage report{};
         report.message_name = "MAG_CAL_REPORT";
-        report.fields_json = nlohmann::json{
-            {"compass_id", compass_id},
-            {"cal_mask", cal_mask},
-            {"cal_status", cal_status},
-            {"autosaved", cal_status == mag_cal_success ? 1 : 0},
-            {"fitness", 5.0f},
-            {"ofs_x", 0.0f},
-            {"ofs_y", 0.0f},
-            {"ofs_z", 0.0f},
-            {"diag_x", 1.0f},
-            {"diag_y", 1.0f},
-            {"diag_z", 1.0f},
-            {"offdiag_x", 0.0f},
-            {"offdiag_y", 0.0f},
-            {"offdiag_z", 0.0f},
-            {"orientation_confidence", 1.0f},
-            {"old_orientation", 0},
-            {"new_orientation", 0},
-            {"scale_factor", 1.0f}}
-                                 .dump();
+        report.fields_json =
+            nlohmann::json{
+                {"compass_id", compass_id},
+                {"cal_mask", cal_mask},
+                {"cal_status", cal_status},
+                {"autosaved", cal_status == mag_cal_success ? 1 : 0},
+                {"fitness", 5.0f},
+                {"ofs_x", 0.0f},
+                {"ofs_y", 0.0f},
+                {"ofs_z", 0.0f},
+                {"diag_x", 1.0f},
+                {"diag_y", 1.0f},
+                {"diag_z", 1.0f},
+                {"offdiag_x", 0.0f},
+                {"offdiag_y", 0.0f},
+                {"offdiag_z", 0.0f},
+                {"orientation_confidence", 1.0f},
+                {"old_orientation", 0},
+                {"new_orientation", 0},
+                {"scale_factor", 1.0f}}
+                .dump();
         EXPECT_EQ(server->send_message(report), MavlinkDirectServer::Result::Success);
     }
 
@@ -232,6 +236,7 @@ TEST(CalibrationArduPilot, LevelWaitsForSlowAck)
     // sending again too early turns a good calibration into a rejected one.
     FakeArduPilot vehicle{"17159"};
     std::atomic<int> received{0};
+    std::mutex delayed_ack_mutex;
     std::thread delayed_ack;
     vehicle.on_command([&](const MavlinkDirectServer::MavlinkMessage& message, int command) {
         if (command != cmd_preflight_calibration) {
@@ -243,6 +248,7 @@ TEST(CalibrationArduPilot, LevelWaitsForSlowAck)
         }
         const auto fields = nlohmann::json::parse(message.fields_json);
         EXPECT_EQ(fields["param5"].get<float>(), 2.0f);
+        std::lock_guard<std::mutex> lock(delayed_ack_mutex);
         delayed_ack = std::thread([&vehicle, message]() {
             std::this_thread::sleep_for(std::chrono::seconds(2));
             vehicle.ack(message, mav_result_accepted);
@@ -256,8 +262,13 @@ TEST(CalibrationArduPilot, LevelWaitsForSlowAck)
     EXPECT_EQ(collector.wait_for_final().result, Calibration::Result::Success);
     EXPECT_EQ(received, 1);
 
-    if (delayed_ack.joinable()) {
-        delayed_ack.join();
+    std::thread to_join;
+    {
+        std::lock_guard<std::mutex> lock(delayed_ack_mutex);
+        to_join = std::move(delayed_ack);
+    }
+    if (to_join.joinable()) {
+        to_join.join();
     }
 }
 
