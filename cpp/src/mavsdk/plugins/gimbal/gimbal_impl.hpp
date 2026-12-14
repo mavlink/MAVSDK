@@ -166,6 +166,11 @@ private:
         Gimbal::SendMode send_mode,
         const Gimbal::ResultCallback& callback);
 
+    void take_control_async_internal(
+        int32_t gimbal_id,
+        Gimbal::ControlMode control_mode,
+        const Gimbal::ResultCallback& callback);
+
     Gimbal::GimbalList gimbal_list_with_lock();
     std::optional<GimbalAddress> maybe_address_for_gimbal_id(int32_t gimbal_id) const;
 
