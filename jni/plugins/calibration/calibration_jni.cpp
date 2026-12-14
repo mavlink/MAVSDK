@@ -70,6 +70,10 @@ ProgressDataFromJava::ProgressDataFromJava(JNIEnv* env, jobject object) {
     status_textValue = toStdString(env, status_textString);
     value.status_text = const_cast<char*>(status_textValue.c_str());
     env->DeleteLocalRef(status_textString);
+    jfieldID awaiting_confirmationField = env->GetFieldID(
+        clazz, "awaitingConfirmation", "Z");
+    value.awaiting_confirmation =
+        static_cast<bool>(env->GetBooleanField(object, awaiting_confirmationField));
     env->DeleteLocalRef(clazz);
 }
 
@@ -89,7 +93,7 @@ jobject toJavaProgressData(
         return nullptr;
     }
     jmethodID constructor = env->GetMethodID(
-        carrierClass, "<init>", "(ZFZLjava/lang/String;)V");
+        carrierClass, "<init>", "(ZFZLjava/lang/String;Z)V");
     if (!constructor) {
         return nullptr;
     }
@@ -100,6 +104,7 @@ jobject toJavaProgressData(
         , static_cast<jfloat>(value.progress)
         , static_cast<jboolean>(value.has_status_text)
         , status_textValue
+        , static_cast<jboolean>(value.awaiting_confirmation)
     );
     env->DeleteLocalRef(status_textValue);
     return result;
@@ -514,6 +519,22 @@ JNICALL Java_io_mavsdk_jni_plugins_calibration_NativeCalibration_cancel(
 
     mavsdk_calibration_result_t result =
         mavsdk_calibration_cancel(
+            reinterpret_cast<mavsdk_calibration_t>(handle));
+    return static_cast<jint>(result);
+}
+
+JNIEXPORT
+jint
+JNICALL Java_io_mavsdk_jni_plugins_calibration_NativeCalibration_confirmVehiclePosition(
+    JNIEnv* env,
+    jclass,
+    jlong handle) {
+    if (!requireHandle(env, handle, "Calibration plugin")) {
+        return {};
+    }
+
+    mavsdk_calibration_result_t result =
+        mavsdk_calibration_confirm_vehicle_position(
             reinterpret_cast<mavsdk_calibration_t>(handle));
     return static_cast<jint>(result);
 }

@@ -140,6 +140,10 @@ public:
         rpc_obj->set_status_text(progress_data.status_text);
             
         
+            
+        rpc_obj->set_awaiting_confirmation(progress_data.awaiting_confirmation);
+            
+        
 
         return rpc_obj;
     }
@@ -163,6 +167,10 @@ public:
         
             
         obj.status_text = progress_data.status_text();
+            
+        
+            
+        obj.awaiting_confirmation = progress_data.awaiting_confirmation();
             
         
         return obj;
@@ -452,6 +460,34 @@ public:
 
         
         auto result = _lazy_plugin.maybe_plugin()->cancel();
+        
+
+        
+        if (response != nullptr) {
+            fillResponseWithResult(response, result);
+        }
+        
+
+        return grpc::Status::OK;
+    }
+
+    grpc::Status ConfirmVehiclePosition(
+        grpc::ServerContext* /* context */,
+        const rpc::calibration::ConfirmVehiclePositionRequest* /* request */,
+        rpc::calibration::ConfirmVehiclePositionResponse* response) override
+    {
+        if (_lazy_plugin.maybe_plugin() == nullptr) {
+            
+            if (response != nullptr) {
+                auto result = mavsdk::Calibration::Result::NoSystem;
+                fillResponseWithResult(response, result);
+            }
+            
+            return grpc::Status::OK;
+        }
+
+        
+        auto result = _lazy_plugin.maybe_plugin()->confirm_vehicle_position();
         
 
         

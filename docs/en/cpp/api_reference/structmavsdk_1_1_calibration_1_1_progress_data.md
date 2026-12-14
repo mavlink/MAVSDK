@@ -21,6 +21,8 @@ bool [has_status_text](#structmavsdk_1_1_calibration_1_1_progress_data_1ac6780fb
 
 std::string [status_text](#structmavsdk_1_1_calibration_1_1_progress_data_1a8fae64b0166ed65158d045b07ed9b48d) {} - Instruction text.
 
+bool [awaiting_confirmation](#structmavsdk_1_1_calibration_1_1_progress_data_1adb0faa4211f8295d8ea3634cd0c96b0b) {false} - Whether the vehicle waits for 'confirm_vehicle_position' (ArduPilot accelerometer calibration only, never set for PX4).
+
 
 ## Field Documentation
 
@@ -63,4 +65,14 @@ std::string mavsdk::Calibration::ProgressData::status_text {}
 
 
 Instruction text.
+
+
+### awaiting_confirmation {#structmavsdk_1_1_calibration_1_1_progress_data_1adb0faa4211f8295d8ea3634cd0c96b0b}
+
+```cpp
+bool mavsdk::Calibration::ProgressData::awaiting_confirmation {false}
+```
+
+
+Whether the vehicle waits for 'confirm_vehicle_position' (ArduPilot accelerometer calibration only, never set for PX4).
 

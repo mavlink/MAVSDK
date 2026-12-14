@@ -40,6 +40,7 @@ void | [calibrate_magnetometer_async](#classmavsdk_1_1_calibration_1aa8a04e0f687
 void | [calibrate_level_horizon_async](#classmavsdk_1_1_calibration_1a77dd4e73da90801d63da973e1736628d) (const [CalibrateLevelHorizonCallback](classmavsdk_1_1_calibration.md#classmavsdk_1_1_calibration_1a397475f5df5fd0e1a181437d4e146aa4) & callback) | Perform board level horizon calibration.
 void | [calibrate_gimbal_accelerometer_async](#classmavsdk_1_1_calibration_1a9b95e383527253c17cd0990653682cd6) (const [CalibrateGimbalAccelerometerCallback](classmavsdk_1_1_calibration.md#classmavsdk_1_1_calibration_1aa254e3a18042794e182fc7f3685aad01) & callback) | Perform gimbal accelerometer calibration.
 [Result](classmavsdk_1_1_calibration.md#classmavsdk_1_1_calibration_1a6e1ce7a3a07eb098edc06821d23a8ec1) | [cancel](#classmavsdk_1_1_calibration_1ae26f45164d36576d56a186ee69e32ffb) () const | Cancel ongoing calibration process.
+[Result](classmavsdk_1_1_calibration.md#classmavsdk_1_1_calibration_1a6e1ce7a3a07eb098edc06821d23a8ec1) | [confirm_vehicle_position](#classmavsdk_1_1_calibration_1a66f6768616f7074893e3082008720d58) () const | Confirm that the vehicle is in the position requested during accelerometer calibration.
 const [Calibration](classmavsdk_1_1_calibration.md#classmavsdk_1_1_calibration_1ac86c794a9ca1043e21b501218346f2b1) & | [operator=](#classmavsdk_1_1_calibration_1a6153be06646326c736660560c9582610) (const [Calibration](classmavsdk_1_1_calibration.md#classmavsdk_1_1_calibration_1ac86c794a9ca1043e21b501218346f2b1) &)=delete | Equality operator (object is not copyable).
 
 
@@ -266,6 +267,26 @@ Result mavsdk::Calibration::cancel() const
 
 
 Cancel ongoing calibration process.
+
+This function is blocking.
+
+**Returns**
+
+&emsp;[Result](classmavsdk_1_1_calibration.md#classmavsdk_1_1_calibration_1a6e1ce7a3a07eb098edc06821d23a8ec1) - [Result](classmavsdk_1_1_calibration.md#classmavsdk_1_1_calibration_1a6e1ce7a3a07eb098edc06821d23a8ec1) of request.
+
+### confirm_vehicle_position() {#classmavsdk_1_1_calibration_1a66f6768616f7074893e3082008720d58}
+```cpp
+Result mavsdk::Calibration::confirm_vehicle_position() const
+```
+
+
+Confirm that the vehicle is in the position requested during accelerometer calibration.
+
+ArduPilot waits for this confirmation before it samples each position. Call it once the vehicle is placed and still, whenever the progress data has 'awaiting_confirmation' set.
+
+
+Not used for PX4, which detects the vehicle position by itself. Returns 'Unsupported' there.
+
 
 This function is blocking.
 

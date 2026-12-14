@@ -81,6 +81,12 @@ extern CancelRequestDefaultTypeInternal _CancelRequest_default_instance_;
 class CancelResponse;
 struct CancelResponseDefaultTypeInternal;
 extern CancelResponseDefaultTypeInternal _CancelResponse_default_instance_;
+class ConfirmVehiclePositionRequest;
+struct ConfirmVehiclePositionRequestDefaultTypeInternal;
+extern ConfirmVehiclePositionRequestDefaultTypeInternal _ConfirmVehiclePositionRequest_default_instance_;
+class ConfirmVehiclePositionResponse;
+struct ConfirmVehiclePositionResponseDefaultTypeInternal;
+extern ConfirmVehiclePositionResponseDefaultTypeInternal _ConfirmVehiclePositionResponse_default_instance_;
 class ProgressData;
 struct ProgressDataDefaultTypeInternal;
 extern ProgressDataDefaultTypeInternal _ProgressData_default_instance_;
@@ -949,7 +955,7 @@ class ProgressData final
     return reinterpret_cast<const ProgressData*>(
         &_ProgressData_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 13;
+  static constexpr int kIndexInFileMessages = 15;
   friend void swap(ProgressData& a, ProgressData& b) { a.Swap(&b); }
   inline void Swap(ProgressData* other) {
     if (other == this) return;
@@ -1040,6 +1046,7 @@ class ProgressData final
     kProgressFieldNumber = 2,
     kHasProgressFieldNumber = 1,
     kHasStatusTextFieldNumber = 3,
+    kAwaitingConfirmationFieldNumber = 5,
   };
   // string status_text = 4;
   void clear_status_text() ;
@@ -1087,12 +1094,22 @@ class ProgressData final
   void _internal_set_has_status_text(bool value);
 
   public:
+  // bool awaiting_confirmation = 5 [(.mavsdk.options.default_value) = "false"];
+  void clear_awaiting_confirmation() ;
+  bool awaiting_confirmation() const;
+  void set_awaiting_confirmation(bool value);
+
+  private:
+  bool _internal_awaiting_confirmation() const;
+  void _internal_set_awaiting_confirmation(bool value);
+
+  public:
   // @@protoc_insertion_point(class_scope:mavsdk.rpc.calibration.ProgressData)
  private:
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      2, 4, 0,
+      3, 5, 0,
       55, 2>
       _table_;
 
@@ -1114,10 +1131,157 @@ class ProgressData final
     float progress_;
     bool has_progress_;
     bool has_status_text_;
+    bool awaiting_confirmation_;
     ::google::protobuf::internal::CachedSize _cached_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
+  friend struct ::TableStruct_calibration_2fcalibration_2eproto;
+};
+// -------------------------------------------------------------------
+
+class ConfirmVehiclePositionRequest final
+    : public ::google::protobuf::internal::ZeroFieldsBase
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.calibration.ConfirmVehiclePositionRequest) */ {
+ public:
+  inline ConfirmVehiclePositionRequest() : ConfirmVehiclePositionRequest(nullptr) {}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(ConfirmVehiclePositionRequest* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(ConfirmVehiclePositionRequest));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR ConfirmVehiclePositionRequest(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline ConfirmVehiclePositionRequest(const ConfirmVehiclePositionRequest& from) : ConfirmVehiclePositionRequest(nullptr, from) {}
+  inline ConfirmVehiclePositionRequest(ConfirmVehiclePositionRequest&& from) noexcept
+      : ConfirmVehiclePositionRequest(nullptr, std::move(from)) {}
+  inline ConfirmVehiclePositionRequest& operator=(const ConfirmVehiclePositionRequest& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline ConfirmVehiclePositionRequest& operator=(ConfirmVehiclePositionRequest&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const ConfirmVehiclePositionRequest& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const ConfirmVehiclePositionRequest* internal_default_instance() {
+    return reinterpret_cast<const ConfirmVehiclePositionRequest*>(
+        &_ConfirmVehiclePositionRequest_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 12;
+  friend void swap(ConfirmVehiclePositionRequest& a, ConfirmVehiclePositionRequest& b) { a.Swap(&b); }
+  inline void Swap(ConfirmVehiclePositionRequest* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(ConfirmVehiclePositionRequest* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  ConfirmVehiclePositionRequest* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::internal::ZeroFieldsBase::DefaultConstruct<ConfirmVehiclePositionRequest>(arena);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::CopyFrom;
+  inline void CopyFrom(const ConfirmVehiclePositionRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::CopyImpl(*this, from);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::MergeFrom;
+  void MergeFrom(const ConfirmVehiclePositionRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::MergeImpl(*this, from);
+  }
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.calibration.ConfirmVehiclePositionRequest"; }
+
+ protected:
+  explicit ConfirmVehiclePositionRequest(::google::protobuf::Arena* arena);
+  ConfirmVehiclePositionRequest(::google::protobuf::Arena* arena, const ConfirmVehiclePositionRequest& from);
+  ConfirmVehiclePositionRequest(::google::protobuf::Arena* arena, ConfirmVehiclePositionRequest&& from) noexcept
+      : ConfirmVehiclePositionRequest(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.calibration.ConfirmVehiclePositionRequest)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 0, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const ConfirmVehiclePositionRequest& from_msg);
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
   friend struct ::TableStruct_calibration_2fcalibration_2eproto;
 };
 // -------------------------------------------------------------------
@@ -1328,7 +1492,7 @@ class CalibrationResult final
     return reinterpret_cast<const CalibrationResult*>(
         &_CalibrationResult_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 12;
+  static constexpr int kIndexInFileMessages = 14;
   friend void swap(CalibrationResult& a, CalibrationResult& b) { a.Swap(&b); }
   inline void Swap(CalibrationResult* other) {
     if (other == this) return;
@@ -1499,6 +1663,203 @@ class CalibrationResult final
     ::google::protobuf::internal::ArenaStringPtr result_str_;
     int result_;
     ::google::protobuf::internal::CachedSize _cached_size_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_calibration_2fcalibration_2eproto;
+};
+// -------------------------------------------------------------------
+
+class ConfirmVehiclePositionResponse final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse) */ {
+ public:
+  inline ConfirmVehiclePositionResponse() : ConfirmVehiclePositionResponse(nullptr) {}
+  ~ConfirmVehiclePositionResponse() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(ConfirmVehiclePositionResponse* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(ConfirmVehiclePositionResponse));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR ConfirmVehiclePositionResponse(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline ConfirmVehiclePositionResponse(const ConfirmVehiclePositionResponse& from) : ConfirmVehiclePositionResponse(nullptr, from) {}
+  inline ConfirmVehiclePositionResponse(ConfirmVehiclePositionResponse&& from) noexcept
+      : ConfirmVehiclePositionResponse(nullptr, std::move(from)) {}
+  inline ConfirmVehiclePositionResponse& operator=(const ConfirmVehiclePositionResponse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline ConfirmVehiclePositionResponse& operator=(ConfirmVehiclePositionResponse&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const ConfirmVehiclePositionResponse& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const ConfirmVehiclePositionResponse* internal_default_instance() {
+    return reinterpret_cast<const ConfirmVehiclePositionResponse*>(
+        &_ConfirmVehiclePositionResponse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 13;
+  friend void swap(ConfirmVehiclePositionResponse& a, ConfirmVehiclePositionResponse& b) { a.Swap(&b); }
+  inline void Swap(ConfirmVehiclePositionResponse* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(ConfirmVehiclePositionResponse* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  ConfirmVehiclePositionResponse* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<ConfirmVehiclePositionResponse>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const ConfirmVehiclePositionResponse& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const ConfirmVehiclePositionResponse& from) { ConfirmVehiclePositionResponse::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(ConfirmVehiclePositionResponse* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.calibration.ConfirmVehiclePositionResponse"; }
+
+ protected:
+  explicit ConfirmVehiclePositionResponse(::google::protobuf::Arena* arena);
+  ConfirmVehiclePositionResponse(::google::protobuf::Arena* arena, const ConfirmVehiclePositionResponse& from);
+  ConfirmVehiclePositionResponse(::google::protobuf::Arena* arena, ConfirmVehiclePositionResponse&& from) noexcept
+      : ConfirmVehiclePositionResponse(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kCalibrationResultFieldNumber = 1,
+  };
+  // .mavsdk.rpc.calibration.CalibrationResult calibration_result = 1;
+  bool has_calibration_result() const;
+  void clear_calibration_result() ;
+  const ::mavsdk::rpc::calibration::CalibrationResult& calibration_result() const;
+  PROTOBUF_NODISCARD ::mavsdk::rpc::calibration::CalibrationResult* release_calibration_result();
+  ::mavsdk::rpc::calibration::CalibrationResult* mutable_calibration_result();
+  void set_allocated_calibration_result(::mavsdk::rpc::calibration::CalibrationResult* value);
+  void unsafe_arena_set_allocated_calibration_result(::mavsdk::rpc::calibration::CalibrationResult* value);
+  ::mavsdk::rpc::calibration::CalibrationResult* unsafe_arena_release_calibration_result();
+
+  private:
+  const ::mavsdk::rpc::calibration::CalibrationResult& _internal_calibration_result() const;
+  ::mavsdk::rpc::calibration::CalibrationResult* _internal_mutable_calibration_result();
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 1,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const ConfirmVehiclePositionResponse& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::mavsdk::rpc::calibration::CalibrationResult* calibration_result_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -3890,6 +4251,110 @@ inline void CancelResponse::set_allocated_calibration_result(::mavsdk::rpc::cali
 
 // -------------------------------------------------------------------
 
+// ConfirmVehiclePositionRequest
+
+// -------------------------------------------------------------------
+
+// ConfirmVehiclePositionResponse
+
+// .mavsdk.rpc.calibration.CalibrationResult calibration_result = 1;
+inline bool ConfirmVehiclePositionResponse::has_calibration_result() const {
+  bool value = (_impl_._has_bits_[0] & 0x00000001u) != 0;
+  PROTOBUF_ASSUME(!value || _impl_.calibration_result_ != nullptr);
+  return value;
+}
+inline void ConfirmVehiclePositionResponse::clear_calibration_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.calibration_result_ != nullptr) _impl_.calibration_result_->Clear();
+  _impl_._has_bits_[0] &= ~0x00000001u;
+}
+inline const ::mavsdk::rpc::calibration::CalibrationResult& ConfirmVehiclePositionResponse::_internal_calibration_result() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::mavsdk::rpc::calibration::CalibrationResult* p = _impl_.calibration_result_;
+  return p != nullptr ? *p : reinterpret_cast<const ::mavsdk::rpc::calibration::CalibrationResult&>(::mavsdk::rpc::calibration::_CalibrationResult_default_instance_);
+}
+inline const ::mavsdk::rpc::calibration::CalibrationResult& ConfirmVehiclePositionResponse::calibration_result() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse.calibration_result)
+  return _internal_calibration_result();
+}
+inline void ConfirmVehiclePositionResponse::unsafe_arena_set_allocated_calibration_result(::mavsdk::rpc::calibration::CalibrationResult* value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.calibration_result_);
+  }
+  _impl_.calibration_result_ = reinterpret_cast<::mavsdk::rpc::calibration::CalibrationResult*>(value);
+  if (value != nullptr) {
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse.calibration_result)
+}
+inline ::mavsdk::rpc::calibration::CalibrationResult* ConfirmVehiclePositionResponse::release_calibration_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::calibration::CalibrationResult* released = _impl_.calibration_result_;
+  _impl_.calibration_result_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::mavsdk::rpc::calibration::CalibrationResult* ConfirmVehiclePositionResponse::unsafe_arena_release_calibration_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse.calibration_result)
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::calibration::CalibrationResult* temp = _impl_.calibration_result_;
+  _impl_.calibration_result_ = nullptr;
+  return temp;
+}
+inline ::mavsdk::rpc::calibration::CalibrationResult* ConfirmVehiclePositionResponse::_internal_mutable_calibration_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.calibration_result_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::mavsdk::rpc::calibration::CalibrationResult>(GetArena());
+    _impl_.calibration_result_ = reinterpret_cast<::mavsdk::rpc::calibration::CalibrationResult*>(p);
+  }
+  return _impl_.calibration_result_;
+}
+inline ::mavsdk::rpc::calibration::CalibrationResult* ConfirmVehiclePositionResponse::mutable_calibration_result() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  _impl_._has_bits_[0] |= 0x00000001u;
+  ::mavsdk::rpc::calibration::CalibrationResult* _msg = _internal_mutable_calibration_result();
+  // @@protoc_insertion_point(field_mutable:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse.calibration_result)
+  return _msg;
+}
+inline void ConfirmVehiclePositionResponse::set_allocated_calibration_result(::mavsdk::rpc::calibration::CalibrationResult* value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete (_impl_.calibration_result_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = (value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+
+  _impl_.calibration_result_ = reinterpret_cast<::mavsdk::rpc::calibration::CalibrationResult*>(value);
+  // @@protoc_insertion_point(field_set_allocated:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse.calibration_result)
+}
+
+// -------------------------------------------------------------------
+
 // CalibrationResult
 
 // .mavsdk.rpc.calibration.CalibrationResult.Result result = 1;
@@ -4078,6 +4543,28 @@ inline void ProgressData::set_allocated_status_text(std::string* value) {
     _impl_.status_text_.Set("", GetArena());
   }
   // @@protoc_insertion_point(field_set_allocated:mavsdk.rpc.calibration.ProgressData.status_text)
+}
+
+// bool awaiting_confirmation = 5 [(.mavsdk.options.default_value) = "false"];
+inline void ProgressData::clear_awaiting_confirmation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.awaiting_confirmation_ = false;
+}
+inline bool ProgressData::awaiting_confirmation() const {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.calibration.ProgressData.awaiting_confirmation)
+  return _internal_awaiting_confirmation();
+}
+inline void ProgressData::set_awaiting_confirmation(bool value) {
+  _internal_set_awaiting_confirmation(value);
+  // @@protoc_insertion_point(field_set:mavsdk.rpc.calibration.ProgressData.awaiting_confirmation)
+}
+inline bool ProgressData::_internal_awaiting_confirmation() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.awaiting_confirmation_;
+}
+inline void ProgressData::_internal_set_awaiting_confirmation(bool value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.awaiting_confirmation_ = value;
 }
 
 #ifdef __GNUC__

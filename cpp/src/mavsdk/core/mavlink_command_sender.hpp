@@ -79,6 +79,9 @@ public:
             std::optional<float> maybe_param6{};
             std::optional<float> maybe_param7{};
         } params{};
+        // How long to wait for an ack before sending again. Unset uses the system default.
+        // Set it for commands the receiver only acks once it has finished the work.
+        std::optional<double> maybe_timeout_s{};
     };
 
     Result send_command(const CommandInt& command, unsigned retries = DEFAULT_RETRIES);

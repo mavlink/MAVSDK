@@ -126,6 +126,7 @@ inline constexpr ProgressData::Impl_::Impl_(
         progress_{0},
         has_progress_{false},
         has_status_text_{false},
+        awaiting_confirmation_{false},
         _cached_size_{0} {}
 
 template <typename>
@@ -147,6 +148,24 @@ struct ProgressDataDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 ProgressDataDefaultTypeInternal _ProgressData_default_instance_;
+              template <typename>
+PROTOBUF_CONSTEXPR ConfirmVehiclePositionRequest::ConfirmVehiclePositionRequest(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(_class_data_.base()){}
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase() {
+}
+#endif  // PROTOBUF_CUSTOM_VTABLE
+struct ConfirmVehiclePositionRequestDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR ConfirmVehiclePositionRequestDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~ConfirmVehiclePositionRequestDefaultTypeInternal() {}
+  union {
+    ConfirmVehiclePositionRequest _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 ConfirmVehiclePositionRequestDefaultTypeInternal _ConfirmVehiclePositionRequest_default_instance_;
               template <typename>
 PROTOBUF_CONSTEXPR CancelRequest::CancelRequest(::_pbi::ConstantInitialized)
 #if defined(PROTOBUF_CUSTOM_VTABLE)
@@ -193,6 +212,31 @@ struct CalibrationResultDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 CalibrationResultDefaultTypeInternal _CalibrationResult_default_instance_;
+
+inline constexpr ConfirmVehiclePositionResponse::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        calibration_result_{nullptr} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR ConfirmVehiclePositionResponse::ConfirmVehiclePositionResponse(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct ConfirmVehiclePositionResponseDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR ConfirmVehiclePositionResponseDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~ConfirmVehiclePositionResponseDefaultTypeInternal() {}
+  union {
+    ConfirmVehiclePositionResponse _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 ConfirmVehiclePositionResponseDefaultTypeInternal _ConfirmVehiclePositionResponse_default_instance_;
 
 inline constexpr CancelResponse::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
@@ -476,6 +520,24 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::CancelResponse, _impl_.calibration_result_),
         0,
         ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse, _impl_.calibration_result_),
+        0,
+        ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::CalibrationResult, _internal_metadata_),
         ~0u,  // no _extensions_
         ~0u,  // no _oneof_case_
@@ -497,6 +559,7 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::ProgressData, _impl_.progress_),
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::ProgressData, _impl_.has_status_text_),
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::ProgressData, _impl_.status_text_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::calibration::ProgressData, _impl_.awaiting_confirmation_),
 };
 
 static const ::_pbi::MigrationSchema
@@ -513,8 +576,10 @@ static const ::_pbi::MigrationSchema
         {88, 98, -1, sizeof(::mavsdk::rpc::calibration::CalibrateGimbalAccelerometerResponse)},
         {100, -1, -1, sizeof(::mavsdk::rpc::calibration::CancelRequest)},
         {108, 117, -1, sizeof(::mavsdk::rpc::calibration::CancelResponse)},
-        {118, -1, -1, sizeof(::mavsdk::rpc::calibration::CalibrationResult)},
-        {128, -1, -1, sizeof(::mavsdk::rpc::calibration::ProgressData)},
+        {118, -1, -1, sizeof(::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest)},
+        {126, 135, -1, sizeof(::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse)},
+        {136, -1, -1, sizeof(::mavsdk::rpc::calibration::CalibrationResult)},
+        {146, -1, -1, sizeof(::mavsdk::rpc::calibration::ProgressData)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::calibration::_SubscribeCalibrateGyroRequest_default_instance_._instance,
@@ -529,6 +594,8 @@ static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::calibration::_CalibrateGimbalAccelerometerResponse_default_instance_._instance,
     &::mavsdk::rpc::calibration::_CancelRequest_default_instance_._instance,
     &::mavsdk::rpc::calibration::_CancelResponse_default_instance_._instance,
+    &::mavsdk::rpc::calibration::_ConfirmVehiclePositionRequest_default_instance_._instance,
+    &::mavsdk::rpc::calibration::_ConfirmVehiclePositionResponse_default_instance_._instance,
     &::mavsdk::rpc::calibration::_CalibrationResult_default_instance_._instance,
     &::mavsdk::rpc::calibration::_ProgressData_default_instance_._instance,
 };
@@ -564,45 +631,53 @@ const char descriptor_table_protodef_calibration_2fcalibration_2eproto[] ABSL_AT
     "sdk.rpc.calibration.ProgressData\"\017\n\rCanc"
     "elRequest\"W\n\016CancelResponse\022E\n\022calibrati"
     "on_result\030\001 \001(\0132).mavsdk.rpc.calibration"
-    ".CalibrationResult\"\372\002\n\021CalibrationResult"
-    "\022@\n\006result\030\001 \001(\01620.mavsdk.rpc.calibratio"
-    "n.CalibrationResult.Result\022\022\n\nresult_str"
-    "\030\002 \001(\t\"\216\002\n\006Result\022\022\n\016RESULT_UNKNOWN\020\000\022\022\n"
-    "\016RESULT_SUCCESS\020\001\022\017\n\013RESULT_NEXT\020\002\022\021\n\rRE"
-    "SULT_FAILED\020\003\022\024\n\020RESULT_NO_SYSTEM\020\004\022\033\n\027R"
-    "ESULT_CONNECTION_ERROR\020\005\022\017\n\013RESULT_BUSY\020"
-    "\006\022\031\n\025RESULT_COMMAND_DENIED\020\007\022\022\n\016RESULT_T"
-    "IMEOUT\020\010\022\024\n\020RESULT_CANCELLED\020\t\022\027\n\023RESULT"
-    "_FAILED_ARMED\020\n\022\026\n\022RESULT_UNSUPPORTED\020\013\""
-    "\203\001\n\014ProgressData\022\037\n\014has_progress\030\001 \001(\010B\t"
-    "\202\265\030\005false\022\031\n\010progress\030\002 \001(\002B\007\202\265\030\003NaN\022\"\n\017"
-    "has_status_text\030\003 \001(\010B\t\202\265\030\005false\022\023\n\013stat"
-    "us_text\030\004 \001(\t2\254\007\n\022CalibrationService\022\212\001\n"
-    "\026SubscribeCalibrateGyro\0225.mavsdk.rpc.cal"
-    "ibration.SubscribeCalibrateGyroRequest\032-"
-    ".mavsdk.rpc.calibration.CalibrateGyroRes"
-    "ponse\"\010\200\265\030\000\210\265\030\0010\001\022\245\001\n\037SubscribeCalibrate"
-    "Accelerometer\022>.mavsdk.rpc.calibration.S"
-    "ubscribeCalibrateAccelerometerRequest\0326."
-    "mavsdk.rpc.calibration.CalibrateAccelero"
-    "meterResponse\"\010\200\265\030\000\210\265\030\0010\001\022\242\001\n\036SubscribeC"
-    "alibrateMagnetometer\022=.mavsdk.rpc.calibr"
-    "ation.SubscribeCalibrateMagnetometerRequ"
-    "est\0325.mavsdk.rpc.calibration.CalibrateMa"
-    "gnetometerResponse\"\010\200\265\030\000\210\265\030\0010\001\022\242\001\n\036Subsc"
-    "ribeCalibrateLevelHorizon\022=.mavsdk.rpc.c"
-    "alibration.SubscribeCalibrateLevelHorizo"
-    "nRequest\0325.mavsdk.rpc.calibration.Calibr"
-    "ateLevelHorizonResponse\"\010\200\265\030\000\210\265\030\0010\001\022\267\001\n%"
-    "SubscribeCalibrateGimbalAccelerometer\022D."
-    "mavsdk.rpc.calibration.SubscribeCalibrat"
-    "eGimbalAccelerometerRequest\032<.mavsdk.rpc"
-    ".calibration.CalibrateGimbalAcceleromete"
-    "rResponse\"\010\200\265\030\000\210\265\030\0010\001\022]\n\006Cancel\022%.mavsdk"
-    ".rpc.calibration.CancelRequest\032&.mavsdk."
-    "rpc.calibration.CancelResponse\"\004\200\265\030\001B)\n\025"
-    "io.mavsdk.calibrationB\020CalibrationProtob"
-    "\006proto3"
+    ".CalibrationResult\"\037\n\035ConfirmVehiclePosi"
+    "tionRequest\"g\n\036ConfirmVehiclePositionRes"
+    "ponse\022E\n\022calibration_result\030\001 \001(\0132).mavs"
+    "dk.rpc.calibration.CalibrationResult\"\372\002\n"
+    "\021CalibrationResult\022@\n\006result\030\001 \001(\01620.mav"
+    "sdk.rpc.calibration.CalibrationResult.Re"
+    "sult\022\022\n\nresult_str\030\002 \001(\t\"\216\002\n\006Result\022\022\n\016R"
+    "ESULT_UNKNOWN\020\000\022\022\n\016RESULT_SUCCESS\020\001\022\017\n\013R"
+    "ESULT_NEXT\020\002\022\021\n\rRESULT_FAILED\020\003\022\024\n\020RESUL"
+    "T_NO_SYSTEM\020\004\022\033\n\027RESULT_CONNECTION_ERROR"
+    "\020\005\022\017\n\013RESULT_BUSY\020\006\022\031\n\025RESULT_COMMAND_DE"
+    "NIED\020\007\022\022\n\016RESULT_TIMEOUT\020\010\022\024\n\020RESULT_CAN"
+    "CELLED\020\t\022\027\n\023RESULT_FAILED_ARMED\020\n\022\026\n\022RES"
+    "ULT_UNSUPPORTED\020\013\"\255\001\n\014ProgressData\022\037\n\014ha"
+    "s_progress\030\001 \001(\010B\t\202\265\030\005false\022\031\n\010progress\030"
+    "\002 \001(\002B\007\202\265\030\003NaN\022\"\n\017has_status_text\030\003 \001(\010B"
+    "\t\202\265\030\005false\022\023\n\013status_text\030\004 \001(\t\022(\n\025await"
+    "ing_confirmation\030\005 \001(\010B\t\202\265\030\005false2\274\010\n\022Ca"
+    "librationService\022\212\001\n\026SubscribeCalibrateG"
+    "yro\0225.mavsdk.rpc.calibration.SubscribeCa"
+    "librateGyroRequest\032-.mavsdk.rpc.calibrat"
+    "ion.CalibrateGyroResponse\"\010\200\265\030\000\210\265\030\0010\001\022\245\001"
+    "\n\037SubscribeCalibrateAccelerometer\022>.mavs"
+    "dk.rpc.calibration.SubscribeCalibrateAcc"
+    "elerometerRequest\0326.mavsdk.rpc.calibrati"
+    "on.CalibrateAccelerometerResponse\"\010\200\265\030\000\210"
+    "\265\030\0010\001\022\242\001\n\036SubscribeCalibrateMagnetometer"
+    "\022=.mavsdk.rpc.calibration.SubscribeCalib"
+    "rateMagnetometerRequest\0325.mavsdk.rpc.cal"
+    "ibration.CalibrateMagnetometerResponse\"\010"
+    "\200\265\030\000\210\265\030\0010\001\022\242\001\n\036SubscribeCalibrateLevelHo"
+    "rizon\022=.mavsdk.rpc.calibration.Subscribe"
+    "CalibrateLevelHorizonRequest\0325.mavsdk.rp"
+    "c.calibration.CalibrateLevelHorizonRespo"
+    "nse\"\010\200\265\030\000\210\265\030\0010\001\022\267\001\n%SubscribeCalibrateGi"
+    "mbalAccelerometer\022D.mavsdk.rpc.calibrati"
+    "on.SubscribeCalibrateGimbalAccelerometer"
+    "Request\032<.mavsdk.rpc.calibration.Calibra"
+    "teGimbalAccelerometerResponse\"\010\200\265\030\000\210\265\030\0010"
+    "\001\022]\n\006Cancel\022%.mavsdk.rpc.calibration.Can"
+    "celRequest\032&.mavsdk.rpc.calibration.Canc"
+    "elResponse\"\004\200\265\030\001\022\215\001\n\026ConfirmVehiclePosit"
+    "ion\0225.mavsdk.rpc.calibration.ConfirmVehi"
+    "clePositionRequest\0326.mavsdk.rpc.calibrat"
+    "ion.ConfirmVehiclePositionResponse\"\004\200\265\030\001"
+    "B)\n\025io.mavsdk.calibrationB\020CalibrationPr"
+    "otob\006proto3"
 };
 static const ::_pbi::DescriptorTable* const descriptor_table_calibration_2fcalibration_2eproto_deps[1] =
     {
@@ -612,13 +687,13 @@ static ::absl::once_flag descriptor_table_calibration_2fcalibration_2eproto_once
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_calibration_2fcalibration_2eproto = {
     false,
     false,
-    2727,
+    3051,
     descriptor_table_protodef_calibration_2fcalibration_2eproto,
     "calibration/calibration.proto",
     &descriptor_table_calibration_2fcalibration_2eproto_once,
     descriptor_table_calibration_2fcalibration_2eproto_deps,
     1,
-    14,
+    16,
     schemas,
     file_default_instances,
     TableStruct_calibration_2fcalibration_2eproto::offsets,
@@ -3033,6 +3108,359 @@ void CancelResponse::InternalSwap(CancelResponse* PROTOBUF_RESTRICT other) {
 }
 // ===================================================================
 
+class ConfirmVehiclePositionRequest::_Internal {
+ public:
+};
+
+ConfirmVehiclePositionRequest::ConfirmVehiclePositionRequest(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.calibration.ConfirmVehiclePositionRequest)
+}
+ConfirmVehiclePositionRequest::ConfirmVehiclePositionRequest(
+    ::google::protobuf::Arena* arena,
+    const ConfirmVehiclePositionRequest& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  ConfirmVehiclePositionRequest* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.calibration.ConfirmVehiclePositionRequest)
+}
+
+inline void* ConfirmVehiclePositionRequest::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) ConfirmVehiclePositionRequest(arena);
+}
+constexpr auto ConfirmVehiclePositionRequest::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(ConfirmVehiclePositionRequest),
+                                            alignof(ConfirmVehiclePositionRequest));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull ConfirmVehiclePositionRequest::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_ConfirmVehiclePositionRequest_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &ConfirmVehiclePositionRequest::MergeImpl,
+        ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<ConfirmVehiclePositionRequest>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &ConfirmVehiclePositionRequest::SharedDtor,
+        ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<ConfirmVehiclePositionRequest>(), &ConfirmVehiclePositionRequest::ByteSizeLong,
+            &ConfirmVehiclePositionRequest::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(ConfirmVehiclePositionRequest, _impl_._cached_size_),
+        false,
+    },
+    &ConfirmVehiclePositionRequest::kDescriptorMethods,
+    &descriptor_table_calibration_2fcalibration_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* ConfirmVehiclePositionRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 0, 0, 0, 2> ConfirmVehiclePositionRequest::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    0, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967295,  // skipmap
+    offsetof(decltype(_table_), field_names),  // no field_entries
+    0,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::calibration::ConfirmVehiclePositionRequest>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    {::_pbi::TcParser::MiniParse, {}},
+  }}, {{
+    65535, 65535
+  }},
+  // no field_entries, or aux_entries
+  {{
+  }},
+};
+
+
+
+
+
+
+
+
+::google::protobuf::Metadata ConfirmVehiclePositionRequest::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class ConfirmVehiclePositionResponse::_Internal {
+ public:
+  using HasBits =
+      decltype(std::declval<ConfirmVehiclePositionResponse>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(ConfirmVehiclePositionResponse, _impl_._has_bits_);
+};
+
+ConfirmVehiclePositionResponse::ConfirmVehiclePositionResponse(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE ConfirmVehiclePositionResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility, ::google::protobuf::Arena* arena,
+    const Impl_& from, const ::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0} {}
+
+ConfirmVehiclePositionResponse::ConfirmVehiclePositionResponse(
+    ::google::protobuf::Arena* arena,
+    const ConfirmVehiclePositionResponse& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  ConfirmVehiclePositionResponse* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.calibration_result_ = (cached_has_bits & 0x00000001u) ? ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::calibration::CalibrationResult>(
+                              arena, *from._impl_.calibration_result_)
+                        : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE ConfirmVehiclePositionResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void ConfirmVehiclePositionResponse::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.calibration_result_ = {};
+}
+ConfirmVehiclePositionResponse::~ConfirmVehiclePositionResponse() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+  SharedDtor(*this);
+}
+inline void ConfirmVehiclePositionResponse::SharedDtor(MessageLite& self) {
+  ConfirmVehiclePositionResponse& this_ = static_cast<ConfirmVehiclePositionResponse&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.calibration_result_;
+  this_._impl_.~Impl_();
+}
+
+inline void* ConfirmVehiclePositionResponse::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) ConfirmVehiclePositionResponse(arena);
+}
+constexpr auto ConfirmVehiclePositionResponse::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(ConfirmVehiclePositionResponse),
+                                            alignof(ConfirmVehiclePositionResponse));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull ConfirmVehiclePositionResponse::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_ConfirmVehiclePositionResponse_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &ConfirmVehiclePositionResponse::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<ConfirmVehiclePositionResponse>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &ConfirmVehiclePositionResponse::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<ConfirmVehiclePositionResponse>(), &ConfirmVehiclePositionResponse::ByteSizeLong,
+            &ConfirmVehiclePositionResponse::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(ConfirmVehiclePositionResponse, _impl_._cached_size_),
+        false,
+    },
+    &ConfirmVehiclePositionResponse::kDescriptorMethods,
+    &descriptor_table_calibration_2fcalibration_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* ConfirmVehiclePositionResponse::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 1, 0, 2> ConfirmVehiclePositionResponse::_table_ = {
+  {
+    PROTOBUF_FIELD_OFFSET(ConfirmVehiclePositionResponse, _impl_._has_bits_),
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    1,  // num_aux_entries
+    offsetof(decltype(_table_), aux_entries),
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::calibration::ConfirmVehiclePositionResponse>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // .mavsdk.rpc.calibration.CalibrationResult calibration_result = 1;
+    {::_pbi::TcParser::FastMtS1,
+     {10, 0, 0, PROTOBUF_FIELD_OFFSET(ConfirmVehiclePositionResponse, _impl_.calibration_result_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // .mavsdk.rpc.calibration.CalibrationResult calibration_result = 1;
+    {PROTOBUF_FIELD_OFFSET(ConfirmVehiclePositionResponse, _impl_.calibration_result_), _Internal::kHasBitsOffset + 0, 0,
+    (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+  }}, {{
+    {::_pbi::TcParser::GetTable<::mavsdk::rpc::calibration::CalibrationResult>()},
+  }}, {{
+  }},
+};
+
+PROTOBUF_NOINLINE void ConfirmVehiclePositionResponse::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(_impl_.calibration_result_ != nullptr);
+    _impl_.calibration_result_->Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* ConfirmVehiclePositionResponse::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const ConfirmVehiclePositionResponse& this_ = static_cast<const ConfirmVehiclePositionResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* ConfirmVehiclePositionResponse::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const ConfirmVehiclePositionResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          cached_has_bits = this_._impl_._has_bits_[0];
+          // .mavsdk.rpc.calibration.CalibrationResult calibration_result = 1;
+          if (cached_has_bits & 0x00000001u) {
+            target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                1, *this_._impl_.calibration_result_, this_._impl_.calibration_result_->GetCachedSize(), target,
+                stream);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t ConfirmVehiclePositionResponse::ByteSizeLong(const MessageLite& base) {
+          const ConfirmVehiclePositionResponse& this_ = static_cast<const ConfirmVehiclePositionResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t ConfirmVehiclePositionResponse::ByteSizeLong() const {
+          const ConfirmVehiclePositionResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // .mavsdk.rpc.calibration.CalibrationResult calibration_result = 1;
+            cached_has_bits = this_._impl_._has_bits_[0];
+            if (cached_has_bits & 0x00000001u) {
+              total_size += 1 +
+                            ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.calibration_result_);
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void ConfirmVehiclePositionResponse::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<ConfirmVehiclePositionResponse*>(&to_msg);
+  auto& from = static_cast<const ConfirmVehiclePositionResponse&>(from_msg);
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(from._impl_.calibration_result_ != nullptr);
+    if (_this->_impl_.calibration_result_ == nullptr) {
+      _this->_impl_.calibration_result_ =
+          ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::calibration::CalibrationResult>(arena, *from._impl_.calibration_result_);
+    } else {
+      _this->_impl_.calibration_result_->MergeFrom(*from._impl_.calibration_result_);
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void ConfirmVehiclePositionResponse::CopyFrom(const ConfirmVehiclePositionResponse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.calibration.ConfirmVehiclePositionResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void ConfirmVehiclePositionResponse::InternalSwap(ConfirmVehiclePositionResponse* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.calibration_result_, other->_impl_.calibration_result_);
+}
+
+::google::protobuf::Metadata ConfirmVehiclePositionResponse::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
 class CalibrationResult::_Internal {
  public:
 };
@@ -3326,9 +3754,9 @@ ProgressData::ProgressData(
                offsetof(Impl_, progress_),
            reinterpret_cast<const char *>(&from._impl_) +
                offsetof(Impl_, progress_),
-           offsetof(Impl_, has_status_text_) -
+           offsetof(Impl_, awaiting_confirmation_) -
                offsetof(Impl_, progress_) +
-               sizeof(Impl_::has_status_text_));
+               sizeof(Impl_::awaiting_confirmation_));
 
   // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.calibration.ProgressData)
 }
@@ -3343,9 +3771,9 @@ inline void ProgressData::SharedCtor(::_pb::Arena* arena) {
   ::memset(reinterpret_cast<char *>(&_impl_) +
                offsetof(Impl_, progress_),
            0,
-           offsetof(Impl_, has_status_text_) -
+           offsetof(Impl_, awaiting_confirmation_) -
                offsetof(Impl_, progress_) +
-               sizeof(Impl_::has_status_text_));
+               sizeof(Impl_::awaiting_confirmation_));
 }
 ProgressData::~ProgressData() {
   // @@protoc_insertion_point(destructor:mavsdk.rpc.calibration.ProgressData)
@@ -3395,15 +3823,15 @@ const ::google::protobuf::internal::ClassData* ProgressData::GetClassData() cons
   return _class_data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<2, 4, 0, 55, 2> ProgressData::_table_ = {
+const ::_pbi::TcParseTable<3, 5, 0, 55, 2> ProgressData::_table_ = {
   {
     0,  // no _has_bits_
     0, // no _extensions_
-    4, 24,  // max_field_number, fast_idx_mask
+    5, 56,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
-    4294967280,  // skipmap
+    4294967264,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    4,  // num_field_entries
+    5,  // num_field_entries
     0,  // num_aux_entries
     offsetof(decltype(_table_), field_names),  // no aux_entries
     _class_data_.base(),
@@ -3413,9 +3841,7 @@ const ::_pbi::TcParseTable<2, 4, 0, 55, 2> ProgressData::_table_ = {
     ::_pbi::TcParser::GetTable<::mavsdk::rpc::calibration::ProgressData>(),  // to_prefetch
     #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
   }, {{
-    // string status_text = 4;
-    {::_pbi::TcParser::FastUS1,
-     {34, 63, 0, PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.status_text_)}},
+    {::_pbi::TcParser::MiniParse, {}},
     // bool has_progress = 1 [(.mavsdk.options.default_value) = "false"];
     {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(ProgressData, _impl_.has_progress_), 63>(),
      {8, 63, 0, PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.has_progress_)}},
@@ -3425,6 +3851,14 @@ const ::_pbi::TcParseTable<2, 4, 0, 55, 2> ProgressData::_table_ = {
     // bool has_status_text = 3 [(.mavsdk.options.default_value) = "false"];
     {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(ProgressData, _impl_.has_status_text_), 63>(),
      {24, 63, 0, PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.has_status_text_)}},
+    // string status_text = 4;
+    {::_pbi::TcParser::FastUS1,
+     {34, 63, 0, PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.status_text_)}},
+    // bool awaiting_confirmation = 5 [(.mavsdk.options.default_value) = "false"];
+    {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(ProgressData, _impl_.awaiting_confirmation_), 63>(),
+     {40, 63, 0, PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.awaiting_confirmation_)}},
+    {::_pbi::TcParser::MiniParse, {}},
+    {::_pbi::TcParser::MiniParse, {}},
   }}, {{
     65535, 65535
   }}, {{
@@ -3440,6 +3874,9 @@ const ::_pbi::TcParseTable<2, 4, 0, 55, 2> ProgressData::_table_ = {
     // string status_text = 4;
     {PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.status_text_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    // bool awaiting_confirmation = 5 [(.mavsdk.options.default_value) = "false"];
+    {PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.awaiting_confirmation_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kBool)},
   }},
   // no aux_entries
   {{
@@ -3458,8 +3895,8 @@ PROTOBUF_NOINLINE void ProgressData::Clear() {
 
   _impl_.status_text_.ClearToEmpty();
   ::memset(&_impl_.progress_, 0, static_cast<::size_t>(
-      reinterpret_cast<char*>(&_impl_.has_status_text_) -
-      reinterpret_cast<char*>(&_impl_.progress_)) + sizeof(_impl_.has_status_text_));
+      reinterpret_cast<char*>(&_impl_.awaiting_confirmation_) -
+      reinterpret_cast<char*>(&_impl_.progress_)) + sizeof(_impl_.awaiting_confirmation_));
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
 
@@ -3507,6 +3944,13 @@ PROTOBUF_NOINLINE void ProgressData::Clear() {
             target = stream->WriteStringMaybeAliased(4, _s, target);
           }
 
+          // bool awaiting_confirmation = 5 [(.mavsdk.options.default_value) = "false"];
+          if (this_._internal_awaiting_confirmation() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteBoolToArray(
+                5, this_._internal_awaiting_confirmation(), target);
+          }
+
           if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
             target =
                 ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -3549,6 +3993,10 @@ PROTOBUF_NOINLINE void ProgressData::Clear() {
             if (this_._internal_has_status_text() != 0) {
               total_size += 2;
             }
+            // bool awaiting_confirmation = 5 [(.mavsdk.options.default_value) = "false"];
+            if (this_._internal_awaiting_confirmation() != 0) {
+              total_size += 2;
+            }
           }
           return this_.MaybeComputeUnknownFieldsSize(total_size,
                                                      &this_._impl_._cached_size_);
@@ -3574,6 +4022,9 @@ void ProgressData::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::go
   if (from._internal_has_status_text() != 0) {
     _this->_impl_.has_status_text_ = from._impl_.has_status_text_;
   }
+  if (from._internal_awaiting_confirmation() != 0) {
+    _this->_impl_.awaiting_confirmation_ = from._impl_.awaiting_confirmation_;
+  }
   _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
 }
 
@@ -3592,8 +4043,8 @@ void ProgressData::InternalSwap(ProgressData* PROTOBUF_RESTRICT other) {
   _internal_metadata_.InternalSwap(&other->_internal_metadata_);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.status_text_, &other->_impl_.status_text_, arena);
   ::google::protobuf::internal::memswap<
-      PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.has_status_text_)
-      + sizeof(ProgressData::_impl_.has_status_text_)
+      PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.awaiting_confirmation_)
+      + sizeof(ProgressData::_impl_.awaiting_confirmation_)
       - PROTOBUF_FIELD_OFFSET(ProgressData, _impl_.progress_)>(
           reinterpret_cast<char*>(&_impl_.progress_),
           reinterpret_cast<char*>(&other->_impl_.progress_));

@@ -7,8 +7,11 @@
 
 #include <mavsdk/mavsdk.hpp>
 #include <mavsdk/plugins/calibration/calibration.hpp>
+#include <atomic>
+#include <chrono>
 #include <future>
 #include <iostream>
+#include <string>
 
 using namespace mavsdk;
 using std::chrono::seconds;
@@ -71,9 +74,31 @@ void calibrate_accelerometer(Calibration& calibration)
     std::promise<void> calibration_promise;
     auto calibration_future = calibration_promise.get_future();
 
-    calibration.calibrate_accelerometer_async(create_calibration_callback(calibration_promise));
+    // ArduPilot waits for the user to confirm each vehicle position. The callback must not
+    // block, so the confirmation is done here.
+    std::atomic<bool> awaiting_confirmation{false};
+    auto callback = create_calibration_callback(calibration_promise);
 
-    calibration_future.wait();
+    calibration.calibrate_accelerometer_async(
+        [&](const Calibration::Result result, const Calibration::ProgressData progress_data) {
+            callback(result, progress_data);
+            if (result == Calibration::Result::Next && progress_data.awaiting_confirmation) {
+                awaiting_confirmation = true;
+            }
+        });
+
+    while (calibration_future.wait_for(std::chrono::milliseconds(100)) !=
+           std::future_status::ready) {
+        if (awaiting_confirmation.exchange(false)) {
+            std::cout << "    Press Enter when the vehicle is in position...\n";
+            std::string line;
+            std::getline(std::cin, line);
+            const auto result = calibration.confirm_vehicle_position();
+            if (result != Calibration::Result::Success) {
+                std::cout << "    Confirming position failed: " << result << '\n';
+            }
+        }
+    }
 }
 
 std::function<void(Calibration::Result, Calibration::ProgressData)>

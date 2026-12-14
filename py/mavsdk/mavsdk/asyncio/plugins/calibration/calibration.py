@@ -189,6 +189,25 @@ class CalibrationAsync:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, lambda: self._plugin.cancel())
 
+    async def confirm_vehicle_position(self):
+        """
+               Confirm that the vehicle is in the position requested during accelerometer calibration.
+
+        ArduPilot waits for this confirmation before it samples each position. Call it once the
+        vehicle is placed and still, whenever the progress data has 'awaiting_confirmation' set.
+
+        Not used for PX4, which detects the vehicle position by itself. Returns 'Unsupported' there.
+
+               Raises
+               ------
+               CalibrationError
+                   If the request fails. The error contains the reason for the failure.
+        """
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(
+            None, lambda: self._plugin.confirm_vehicle_position()
+        )
+
     def destroy(self):
         self._plugin.destroy()
 

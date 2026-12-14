@@ -19,17 +19,20 @@ public final class NativeCalibration {
         public final float progress;
         public final boolean hasStatusText;
         public final String statusText;
+        public final boolean awaitingConfirmation;
 
         public ProgressData(
             boolean hasProgress,
             float progress,
             boolean hasStatusText,
-            String statusText
+            String statusText,
+            boolean awaitingConfirmation
         ) {
             this.hasProgress = hasProgress;
             this.progress = progress;
             this.hasStatusText = hasStatusText;
             this.statusText = statusText;
+            this.awaitingConfirmation = awaitingConfirmation;
         }
     }
 
@@ -73,5 +76,7 @@ public final class NativeCalibration {
     public static native void calibrateGimbalAccelerometerAsync(long pluginHandle, CalibrateGimbalAccelerometerCallback callback);
 
     public static native int cancel(long pluginHandle);
+
+    public static native int confirmVehiclePosition(long pluginHandle);
 
 }

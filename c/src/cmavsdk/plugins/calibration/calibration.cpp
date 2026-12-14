@@ -52,6 +52,7 @@ translate_progress_data_from_c(const mavsdk_calibration_progress_data_t& c_struc
     if (c_struct.status_text) {
         cpp_struct.status_text = c_struct.status_text;
     }
+    cpp_struct.awaiting_confirmation = c_struct.awaiting_confirmation;
     return cpp_struct;
 }
 
@@ -62,6 +63,7 @@ translate_progress_data_to_c(const mavsdk::Calibration::ProgressData& cpp_struct
     c_struct.progress = cpp_struct.progress;
     c_struct.has_status_text = cpp_struct.has_status_text;
     c_struct.status_text = strdup(cpp_struct.status_text.c_str());
+    c_struct.awaiting_confirmation = cpp_struct.awaiting_confirmation;
     return c_struct;
 }
 
@@ -299,6 +301,19 @@ mavsdk_calibration_cancel(
     auto wrapper = reinterpret_cast<mavsdk_calibration_wrapper*>(calibration);
 
     auto ret_value = wrapper->cpp_plugin->cancel();
+
+    return translate_result(ret_value);
+}
+
+
+// ConfirmVehiclePosition sync
+mavsdk_calibration_result_t
+mavsdk_calibration_confirm_vehicle_position(
+    mavsdk_calibration_t calibration)
+{
+    auto wrapper = reinterpret_cast<mavsdk_calibration_wrapper*>(calibration);
+
+    auto ret_value = wrapper->cpp_plugin->confirm_vehicle_position();
 
     return translate_result(ret_value);
 }
