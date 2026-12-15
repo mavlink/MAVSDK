@@ -412,6 +412,10 @@ void MavlinkMissionTransferClient::UploadWorkItem::send_cancel_and_finish()
 void MavlinkMissionTransferClient::UploadWorkItem::process_mission_request(
     const mavlink_message_t& request_message)
 {
+    if (!has_started()) {
+        return;
+    }
+
     mavlink_mission_request_t request;
     mavlink_msg_mission_request_decode(&request_message, &request);
 
@@ -432,6 +436,10 @@ void MavlinkMissionTransferClient::UploadWorkItem::process_mission_request(
         process_mission_request_int(request_int_message);
     } else {
         std::lock_guard<std::mutex> lock(_mutex);
+
+        if (!_started) {
+            return;
+        }
 
         // We only support int, so we nack this and thus tell the autopilot to use int.
 
@@ -461,6 +469,10 @@ void MavlinkMissionTransferClient::UploadWorkItem::process_mission_request_int(
     const mavlink_message_t& message)
 {
     std::lock_guard<std::mutex> lock(_mutex);
+
+    if (!_started) {
+        return;
+    }
 
     mavlink_mission_request_int_t request_int;
     mavlink_msg_mission_request_int_decode(&message, &request_int);
@@ -553,6 +565,10 @@ void MavlinkMissionTransferClient::UploadWorkItem::process_mission_ack(
     const mavlink_message_t& message)
 {
     std::lock_guard<std::mutex> lock(_mutex);
+
+    if (!_started) {
+        return;
+    }
 
     mavlink_mission_ack_t mission_ack;
     mavlink_msg_mission_ack_decode(&message, &mission_ack);
@@ -808,6 +824,10 @@ void MavlinkMissionTransferClient::DownloadWorkItem::process_mission_count(
 {
     std::lock_guard<std::mutex> lock(_mutex);
 
+    if (!_started) {
+        return;
+    }
+
     mavlink_mission_count_t count;
     mavlink_msg_mission_count_decode(&message, &count);
 
@@ -829,6 +849,10 @@ void MavlinkMissionTransferClient::DownloadWorkItem::process_mission_item_int(
     const mavlink_message_t& message)
 {
     std::lock_guard<std::mutex> lock(_mutex);
+
+    if (!_started) {
+        return;
+    }
 
     _timeout_handler.refresh(_cookie);
 
@@ -989,6 +1013,10 @@ void MavlinkMissionTransferClient::ClearWorkItem::process_mission_ack(
 {
     std::lock_guard<std::mutex> lock(_mutex);
 
+    if (!_started) {
+        return;
+    }
+
     mavlink_mission_ack_t mission_ack;
     mavlink_msg_mission_ack_decode(&message, &mission_ack);
 
@@ -1131,6 +1159,10 @@ void MavlinkMissionTransferClient::SetCurrentWorkItem::process_mission_current(
     const mavlink_message_t& message)
 {
     std::lock_guard<std::mutex> lock(_mutex);
+
+    if (!_started) {
+        return;
+    }
 
     mavlink_mission_current_t mission_current;
     mavlink_msg_mission_current_decode(&message, &mission_current);
