@@ -2,6 +2,8 @@
 #include "log.hpp"
 #include "mavlink_address.hpp"
 
+#include <algorithm>
+
 namespace mavsdk {
 
 TuneImpl::TuneImpl(System& system) : PluginImplBase(system), _mavlink_tune_item_messages()
@@ -50,10 +52,6 @@ void TuneImpl::play_tune_async(
     }
 
     std::string tune_str = std::string("MFT") + std::to_string(tempo) + "O2";
-
-    // We need to reserve enough because inside the mavlink pack
-    // function it does a memcpy of the full length.
-    tune_str.reserve(MAVLINK_MSG_PLAY_TUNE_V2_FIELD_TUNE_LEN);
 
     int last_duration = 1;
 
@@ -134,22 +132,35 @@ void TuneImpl::play_tune_async(
         }
     }
 
-    if (tune_str.size() > MAVLINK_MSG_PLAY_TUNE_V2_FIELD_TUNE_LEN - 1) {
+    // PLAY_TUNE splits the tune over two fields: the first part goes into
+    // tune, the rest continues in tune2. Receivers read them as one string,
+    // so leave room for the terminating null at the end of tune2.
+    constexpr size_t tune_len = MAVLINK_MSG_PLAY_TUNE_FIELD_TUNE_LEN;
+    constexpr size_t tune2_len = MAVLINK_MSG_PLAY_TUNE_FIELD_TUNE2_LEN;
+
+    if (tune_str.size() > tune_len + tune2_len - 1) {
         report_tune_result(callback, Tune::Result::TuneTooLong);
         return;
     }
 
+    // The pack function copies the full field lengths, so use zeroed buffers.
+    char tune1_buf[tune_len]{};
+    char tune2_buf[tune2_len]{};
+    const auto tune_part_len = std::min(tune_str.size(), tune_len);
+    tune_str.copy(tune1_buf, tune_part_len);
+    tune_str.copy(tune2_buf, tune2_len - 1, tune_part_len);
+
     if (!_system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
             mavlink_message_t message;
-            mavlink_msg_play_tune_v2_pack_chan(
+            mavlink_msg_play_tune_pack_chan(
                 mavlink_address.system_id,
                 mavlink_address.component_id,
                 channel,
                 &message,
                 _system_impl->get_system_id(),
                 _system_impl->get_autopilot_id(),
-                TUNE_FORMAT_QBASIC1_1,
-                tune_str.c_str());
+                tune1_buf,
+                tune2_buf);
             return message;
         })) {
         report_tune_result(callback, Tune::Result::Error);
