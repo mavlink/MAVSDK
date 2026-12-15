@@ -1940,6 +1940,81 @@ TEST_F(MavlinkMissionTransferClientTest, SetCurrentWithRetransmissionWhenWrong)
     EXPECT_TRUE(is_idle());
 }
 
+TEST_F(MavlinkMissionTransferClientTest, SetCurrentTimesOutAfterWrongMissionCurrent)
+{
+    ON_CALL(mock_sender, queue_message(_)).WillByDefault(Return(true));
+
+    EXPECT_CALL(
+        mock_sender,
+        queue_message(Truly(
+            [](std::function<mavlink_message_t(MavlinkAddress mavlink_address, uint8_t channel)>
+                   fun) { return is_correct_mission_set_current(2, fun(own_address, channel)); })))
+        .Times(MavlinkMissionTransferClient::retries);
+
+    std::promise<void> prom;
+    auto fut = prom.get_future();
+
+    mmt.set_current_item_async(2, target_address.system_id, [&prom](Result result) {
+        EXPECT_EQ(result, Result::Timeout);
+        prom.set_value();
+    });
+    do_work();
+
+    // The autopilot never switches and keeps reporting the old item, faster than the timeout.
+    for (unsigned i = 0; i < 20; ++i) {
+        process_message(make_mission_current(1));
+        do_work();
+        time.sleep_for(std::chrono::milliseconds(static_cast<int>(timeout_s * 0.4 * 1000.)));
+        run_timeouts();
+    }
+
+    EXPECT_EQ(fut.wait_for(std::chrono::seconds(0)), std::future_status::ready);
+
+    do_work();
+    EXPECT_TRUE(is_idle());
+}
+
+TEST_F(MavlinkMissionTransferClientTest, SetCurrentFinalRetryGetsFullTimeoutWindow)
+{
+    ON_CALL(mock_sender, queue_message(_)).WillByDefault(Return(true));
+
+    EXPECT_CALL(
+        mock_sender,
+        queue_message(Truly(
+            [](std::function<mavlink_message_t(MavlinkAddress mavlink_address, uint8_t channel)>
+                   fun) { return is_correct_mission_set_current(2, fun(own_address, channel)); })))
+        .Times(MavlinkMissionTransferClient::retries);
+
+    std::promise<void> prom;
+    auto fut = prom.get_future();
+
+    mmt.set_current_item_async(2, target_address.system_id, [&prom](Result result) {
+        EXPECT_EQ(result, Result::Success);
+        prom.set_value();
+    });
+    do_work();
+
+    // Exhaust the remaining retries at 0.2 * timeout_s intervals (4 * 0.2 = 0.8 * timeout_s).
+    const auto step_ms = std::chrono::milliseconds(static_cast<int>(timeout_s * 0.2 * 1000.));
+    for (unsigned i = 1; i < MavlinkMissionTransferClient::retries; ++i) {
+        time.sleep_for(step_ms);
+        run_timeouts();
+        process_message(make_mission_current(1));
+        do_work();
+    }
+
+    // Past the initial deadline, but within timeout_s of the final retry.
+    time.sleep_for(std::chrono::milliseconds(static_cast<int>(timeout_s * 0.4 * 1000.)));
+    run_timeouts();
+    EXPECT_EQ(fut.wait_for(std::chrono::seconds(0)), std::future_status::timeout);
+
+    process_message(make_mission_current(2));
+    do_work();
+
+    EXPECT_EQ(fut.wait_for(std::chrono::seconds(0)), std::future_status::ready);
+    EXPECT_TRUE(is_idle());
+}
+
 TEST_F(MavlinkMissionTransferClientTest, IntMessagesNotSupported)
 {
     mmt.set_int_messages_supported(false);

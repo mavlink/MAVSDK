@@ -1135,15 +1135,17 @@ void MavlinkMissionTransferClient::SetCurrentWorkItem::process_mission_current(
     mavlink_mission_current_t mission_current;
     mavlink_msg_mission_current_decode(&message, &mission_current);
 
-    _timeout_handler.remove(_cookie);
-
     if (_current == mission_current.seq) {
+        _timeout_handler.remove(_cookie);
         _current = mission_current.seq;
         callback_and_reset(Result::Success);
         return;
     } else {
-        _timeout_handler.refresh(_cookie);
-        send_current_mission_item();
+        // Keep the timeout running, so that we still give up if the item is never set.
+        if (_retries_done < retries) {
+            _timeout_handler.refresh(_cookie);
+            send_current_mission_item();
+        }
         return;
     }
 }
