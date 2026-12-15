@@ -143,7 +143,7 @@ public:
      */
     struct VideoStreaming {
         
-        bool has_rtsp_server{}; /**< @brief True if the capture was successful */
+        bool has_rtsp_server{}; /**< @brief True if the camera has an RTSP server */
         std::string rtsp_uri{}; /**< @brief RTSP URI (e.g. rtsp://192.168.1.42:8554/live) */
     };
 
@@ -460,7 +460,7 @@ public:
         
         float point_x{}; /**< @brief Point to track x value (normalized 0..1, 0 is left, 1 is right). */
         float point_y{}; /**< @brief Point to track y value (normalized 0..1, 0 is top, 1 is bottom). */
-        float radius{}; /**< @brief Point to track y value (normalized 0..1, 0 is top, 1 is bottom). */
+        float radius{}; /**< @brief Point radius (normalized 0..1, 0 is one pixel, 1 is full image width). */
     };
 
     /**
@@ -639,7 +639,7 @@ public:
 
 
     /**
-     * @brief Subscribe to stop video requests. Each request received should respond using StopVideoResponse
+     * @brief Respond to start video request from SubscribeStartVideo.
      *
      * This function is blocking.
      *

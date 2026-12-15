@@ -24,7 +24,7 @@ from ...exceptions import MavsdkError
 
 # ===== Result Enums =====
 class LogFilesResult(IntEnum):
-    """Possible results returned for calibration commands"""
+    """Possible results returned for log file requests"""
 
     UNKNOWN = 0
     SUCCESS = 1

@@ -109,7 +109,7 @@ CMAVSDK_EXPORT void mavsdk_param_server_float_param_array_destroy(
     size_t size);
 
 /**
- * @brief Type for float parameters.
+ * @brief Type for custom parameters.
  *
  * @note This struct may contain dynamically allocated memory. Always call
  *       mavsdk_param_server_custom_param_destroy() when done to avoid memory leaks.
@@ -207,7 +207,7 @@ typedef enum {
     MAVSDK_PARAM_SERVER_RESULT_PARAM_NAME_TOO_LONG = 4,
     /**  No system available. */
     MAVSDK_PARAM_SERVER_RESULT_NO_SYSTEM = 5,
-    /**  Parameter name too long (> 128). */
+    /**  Parameter value too long (> 128). */
     MAVSDK_PARAM_SERVER_RESULT_PARAM_VALUE_TOO_LONG = 6,
     /**  New params have to be provided before the param set is locked down. */
     MAVSDK_PARAM_SERVER_RESULT_PARAM_PROVIDED_TOO_LATE = 7,

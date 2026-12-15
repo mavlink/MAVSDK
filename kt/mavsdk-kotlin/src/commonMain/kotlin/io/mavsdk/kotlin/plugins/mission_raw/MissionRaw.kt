@@ -80,8 +80,7 @@ class MissionRaw internal constructor(private val native: MissionRawNative) {
      * @property param3 PARAM3, see MAV_CMD enum
      * @property param4 PARAM4, see MAV_CMD enum
      * @property x PARAM5 / local: x position in meters * 1e4, global: latitude in degrees * 10^7
-     * @property y PARAM6 / y position: local: x position in meters * 1e4, global: longitude in
-     *   degrees *10^7
+     * @property y PARAM6 / local: y position in meters * 1e4, global: longitude in degrees *10^7
      * @property z PARAM7 / local: Z coordinate, global: altitude (relative or absolute, depending
      *   on frame)
      * @property missionType Mission type (actually uint8_t)

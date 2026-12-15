@@ -1206,7 +1206,7 @@ CMAVSDK_EXPORT void mavsdk_telemetry_server_angular_velocity_frd_array_destroy(
 typedef struct CMAVSDK_EXPORT {
     /**  Magnetic field in forward direction measured in Gauss */
     float forward_gauss;
-    /**  Magnetic field in East direction measured in Gauss */
+    /**  Magnetic field in right direction measured in Gauss */
     float right_gauss;
     /**  Magnetic field in Down direction measured in Gauss */
     float down_gauss;

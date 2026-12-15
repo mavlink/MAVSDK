@@ -71,9 +71,9 @@ class Action internal constructor(private val native: ActionNative) {
 
     /** Commanded values for relays */
     enum class RelayCommand(val value: Int) {
-        /** Turn the relay off */
+        /** Turn the relay on */
         ON(0),
-        /** Turn the relay on. */
+        /** Turn the relay off. */
         OFF(1);
 
         companion object {

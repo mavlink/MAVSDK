@@ -628,7 +628,7 @@ class Telemetry internal constructor(private val native: TelemetryNative) {
      * MagneticFieldFrd message type.
      *
      * @property forwardGauss Magnetic field in forward direction measured in Gauss
-     * @property rightGauss Magnetic field in East direction measured in Gauss
+     * @property rightGauss Magnetic field in right direction measured in Gauss
      * @property downGauss Magnetic field in Down direction measured in Gauss
      */
     data class MagneticFieldFrd(

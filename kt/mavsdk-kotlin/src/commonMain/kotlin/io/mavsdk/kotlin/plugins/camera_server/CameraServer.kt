@@ -173,7 +173,7 @@ class CameraServer internal constructor(private val native: CameraServerNative) 
     /**
      * Type to represent video streaming settings
      *
-     * @property hasRtspServer True if the capture was successful
+     * @property hasRtspServer True if the camera has an RTSP server
      * @property rtspUri RTSP URI (e.g. rtsp://192.168.1.42:8554/live)
      */
     data class VideoStreaming(val hasRtspServer: Boolean, val rtspUri: String)
@@ -276,7 +276,7 @@ class CameraServer internal constructor(private val native: CameraServerNative) 
      *
      * @property pointX Point to track x value (normalized 0..1, 0 is left, 1 is right).
      * @property pointY Point to track y value (normalized 0..1, 0 is top, 1 is bottom).
-     * @property radius Point to track y value (normalized 0..1, 0 is top, 1 is bottom).
+     * @property radius Point radius (normalized 0..1, 0 is one pixel, 1 is full image width).
      */
     data class TrackPoint(val pointX: Float, val pointY: Float, val radius: Float)
 
@@ -360,8 +360,7 @@ class CameraServer internal constructor(private val native: CameraServerNative) 
     }
 
     /**
-     * Subscribe to stop video requests. Each request received should respond using
-     * StopVideoResponse
+     * Respond to start video request from SubscribeStartVideo.
      *
      * @param startVideoFeedback the feedback
      * @return The result of the request.
@@ -831,7 +830,7 @@ class CameraServer internal constructor(private val native: CameraServerNative) 
     /**
      * Subscribe to incoming tracking rectangle command.
      *
-     * @return The point to track if a point is to be tracked
+     * @return The rectangle to track if a rectangle is to be tracked
      */
     fun subscribeTrackingRectangleCommand(): Flow<TrackRectangle> = callbackFlow {
         val subscriptionHandle =

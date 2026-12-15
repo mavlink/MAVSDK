@@ -14,7 +14,7 @@ float [point_x](#structmavsdk_1_1_camera_server_1_1_track_point_1a1f8e102e4298e7
 
 float [point_y](#structmavsdk_1_1_camera_server_1_1_track_point_1aca0cfb45d93117e650b02885b49bac8f) {} - Point to track y value (normalized 0..1, 0 is top, 1 is bottom).
 
-float [radius](#structmavsdk_1_1_camera_server_1_1_track_point_1a5894beb5581737c917c1e87b83ae52de) {} - Point to track y value (normalized 0..1, 0 is top, 1 is bottom).
+float [radius](#structmavsdk_1_1_camera_server_1_1_track_point_1a5894beb5581737c917c1e87b83ae52de) {} - Point radius (normalized 0..1, 0 is one pixel, 1 is full image width).
 
 
 ## Field Documentation
@@ -47,5 +47,5 @@ float mavsdk::CameraServer::TrackPoint::radius {}
 ```
 
 
-Point to track y value (normalized 0..1, 0 is top, 1 is bottom).
+Point radius (normalized 0..1, 0 is one pixel, 1 is full image width).
 

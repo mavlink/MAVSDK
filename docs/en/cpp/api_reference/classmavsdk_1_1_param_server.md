@@ -190,7 +190,7 @@ Value | Description
 <span id="classmavsdk_1_1_param_server_1a6f7fcc017f43dcf68837dbc35ee4f469afdf152936dcbf201445440856357f6ac"></span> `WrongType` | Wrong type. 
 <span id="classmavsdk_1_1_param_server_1a6f7fcc017f43dcf68837dbc35ee4f469aa2b5cfc4e45ca036892b3dadc483e655"></span> `ParamNameTooLong` | Parameter name too long (> 16). 
 <span id="classmavsdk_1_1_param_server_1a6f7fcc017f43dcf68837dbc35ee4f469a1119faf72ba0dfb23aeea644fed960ad"></span> `NoSystem` | No system available. 
-<span id="classmavsdk_1_1_param_server_1a6f7fcc017f43dcf68837dbc35ee4f469a1fc93bc695e2e3e1903029eb77228234"></span> `ParamValueTooLong` | Parameter name too long (> 128). 
+<span id="classmavsdk_1_1_param_server_1a6f7fcc017f43dcf68837dbc35ee4f469a1fc93bc695e2e3e1903029eb77228234"></span> `ParamValueTooLong` | Parameter value too long (> 128). 
 <span id="classmavsdk_1_1_param_server_1a6f7fcc017f43dcf68837dbc35ee4f469a9cd9a0364d53b441bd91afbfa9b6319a"></span> `ParamProvidedTooLate` | New params have to be provided before the param set is locked down. 
 
 ## Member Function Documentation

@@ -153,7 +153,7 @@ class CameraServerAsync:
 
     async def respond_start_video(self, start_video_feedback):
         """
-        Subscribe to stop video requests. Each request received should respond using StopVideoResponse
+        Respond to start video request from SubscribeStartVideo.
 
         Parameters
         ----------

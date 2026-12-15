@@ -18,7 +18,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 class LogFiles internal constructor(private val native: LogFilesNative) {
     private var closed = false
 
-    /** Possible results returned for calibration commands */
+    /** Possible results returned for log file requests */
     enum class Result(val value: Int) {
         /** Unknown result */
         UNKNOWN(0),

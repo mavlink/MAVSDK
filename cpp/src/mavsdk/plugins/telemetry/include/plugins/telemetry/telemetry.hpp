@@ -1055,7 +1055,7 @@ public:
     struct MagneticFieldFrd {
         
         float forward_gauss{float(NAN)}; /**< @brief Magnetic field in forward direction measured in Gauss */
-        float right_gauss{float(NAN)}; /**< @brief Magnetic field in East direction measured in Gauss */
+        float right_gauss{float(NAN)}; /**< @brief Magnetic field in right direction measured in Gauss */
         float down_gauss{float(NAN)}; /**< @brief Magnetic field in Down direction measured in Gauss */
     };
 
