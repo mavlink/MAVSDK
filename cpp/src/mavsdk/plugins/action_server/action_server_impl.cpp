@@ -91,7 +91,7 @@ ActionServerImpl::telemetry_flight_mode_from_flight_mode(FlightMode flight_mode)
 
 uint32_t ActionServerImpl::to_px4_mode_from_flight_mode(ActionServer::FlightMode flight_mode)
 {
-    px4::px4_custom_mode px4_mode;
+    px4::px4_custom_mode px4_mode{};
     switch (flight_mode) {
         case ActionServer::FlightMode::Ready:
             px4_mode.main_mode = px4::PX4_CUSTOM_MAIN_MODE_AUTO;
