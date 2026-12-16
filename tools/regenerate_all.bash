@@ -29,7 +29,7 @@ EOF
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/.." && pwd)"
 
-default_image="docker.io/mavsdk/mavsdk-ubuntu-26.04:latest"
+default_image="ghcr.io/mavlink/mavsdk-ubuntu-26.04:latest"
 image="${DOCKER_IMAGE:-${default_image}}"
 in_container="${MAVSDK_REGENERATE_IN_CONTAINER:-0}"
 

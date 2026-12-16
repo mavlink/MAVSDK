@@ -27,7 +27,7 @@ These images include all the dependencies needed for development, CI builds, and
 
 ## Using the Docker Images
 
-Docker images are built by the project and are hosted on Docker Hub. You can use them simply by:
+Docker images are built by the project and are hosted on the GitHub Container Registry as `ghcr.io/mavlink/<image>`. The `mavsdk-dev` image is additionally published to Docker Hub as `mavsdk/mavsdk-dev`. You can use them simply by:
 
 ```bash
 cd /whereever/MAVSDK
@@ -40,7 +40,7 @@ To use a specific Ubuntu version:
 
 ```bash
 cd /whereever/MAVSDK
-DOCKER_IMAGE=mavsdk/mavsdk-ubuntu-24.04 ./cpp/tools/run-docker.sh
+DOCKER_IMAGE=ghcr.io/mavlink/mavsdk-ubuntu-24.04 ./cpp/tools/run-docker.sh
 ```
 
 ## CI Integration
