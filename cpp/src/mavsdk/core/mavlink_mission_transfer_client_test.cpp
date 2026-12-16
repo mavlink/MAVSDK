@@ -117,7 +117,7 @@ ItemInt make_item(uint8_t type, uint16_t sequence)
     return item;
 }
 
-mavlink_message_t make_mission_count(unsigned count)
+mavlink_message_t make_mission_count(unsigned count, uint8_t type = MAV_MISSION_TYPE_MISSION)
 {
     mavlink_message_t message;
     mavlink_msg_mission_count_pack(
@@ -127,7 +127,7 @@ mavlink_message_t make_mission_count(unsigned count)
         target_address.system_id,
         target_address.component_id,
         count,
-        MAV_MISSION_TYPE_MISSION,
+        type,
         0);
     return message;
 }
@@ -1727,6 +1727,75 @@ TEST_F(MavlinkMissionTransferClientTest, DownloadMissionWithProgress)
     EXPECT_TRUE(is_idle());
 }
 
+TEST_F(MavlinkMissionTransferClientTest, QueuedDownloadIgnoresMessagesOfRunningDownload)
+{
+    std::vector<mavlink_message_t> sent_messages;
+    ON_CALL(mock_sender, queue_message(_))
+        .WillByDefault(
+            [&sent_messages](std::function<mavlink_message_t(MavlinkAddress, uint8_t)> fun) {
+                sent_messages.push_back(fun(own_address, channel));
+                return true;
+            });
+
+    std::vector<ItemInt> mission_items;
+    mission_items.push_back(make_item(MAV_MISSION_TYPE_MISSION, 0));
+    mission_items.push_back(make_item(MAV_MISSION_TYPE_MISSION, 1));
+
+    std::vector<ItemInt> fence_items;
+    fence_items.push_back(make_item(MAV_MISSION_TYPE_FENCE, 0));
+
+    std::promise<void> mission_prom;
+    auto mission_fut = mission_prom.get_future();
+    mmt.download_items_async(
+        MAV_MISSION_TYPE_MISSION,
+        target_address.system_id,
+        [&mission_prom, &mission_items](Result result, const std::vector<ItemInt>& items) {
+            EXPECT_EQ(result, Result::Success);
+            EXPECT_EQ(items, mission_items);
+            mission_prom.set_value();
+        });
+
+    // Queued behind the mission download, so it must not act on the mission messages.
+    std::promise<void> fence_prom;
+    auto fence_fut = fence_prom.get_future();
+    mmt.download_items_async(
+        MAV_MISSION_TYPE_FENCE,
+        target_address.system_id,
+        [&fence_prom, &fence_items](Result result, const std::vector<ItemInt>& items) {
+            EXPECT_EQ(result, Result::Success);
+            EXPECT_EQ(items, fence_items);
+            fence_prom.set_value();
+        });
+    do_work();
+
+    process_message(make_mission_count(mission_items.size()));
+    process_message(make_mission_item(mission_items, 0));
+    process_message(make_mission_item(mission_items, 1));
+
+    EXPECT_EQ(mission_fut.wait_for(std::chrono::seconds(0)), std::future_status::ready);
+    EXPECT_EQ(fence_fut.wait_for(std::chrono::seconds(0)), std::future_status::timeout);
+
+    for (const auto& message : sent_messages) {
+        EXPECT_FALSE(is_correct_mission_request_int(MAV_MISSION_TYPE_FENCE, 0, message));
+        EXPECT_FALSE(is_correct_mission_request_int(MAV_MISSION_TYPE_FENCE, 1, message));
+        EXPECT_FALSE(is_correct_mission_ack(MAV_MISSION_TYPE_FENCE, MAV_MISSION_ACCEPTED, message));
+    }
+
+    // Retire the mission download, which starts the fence download.
+    do_work();
+    do_work();
+    ASSERT_FALSE(sent_messages.empty());
+    EXPECT_TRUE(is_correct_mission_request_list(MAV_MISSION_TYPE_FENCE, sent_messages.back()));
+
+    process_message(make_mission_count(fence_items.size(), MAV_MISSION_TYPE_FENCE));
+    process_message(make_mission_item(fence_items, 0));
+
+    EXPECT_EQ(fence_fut.wait_for(std::chrono::seconds(0)), std::future_status::ready);
+
+    do_work();
+    EXPECT_TRUE(is_idle());
+}
+
 bool is_correct_mission_clear_all(uint8_t type, const mavlink_message_t& message)
 {
     if (message.msgid != MAVLINK_MSG_ID_MISSION_CLEAR_ALL) {
@@ -1937,6 +2006,81 @@ TEST_F(MavlinkMissionTransferClientTest, SetCurrentWithRetransmissionWhenWrong)
     process_message(make_mission_current(2));
 
     do_work();
+    EXPECT_TRUE(is_idle());
+}
+
+TEST_F(MavlinkMissionTransferClientTest, SetCurrentTimesOutAfterWrongMissionCurrent)
+{
+    ON_CALL(mock_sender, queue_message(_)).WillByDefault(Return(true));
+
+    EXPECT_CALL(
+        mock_sender,
+        queue_message(Truly(
+            [](std::function<mavlink_message_t(MavlinkAddress mavlink_address, uint8_t channel)>
+                   fun) { return is_correct_mission_set_current(2, fun(own_address, channel)); })))
+        .Times(MavlinkMissionTransferClient::retries);
+
+    std::promise<void> prom;
+    auto fut = prom.get_future();
+
+    mmt.set_current_item_async(2, target_address.system_id, [&prom](Result result) {
+        EXPECT_EQ(result, Result::Timeout);
+        prom.set_value();
+    });
+    do_work();
+
+    // The autopilot never switches and keeps reporting the old item, faster than the timeout.
+    for (unsigned i = 0; i < 20; ++i) {
+        process_message(make_mission_current(1));
+        do_work();
+        time.sleep_for(std::chrono::milliseconds(static_cast<int>(timeout_s * 0.4 * 1000.)));
+        run_timeouts();
+    }
+
+    EXPECT_EQ(fut.wait_for(std::chrono::seconds(0)), std::future_status::ready);
+
+    do_work();
+    EXPECT_TRUE(is_idle());
+}
+
+TEST_F(MavlinkMissionTransferClientTest, SetCurrentFinalRetryGetsFullTimeoutWindow)
+{
+    ON_CALL(mock_sender, queue_message(_)).WillByDefault(Return(true));
+
+    EXPECT_CALL(
+        mock_sender,
+        queue_message(Truly(
+            [](std::function<mavlink_message_t(MavlinkAddress mavlink_address, uint8_t channel)>
+                   fun) { return is_correct_mission_set_current(2, fun(own_address, channel)); })))
+        .Times(MavlinkMissionTransferClient::retries);
+
+    std::promise<void> prom;
+    auto fut = prom.get_future();
+
+    mmt.set_current_item_async(2, target_address.system_id, [&prom](Result result) {
+        EXPECT_EQ(result, Result::Success);
+        prom.set_value();
+    });
+    do_work();
+
+    // Exhaust the remaining retries at 0.2 * timeout_s intervals (4 * 0.2 = 0.8 * timeout_s).
+    const auto step_ms = std::chrono::milliseconds(static_cast<int>(timeout_s * 0.2 * 1000.));
+    for (unsigned i = 1; i < MavlinkMissionTransferClient::retries; ++i) {
+        time.sleep_for(step_ms);
+        run_timeouts();
+        process_message(make_mission_current(1));
+        do_work();
+    }
+
+    // Past the initial deadline, but within timeout_s of the final retry.
+    time.sleep_for(std::chrono::milliseconds(static_cast<int>(timeout_s * 0.4 * 1000.)));
+    run_timeouts();
+    EXPECT_EQ(fut.wait_for(std::chrono::seconds(0)), std::future_status::timeout);
+
+    process_message(make_mission_current(2));
+    do_work();
+
+    EXPECT_EQ(fut.wait_for(std::chrono::seconds(0)), std::future_status::ready);
     EXPECT_TRUE(is_idle());
 }
 
