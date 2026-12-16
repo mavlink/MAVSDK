@@ -32,6 +32,7 @@ set(PLUGIN_SOURCES
     cmavsdk/plugins/offboard/offboard.cpp
     cmavsdk/plugins/param/param.cpp
     cmavsdk/plugins/param_server/param_server.cpp
+    cmavsdk/plugins/remote_id/remote_id.cpp
     cmavsdk/plugins/rtk/rtk.cpp
     cmavsdk/plugins/server_utility/server_utility.cpp
     cmavsdk/plugins/shell/shell.cpp
@@ -74,6 +75,7 @@ set(PLUGIN_HEADERS
     cmavsdk/plugins/offboard/offboard.h
     cmavsdk/plugins/param/param.h
     cmavsdk/plugins/param_server/param_server.h
+    cmavsdk/plugins/remote_id/remote_id.h
     cmavsdk/plugins/rtk/rtk.h
     cmavsdk/plugins/server_utility/server_utility.h
     cmavsdk/plugins/shell/shell.h
