@@ -46,7 +46,7 @@ int main(int argc, char** argv)
 
     auto component_metadata = ComponentMetadata{system.value()};
     component_metadata.request_autopilot_component();
-    std::promise<bool> promise;
+    std::promise<void> promise;
     auto future = promise.get_future();
     component_metadata.subscribe_metadata_available(
         [&promise](ComponentMetadata::MetadataUpdate data) {
@@ -66,7 +66,7 @@ int main(int argc, char** argv)
                     filename = "actuators.json";
                     break;
                 case ComponentMetadata::MetadataType::AllCompleted:
-                    promise.set_value(true);
+                    promise.set_value();
                     break;
             }
             if (!filename.empty()) {

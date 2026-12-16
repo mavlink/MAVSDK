@@ -78,7 +78,7 @@ int main(int argc, char** argv)
     } else {
         // Listen for arming checks report
         const auto telemetry = Telemetry{*system};
-        std::promise<bool> promise;
+        std::promise<void> promise;
         auto future = promise.get_future();
         bool reported = false;
         events.subscribe_health_and_arming_checks(
@@ -109,7 +109,7 @@ int main(int argc, char** argv)
                                   << "]: " << problem.message << std::endl;
                     }
                 }
-                promise.set_value(true);
+                promise.set_value();
             });
         future.get();
     }
