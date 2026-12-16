@@ -860,6 +860,28 @@ void CameraImpl::stop_video_async(int32_t component_id, const Camera::ResultCall
         });
 }
 
+void CameraImpl::start_video_streaming_async(
+    int32_t component_id, int32_t stream_id, const Camera::ResultCallback& callback)
+{
+    auto command = make_command_start_video_streaming(component_id, stream_id);
+
+    _system_impl->send_command_async(
+        command, [this, callback](MavlinkCommandSender::Result result, float) {
+            receive_command_result(result, callback);
+        });
+}
+
+void CameraImpl::stop_video_streaming_async(
+    int32_t component_id, int32_t stream_id, const Camera::ResultCallback& callback)
+{
+    auto command = make_command_stop_video_streaming(component_id, stream_id);
+
+    _system_impl->send_command_async(
+        command, [this, callback](MavlinkCommandSender::Result result, float) {
+            receive_command_result(result, callback);
+        });
+}
+
 Camera::CameraList CameraImpl::camera_list()
 {
     std::lock_guard lock(_mutex);

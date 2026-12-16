@@ -1281,6 +1281,29 @@ mavsdk_camera_stop_video(
     return translate_result(ret_value);
 }
 
+// StartVideoStreaming async
+void mavsdk_camera_start_video_streaming_async(
+    mavsdk_camera_t camera,
+    int32_t component_id,
+    int32_t stream_id,
+    mavsdk_camera_start_video_streaming_callback_t callback,
+    void* user_data)
+{
+    auto wrapper = reinterpret_cast<mavsdk_camera_wrapper*>(camera);
+
+    wrapper->cpp_plugin->start_video_streaming_async(
+        component_id,
+        stream_id,
+        [callback, user_data](
+            mavsdk::Camera::Result result) {
+                if (callback) {
+                    callback(
+                        translate_result(result),
+                        user_data);
+                }
+        });
+}
+
 
 // StartVideoStreaming sync
 mavsdk_camera_result_t
@@ -1294,6 +1317,29 @@ mavsdk_camera_start_video_streaming(
     auto ret_value = wrapper->cpp_plugin->start_video_streaming(        component_id,        stream_id);
 
     return translate_result(ret_value);
+}
+
+// StopVideoStreaming async
+void mavsdk_camera_stop_video_streaming_async(
+    mavsdk_camera_t camera,
+    int32_t component_id,
+    int32_t stream_id,
+    mavsdk_camera_stop_video_streaming_callback_t callback,
+    void* user_data)
+{
+    auto wrapper = reinterpret_cast<mavsdk_camera_wrapper*>(camera);
+
+    wrapper->cpp_plugin->stop_video_streaming_async(
+        component_id,
+        stream_id,
+        [callback, user_data](
+            mavsdk::Camera::Result result) {
+                if (callback) {
+                    callback(
+                        translate_result(result),
+                        user_data);
+                }
+        });
 }
 
 

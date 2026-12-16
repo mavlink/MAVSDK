@@ -92,7 +92,9 @@ void | [start_video_async](#classmavsdk_1_1_camera_1af88ebe8c37534ce6cdbc2956a5b
 [Result](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a2a84df3938372f4f302576227b308bcf) | [start_video](#classmavsdk_1_1_camera_1a962e0a2b69bedfffc34cdb87dca6ce15) (int32_t component_id)const | Start a video recording.
 void | [stop_video_async](#classmavsdk_1_1_camera_1a35e4a079f3f82e936eb592ca926808b4) (int32_t component_id, const [ResultCallback](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a8d6d59cd8d0a3584ef60b16255b6301f) callback) | Stop a running video recording.
 [Result](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a2a84df3938372f4f302576227b308bcf) | [stop_video](#classmavsdk_1_1_camera_1a0f5c985d7c2b2d4e32af3ee2d16a2727) (int32_t component_id)const | Stop a running video recording.
+void | [start_video_streaming_async](#classmavsdk_1_1_camera_1a7eaf3520bffb6b91dc5ed90a30a45f42) (int32_t component_id, int32_t stream_id, const [ResultCallback](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a8d6d59cd8d0a3584ef60b16255b6301f) callback) | Start video streaming.
 [Result](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a2a84df3938372f4f302576227b308bcf) | [start_video_streaming](#classmavsdk_1_1_camera_1a91530da971787bc240f50171ebbf756d) (int32_t component_id, int32_t stream_id)const | Start video streaming.
+void | [stop_video_streaming_async](#classmavsdk_1_1_camera_1a95013469c9bcd39831f04399851adbe9) (int32_t component_id, int32_t stream_id, const [ResultCallback](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a8d6d59cd8d0a3584ef60b16255b6301f) callback) | Stop current video streaming.
 [Result](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a2a84df3938372f4f302576227b308bcf) | [stop_video_streaming](#classmavsdk_1_1_camera_1a3992c4fc3f133904d039e3a9ab035818) (int32_t component_id, int32_t stream_id)const | Stop current video streaming.
 void | [set_mode_async](#classmavsdk_1_1_camera_1a46e3a1929048d5ebc3bad7787e0ff72e) (int32_t component_id, [Mode](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a02bb5ce37d125ba4c65d43f172cc2d65) mode, const [ResultCallback](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a8d6d59cd8d0a3584ef60b16255b6301f) callback) | Set camera mode.
 [Result](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a2a84df3938372f4f302576227b308bcf) | [set_mode](#classmavsdk_1_1_camera_1a0f7421bda8f0a7c7e50865e315a35439) (int32_t component_id, [Mode](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a02bb5ce37d125ba4c65d43f172cc2d65) mode)const | Set camera mode.
@@ -615,6 +617,22 @@ This function is blocking. See 'stop_video_async' for the non-blocking counterpa
 
 &emsp;[Result](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a2a84df3938372f4f302576227b308bcf) - [Result](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a2a84df3938372f4f302576227b308bcf) of request.
 
+### start_video_streaming_async() {#classmavsdk_1_1_camera_1a7eaf3520bffb6b91dc5ed90a30a45f42}
+```cpp
+void mavsdk::Camera::start_video_streaming_async(int32_t component_id, int32_t stream_id, const ResultCallback callback)
+```
+
+
+Start video streaming.
+
+This function is non-blocking. See 'start_video_streaming' for the blocking counterpart.
+
+**Parameters**
+
+* int32_t **component_id** - 
+* int32_t **stream_id** - 
+* const [ResultCallback](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a8d6d59cd8d0a3584ef60b16255b6301f) **callback** - 
+
 ### start_video_streaming() {#classmavsdk_1_1_camera_1a91530da971787bc240f50171ebbf756d}
 ```cpp
 Result mavsdk::Camera::start_video_streaming(int32_t component_id, int32_t stream_id) const
@@ -623,7 +641,7 @@ Result mavsdk::Camera::start_video_streaming(int32_t component_id, int32_t strea
 
 Start video streaming.
 
-This function is blocking.
+This function is blocking. See 'start_video_streaming_async' for the non-blocking counterpart.
 
 **Parameters**
 
@@ -634,6 +652,22 @@ This function is blocking.
 
 &emsp;[Result](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a2a84df3938372f4f302576227b308bcf) - [Result](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a2a84df3938372f4f302576227b308bcf) of request.
 
+### stop_video_streaming_async() {#classmavsdk_1_1_camera_1a95013469c9bcd39831f04399851adbe9}
+```cpp
+void mavsdk::Camera::stop_video_streaming_async(int32_t component_id, int32_t stream_id, const ResultCallback callback)
+```
+
+
+Stop current video streaming.
+
+This function is non-blocking. See 'stop_video_streaming' for the blocking counterpart.
+
+**Parameters**
+
+* int32_t **component_id** - 
+* int32_t **stream_id** - 
+* const [ResultCallback](classmavsdk_1_1_camera.md#classmavsdk_1_1_camera_1a8d6d59cd8d0a3584ef60b16255b6301f) **callback** - 
+
 ### stop_video_streaming() {#classmavsdk_1_1_camera_1a3992c4fc3f133904d039e3a9ab035818}
 ```cpp
 Result mavsdk::Camera::stop_video_streaming(int32_t component_id, int32_t stream_id) const
@@ -642,7 +676,7 @@ Result mavsdk::Camera::stop_video_streaming(int32_t component_id, int32_t stream
 
 Stop current video streaming.
 
-This function is blocking.
+This function is blocking. See 'stop_video_streaming_async' for the non-blocking counterpart.
 
 **Parameters**
 

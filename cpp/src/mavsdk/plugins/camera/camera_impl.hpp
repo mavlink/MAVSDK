@@ -112,6 +112,10 @@ public:
 
     Camera::Result start_video_streaming(int32_t camera_id, int32_t stream_id);
     Camera::Result stop_video_streaming(int32_t camera_id, int32_t stream_id);
+    void start_video_streaming_async(
+        int32_t component_id, int32_t stream_id, const Camera::ResultCallback& callback);
+    void stop_video_streaming_async(
+        int32_t component_id, int32_t stream_id, const Camera::ResultCallback& callback);
 
     Camera::Result set_mode(int32_t camera_id, Camera::Mode mode);
     void

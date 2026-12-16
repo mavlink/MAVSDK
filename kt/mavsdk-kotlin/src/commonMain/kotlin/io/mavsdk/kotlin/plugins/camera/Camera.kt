@@ -509,8 +509,20 @@ class Camera internal constructor(private val native: CameraNative) {
      * @param streamId video stream id
      * @return The result of the request.
      */
-    fun startVideoStreaming(componentId: Int, streamId: Int): Result =
-        Result.fromValue(native.startVideoStreaming(componentId, streamId))
+    suspend fun startVideoStreaming(componentId: Int, streamId: Int): Result =
+        suspendCancellableCoroutine { continuation ->
+            val callbackGuard = CameraCallbackGuard()
+            native.startVideoStreamingAsync(componentId, streamId) { result ->
+                val parsedResult = Result.fromValue(result)
+                if (
+                    continuation.isActive &&
+                        parsedResult != Result.IN_PROGRESS &&
+                        callbackGuard.tryClaim()
+                ) {
+                    continuation.resume(parsedResult)
+                }
+            }
+        }
 
     /**
      * Stop current video streaming.
@@ -519,8 +531,20 @@ class Camera internal constructor(private val native: CameraNative) {
      * @param streamId video stream id
      * @return The result of the request.
      */
-    fun stopVideoStreaming(componentId: Int, streamId: Int): Result =
-        Result.fromValue(native.stopVideoStreaming(componentId, streamId))
+    suspend fun stopVideoStreaming(componentId: Int, streamId: Int): Result =
+        suspendCancellableCoroutine { continuation ->
+            val callbackGuard = CameraCallbackGuard()
+            native.stopVideoStreamingAsync(componentId, streamId) { result ->
+                val parsedResult = Result.fromValue(result)
+                if (
+                    continuation.isActive &&
+                        parsedResult != Result.IN_PROGRESS &&
+                        callbackGuard.tryClaim()
+                ) {
+                    continuation.resume(parsedResult)
+                }
+            }
+        }
 
     /**
      * Set camera mode.
@@ -1198,9 +1222,9 @@ internal interface CameraNative {
 
     fun stopVideoAsync(componentId: Int, callback: (Int) -> Unit)
 
-    fun startVideoStreaming(componentId: Int, streamId: Int): Int
+    fun startVideoStreamingAsync(componentId: Int, streamId: Int, callback: (Int) -> Unit)
 
-    fun stopVideoStreaming(componentId: Int, streamId: Int): Int
+    fun stopVideoStreamingAsync(componentId: Int, streamId: Int, callback: (Int) -> Unit)
 
     fun setModeAsync(componentId: Int, mode: Camera.Mode, callback: (Int) -> Unit)
 

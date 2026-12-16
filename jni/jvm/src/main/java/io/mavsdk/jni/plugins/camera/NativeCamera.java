@@ -372,6 +372,16 @@ public final class NativeCamera {
     }
 
     @FunctionalInterface
+    public interface StartVideoStreamingCallback {
+        void invoke(int result);
+    }
+
+    @FunctionalInterface
+    public interface StopVideoStreamingCallback {
+        void invoke(int result);
+    }
+
+    @FunctionalInterface
     public interface SetModeCallback {
         void invoke(int result);
     }
@@ -547,7 +557,11 @@ public final class NativeCamera {
 
     public static native int startVideoStreaming(long pluginHandle, int componentId, int streamId);
 
+    public static native void startVideoStreamingAsync(long pluginHandle, int componentId, int streamId, StartVideoStreamingCallback callback);
+
     public static native int stopVideoStreaming(long pluginHandle, int componentId, int streamId);
+
+    public static native void stopVideoStreamingAsync(long pluginHandle, int componentId, int streamId, StopVideoStreamingCallback callback);
 
     public static native int setMode(long pluginHandle, int componentId, int mode);
 

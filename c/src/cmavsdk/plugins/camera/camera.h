@@ -985,6 +985,8 @@ typedef void (*mavsdk_camera_start_photo_interval_callback_t)(const mavsdk_camer
 typedef void (*mavsdk_camera_stop_photo_interval_callback_t)(const mavsdk_camera_result_t result, void* user_data);
 typedef void (*mavsdk_camera_start_video_callback_t)(const mavsdk_camera_result_t result, void* user_data);
 typedef void (*mavsdk_camera_stop_video_callback_t)(const mavsdk_camera_result_t result, void* user_data);
+typedef void (*mavsdk_camera_start_video_streaming_callback_t)(const mavsdk_camera_result_t result, void* user_data);
+typedef void (*mavsdk_camera_stop_video_streaming_callback_t)(const mavsdk_camera_result_t result, void* user_data);
 typedef void (*mavsdk_camera_set_mode_callback_t)(const mavsdk_camera_result_t result, void* user_data);
 typedef void (*mavsdk_camera_list_photos_callback_t)(const mavsdk_camera_result_t result, const mavsdk_camera_capture_info_t* capture_infos, size_t capture_infos_size, void* user_data);
 typedef void (*mavsdk_camera_camera_list_callback_t)(const mavsdk_camera_camera_list_t camera_list, void* user_data);
@@ -1187,6 +1189,26 @@ mavsdk_camera_stop_video(
 
 
 /**
+ * @brief Start video streaming.
+ *
+ * @param camera The camera instance.
+ * @param component_id  Component ID
+ * 
+ * @param stream_id  video stream id
+ * 
+ *
+ * @param callback Function to call when new data is available.
+ * @param user_data User data to pass to the callback.
+ */
+CMAVSDK_EXPORT void mavsdk_camera_start_video_streaming_async(
+    mavsdk_camera_t camera,
+    int32_t component_id,
+    int32_t stream_id,
+    mavsdk_camera_start_video_streaming_callback_t callback,
+    void* user_data);
+
+
+/**
  * @brief Get the current start video streaming (blocking).
  *
  * This function blocks until a value is available.
@@ -1200,6 +1222,26 @@ mavsdk_camera_start_video_streaming(
     mavsdk_camera_t camera,
     int32_t component_id,
     int32_t stream_id);
+
+
+/**
+ * @brief Stop current video streaming.
+ *
+ * @param camera The camera instance.
+ * @param component_id  Component ID
+ * 
+ * @param stream_id  video stream id
+ * 
+ *
+ * @param callback Function to call when new data is available.
+ * @param user_data User data to pass to the callback.
+ */
+CMAVSDK_EXPORT void mavsdk_camera_stop_video_streaming_async(
+    mavsdk_camera_t camera,
+    int32_t component_id,
+    int32_t stream_id,
+    mavsdk_camera_stop_video_streaming_callback_t callback,
+    void* user_data);
 
 
 /**
