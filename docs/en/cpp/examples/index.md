@@ -22,6 +22,7 @@ Example | Description
 [Takeoff and Land](../examples/takeoff_and_land.md) | Shows basic usage of the SDK (connect to port, detect system (vehicle), arm, takeoff, land, get telemetry)
 [VTOL Transitions](../examples/transition_vtol_fixed_wing.md) | Shows how to transition a VTOL vehicle between copter and fixed-wing modes.
 [Tune](https://github.com/mavlink/MAVSDK/tree/main/cpp/examples/tune) | Shows how to construct and play a tune.
+[Tune from file](https://github.com/mavlink/MAVSDK/tree/main/cpp/examples/tune_from_file) | Shows how to play a tune in ANSI music notation from a file.
 
 The examples are "largely" built and run in the same way, as described in the following section (any exceptions are covered in the page for the associated example).
 
