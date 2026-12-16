@@ -293,33 +293,33 @@ Geofence::Result GeofenceImpl::convert_result(MavlinkMissionTransferClient::Resu
         case MavlinkMissionTransferClient::Result::Success:
             return Geofence::Result::Success;
         case MavlinkMissionTransferClient::Result::ConnectionError:
-            return Geofence::Result::Error; // FIXME
+            return Geofence::Result::Error;
         case MavlinkMissionTransferClient::Result::Denied:
-            return Geofence::Result::Error; // FIXME
+            return Geofence::Result::Error;
         case MavlinkMissionTransferClient::Result::TooManyMissionItems:
             return Geofence::Result::TooManyGeofenceItems;
         case MavlinkMissionTransferClient::Result::Timeout:
             return Geofence::Result::Timeout;
         case MavlinkMissionTransferClient::Result::Unsupported:
-            return Geofence::Result::Error; // FIXME
+            return Geofence::Result::Error;
         case MavlinkMissionTransferClient::Result::UnsupportedFrame:
-            return Geofence::Result::Error; // FIXME
+            return Geofence::Result::Error;
         case MavlinkMissionTransferClient::Result::NoMissionAvailable:
-            return Geofence::Result::InvalidArgument; // FIXME
+            return Geofence::Result::InvalidArgument;
         case MavlinkMissionTransferClient::Result::Cancelled:
-            return Geofence::Result::Error; // FIXME
+            return Geofence::Result::Error;
         case MavlinkMissionTransferClient::Result::MissionTypeNotConsistent:
-            return Geofence::Result::InvalidArgument; // FIXME
+            return Geofence::Result::InvalidArgument;
         case MavlinkMissionTransferClient::Result::InvalidSequence:
-            return Geofence::Result::InvalidArgument; // FIXME
+            return Geofence::Result::InvalidArgument;
         case MavlinkMissionTransferClient::Result::CurrentInvalid:
-            return Geofence::Result::InvalidArgument; // FIXME
+            return Geofence::Result::InvalidArgument;
         case MavlinkMissionTransferClient::Result::ProtocolError:
-            return Geofence::Result::Error; // FIXME
+            return Geofence::Result::Error;
         case MavlinkMissionTransferClient::Result::InvalidParam:
-            return Geofence::Result::InvalidArgument; // FIXME
+            return Geofence::Result::InvalidArgument;
         case MavlinkMissionTransferClient::Result::IntMessagesNotSupported:
-            return Geofence::Result::Error; // FIXME
+            return Geofence::Result::Error;
         default:
             return Geofence::Result::Unknown;
     }

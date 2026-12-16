@@ -152,8 +152,7 @@ ParamImpl::result_from_mavlink_parameter_client_result(MavlinkParameterClient::R
         case MavlinkParameterClient::Result::ParamNameTooLong:
             return Param::Result::ParamNameTooLong;
         case MavlinkParameterClient::Result::NotFound:
-            LogWarn("NotFound");
-            return Param::Result::Unknown; // TODO fix - no corresponding proto Result yet
+            return Param::Result::DoesNotExist;
         case MavlinkParameterClient::Result::ValueUnsupported:
             LogWarn("ValueUnsupported");
             return Param::Result::Unknown; // TODO fix - no corresponding proto Result yet
@@ -162,8 +161,7 @@ ParamImpl::result_from_mavlink_parameter_client_result(MavlinkParameterClient::R
         case MavlinkParameterClient::Result::ParamValueTooLong:
             return Param::Result::ParamValueTooLong;
         case MavlinkParameterClient::Result::StringTypeUnsupported:
-            LogWarn("StringTypeUnsupported");
-            return Param::Result::Unknown; // TODO fix - no corresponding proto Result yet
+            return Param::Result::TypeUnsupported;
         case MavlinkParameterClient::Result::InconsistentData:
             LogWarn("InconsistentData");
             return Param::Result::Unknown; // TODO fix - no corresponding proto Result yet

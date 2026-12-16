@@ -115,6 +115,8 @@ public:
     }
 
 private:
+    bool set_from_mavlink_param_ext(uint8_t param_type, const char (&param_value)[128]);
+
     std::variant<
         uint8_t,
         int8_t,
