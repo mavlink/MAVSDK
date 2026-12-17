@@ -336,8 +336,9 @@ TelemetryServer::Result TelemetryServerImpl::publish_raw_gps(
 TelemetryServer::Result TelemetryServerImpl::publish_battery(TelemetryServer::Battery battery)
 {
     uint16_t voltages[10] = {0};
+    std::fill(std::begin(voltages), std::end(voltages), UINT16_MAX);
     uint16_t voltages_ext[4] = {0};
-    voltages[0] = static_cast<uint16_t>(static_cast<double>(battery.voltage_v) * 1E3);
+    voltages[0] = to_scaled_int<uint16_t>(battery.voltage_v, 1E3, UINT16_MAX);
 
     return _server_component_impl->queue_message(
                [&](MavlinkAddress mavlink_address, uint8_t channel) {
@@ -355,7 +356,7 @@ TelemetryServer::Result TelemetryServerImpl::publish_battery(TelemetryServer::Ba
                        -1, // TODO publish all battery data
                        -1,
                        -1,
-                       static_cast<uint16_t>(static_cast<double>(battery.remaining_percent) * 1E2),
+                       to_scaled_int<int8_t>(battery.remaining_percent, 1E2, -1),
                        0,
                        MAV_BATTERY_CHARGE_STATE_UNDEFINED,
                        voltages_ext,
@@ -714,9 +715,9 @@ TelemetryServer::Result TelemetryServerImpl::publish_sys_status(
                        sensors,
                        sensors,
                        0,
-                       static_cast<uint16_t>(static_cast<double>(battery.voltage_v) * 1E3),
+                       to_scaled_int<uint16_t>(battery.voltage_v, 1E3, UINT16_MAX),
                        -1,
-                       static_cast<uint16_t>(static_cast<double>(battery.remaining_percent) * 1E2),
+                       to_scaled_int<int8_t>(battery.remaining_percent, 1E2, -1),
                        0,
                        0,
                        0,
