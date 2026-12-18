@@ -866,12 +866,19 @@ public:
 
 
 
+    /**
+     * @brief Start video streaming.
+     *
+     * This function is non-blocking. See 'start_video_streaming' for the blocking counterpart.
+     */
+    void start_video_streaming_async(int32_t component_id, int32_t stream_id, const ResultCallback callback);
+
 
 
     /**
      * @brief Start video streaming.
      *
-     * This function is blocking.
+     * This function is blocking. See 'start_video_streaming_async' for the non-blocking counterpart.
      *
      
      * @return Result of request.
@@ -882,12 +889,19 @@ public:
 
 
 
+    /**
+     * @brief Stop current video streaming.
+     *
+     * This function is non-blocking. See 'stop_video_streaming' for the blocking counterpart.
+     */
+    void stop_video_streaming_async(int32_t component_id, int32_t stream_id, const ResultCallback callback);
+
 
 
     /**
      * @brief Stop current video streaming.
      *
-     * This function is blocking.
+     * This function is blocking. See 'stop_video_streaming_async' for the non-blocking counterpart.
      *
      
      * @return Result of request.

@@ -1979,6 +1979,72 @@ struct StopVideoCallbackWrapper {
         }
     }
 };
+struct StartVideoStreamingCallbackWrapper {
+    GlobalRefHolder callback;
+    jmethodID invokeMethod;
+
+    StartVideoStreamingCallbackWrapper(JNIEnv* env, jobject callbackObject)
+        : callback(env, callbackObject), invokeMethod(nullptr) {
+        if (callback.isValid()) {
+            jclass callbackClass = env->GetObjectClass(callbackObject);
+            invokeMethod = env->GetMethodID(callbackClass, "invoke", "(I)V");
+            env->DeleteLocalRef(callbackClass);
+        }
+    }
+
+    void operator()(
+        const mavsdk_camera_result_t result    ) const {
+
+        if (!callback.isValid() || !invokeMethod || !g_jvm) {
+            return;
+        }
+        JavaVMAttacher attacher(g_jvm);
+        JNIEnv* env = attacher.getEnv();
+        if (!env) {
+            return;
+        }
+        env->CallVoidMethod(callback.get(), invokeMethod
+            , static_cast<jint>(result)
+        );
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+    }
+};
+struct StopVideoStreamingCallbackWrapper {
+    GlobalRefHolder callback;
+    jmethodID invokeMethod;
+
+    StopVideoStreamingCallbackWrapper(JNIEnv* env, jobject callbackObject)
+        : callback(env, callbackObject), invokeMethod(nullptr) {
+        if (callback.isValid()) {
+            jclass callbackClass = env->GetObjectClass(callbackObject);
+            invokeMethod = env->GetMethodID(callbackClass, "invoke", "(I)V");
+            env->DeleteLocalRef(callbackClass);
+        }
+    }
+
+    void operator()(
+        const mavsdk_camera_result_t result    ) const {
+
+        if (!callback.isValid() || !invokeMethod || !g_jvm) {
+            return;
+        }
+        JavaVMAttacher attacher(g_jvm);
+        JNIEnv* env = attacher.getEnv();
+        if (!env) {
+            return;
+        }
+        env->CallVoidMethod(callback.get(), invokeMethod
+            , static_cast<jint>(result)
+        );
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+    }
+};
 struct SetModeCallbackWrapper {
     GlobalRefHolder callback;
     jmethodID invokeMethod;
@@ -3335,6 +3401,34 @@ JNICALL Java_io_mavsdk_jni_plugins_camera_NativeCamera_startVideoStreaming(
     return static_cast<jint>(result);
 }
 
+JNIEXPORT void JNICALL
+Java_io_mavsdk_jni_plugins_camera_NativeCamera_startVideoStreamingAsync(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jint component_id,
+    jint stream_id,
+    jobject callback) {
+    if (!requireHandle(env, handle, "Camera plugin") || !callback) {
+        return;
+    }
+
+    auto* wrapper = new StartVideoStreamingCallbackWrapper(env, callback);
+    mavsdk_camera_start_video_streaming_async(
+        reinterpret_cast<mavsdk_camera_t>(handle),
+        static_cast<int32_t>(component_id),
+        static_cast<int32_t>(stream_id),
+        [](const mavsdk_camera_result_t result, void* userData) {
+            auto* callbackWrapper =
+                static_cast<StartVideoStreamingCallbackWrapper*>(userData);
+            (*callbackWrapper)(result);
+            if (result != MAVSDK_CAMERA_RESULT_IN_PROGRESS) {
+                delete callbackWrapper;
+            }
+        },
+        wrapper);
+}
+
 JNIEXPORT
 jint
 JNICALL Java_io_mavsdk_jni_plugins_camera_NativeCamera_stopVideoStreaming(
@@ -3353,6 +3447,34 @@ JNICALL Java_io_mavsdk_jni_plugins_camera_NativeCamera_stopVideoStreaming(
             static_cast<int32_t>(component_id),
             static_cast<int32_t>(stream_id));
     return static_cast<jint>(result);
+}
+
+JNIEXPORT void JNICALL
+Java_io_mavsdk_jni_plugins_camera_NativeCamera_stopVideoStreamingAsync(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jint component_id,
+    jint stream_id,
+    jobject callback) {
+    if (!requireHandle(env, handle, "Camera plugin") || !callback) {
+        return;
+    }
+
+    auto* wrapper = new StopVideoStreamingCallbackWrapper(env, callback);
+    mavsdk_camera_stop_video_streaming_async(
+        reinterpret_cast<mavsdk_camera_t>(handle),
+        static_cast<int32_t>(component_id),
+        static_cast<int32_t>(stream_id),
+        [](const mavsdk_camera_result_t result, void* userData) {
+            auto* callbackWrapper =
+                static_cast<StopVideoStreamingCallbackWrapper*>(userData);
+            (*callbackWrapper)(result);
+            if (result != MAVSDK_CAMERA_RESULT_IN_PROGRESS) {
+                delete callbackWrapper;
+            }
+        },
+        wrapper);
 }
 
 JNIEXPORT

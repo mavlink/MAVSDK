@@ -1418,6 +1418,27 @@ class Camera:
 
         return result
 
+    def start_video_streaming_async(
+        self, component_id, stream_id, callback: Callable, user_data: Any = None
+    ):
+        """Start video streaming."""
+
+        def c_callback(result, ud):
+            try:
+                py_result = CameraResult(result)
+
+                callback(py_result, user_data)
+
+            except Exception as e:
+                print(f"Error in start_video_streaming callback: {e}")
+
+        cb = StartVideoStreamingCallback(c_callback)
+        self._callbacks.append(cb)
+
+        self._lib.mavsdk_camera_start_video_streaming_async(
+            self._require_handle(), component_id, stream_id, cb, None
+        )
+
     def start_video_streaming(self, component_id, stream_id):
         """Get start_video_streaming (blocking)"""
 
@@ -1433,6 +1454,27 @@ class Camera:
             )
 
         return result
+
+    def stop_video_streaming_async(
+        self, component_id, stream_id, callback: Callable, user_data: Any = None
+    ):
+        """Stop current video streaming."""
+
+        def c_callback(result, ud):
+            try:
+                py_result = CameraResult(result)
+
+                callback(py_result, user_data)
+
+            except Exception as e:
+                print(f"Error in stop_video_streaming callback: {e}")
+
+        cb = StopVideoStreamingCallback(c_callback)
+        self._callbacks.append(cb)
+
+        self._lib.mavsdk_camera_stop_video_streaming_async(
+            self._require_handle(), component_id, stream_id, cb, None
+        )
 
     def stop_video_streaming(self, component_id, stream_id):
         """Get stop_video_streaming (blocking)"""
@@ -2790,6 +2832,8 @@ StartPhotoIntervalCallback = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_void_
 StopPhotoIntervalCallback = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_void_p)
 StartVideoCallback = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_void_p)
 StopVideoCallback = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_void_p)
+StartVideoStreamingCallback = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_void_p)
+StopVideoStreamingCallback = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_void_p)
 SetModeCallback = ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_void_p)
 ListPhotosCallback = ctypes.CFUNCTYPE(
     None,
@@ -3102,6 +3146,15 @@ _cmavsdk_lib.mavsdk_camera_stop_video.argtypes = [
 ]
 
 _cmavsdk_lib.mavsdk_camera_stop_video.restype = ctypes.c_int
+_cmavsdk_lib.mavsdk_camera_start_video_streaming_async.argtypes = [
+    ctypes.c_void_p,
+    ctypes.c_int32,
+    ctypes.c_int32,
+    StartVideoStreamingCallback,
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_camera_start_video_streaming_async.restype = None
 
 _cmavsdk_lib.mavsdk_camera_start_video_streaming.argtypes = [
     ctypes.c_void_p,
@@ -3110,6 +3163,15 @@ _cmavsdk_lib.mavsdk_camera_start_video_streaming.argtypes = [
 ]
 
 _cmavsdk_lib.mavsdk_camera_start_video_streaming.restype = ctypes.c_int
+_cmavsdk_lib.mavsdk_camera_stop_video_streaming_async.argtypes = [
+    ctypes.c_void_p,
+    ctypes.c_int32,
+    ctypes.c_int32,
+    StopVideoStreamingCallback,
+    ctypes.c_void_p,
+]
+
+_cmavsdk_lib.mavsdk_camera_stop_video_streaming_async.restype = None
 
 _cmavsdk_lib.mavsdk_camera_stop_video_streaming.argtypes = [
     ctypes.c_void_p,

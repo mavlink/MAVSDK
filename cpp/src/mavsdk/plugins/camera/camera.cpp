@@ -88,9 +88,21 @@ Camera::Result Camera::stop_video(int32_t component_id) const
     return _impl->stop_video(component_id);
 }
 
+void Camera::start_video_streaming_async(
+    int32_t component_id, int32_t stream_id, const ResultCallback callback)
+{
+    _impl->start_video_streaming_async(component_id, stream_id, callback);
+}
+
 Camera::Result Camera::start_video_streaming(int32_t component_id, int32_t stream_id) const
 {
     return _impl->start_video_streaming(component_id, stream_id);
+}
+
+void Camera::stop_video_streaming_async(
+    int32_t component_id, int32_t stream_id, const ResultCallback callback)
+{
+    _impl->stop_video_streaming_async(component_id, stream_id, callback);
 }
 
 Camera::Result Camera::stop_video_streaming(int32_t component_id, int32_t stream_id) const

@@ -282,12 +282,30 @@ private class CameraNativeImpl(private val handle: Long) : CameraNative {
         }
     }
 
-    override fun startVideoStreaming(componentId: Int, streamId: Int): Int = withOpen {
-        NativeCamera.startVideoStreaming(handle, componentId, streamId)
+    override fun startVideoStreamingAsync(
+        componentId: Int,
+        streamId: Int,
+        callback: (Int) -> Unit,
+    ) {
+        withOpen {
+            NativeCamera.startVideoStreamingAsync(
+                handle,
+                componentId,
+                streamId,
+                NativeCamera.StartVideoStreamingCallback { result -> callback(result) },
+            )
+        }
     }
 
-    override fun stopVideoStreaming(componentId: Int, streamId: Int): Int = withOpen {
-        NativeCamera.stopVideoStreaming(handle, componentId, streamId)
+    override fun stopVideoStreamingAsync(componentId: Int, streamId: Int, callback: (Int) -> Unit) {
+        withOpen {
+            NativeCamera.stopVideoStreamingAsync(
+                handle,
+                componentId,
+                streamId,
+                NativeCamera.StopVideoStreamingCallback { result -> callback(result) },
+            )
+        }
     }
 
     override fun setModeAsync(componentId: Int, mode: Camera.Mode, callback: (Int) -> Unit) {
