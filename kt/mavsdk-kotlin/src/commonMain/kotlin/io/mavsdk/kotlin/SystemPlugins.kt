@@ -48,6 +48,8 @@ import io.mavsdk.kotlin.plugins.offboard.Offboard
 import io.mavsdk.kotlin.plugins.offboard.createOffboardNative
 import io.mavsdk.kotlin.plugins.param.Param
 import io.mavsdk.kotlin.plugins.param.createParamNative
+import io.mavsdk.kotlin.plugins.remote_id.RemoteId
+import io.mavsdk.kotlin.plugins.remote_id.createRemoteIdNative
 import io.mavsdk.kotlin.plugins.rtk.Rtk
 import io.mavsdk.kotlin.plugins.rtk.createRtkNative
 import io.mavsdk.kotlin.plugins.server_utility.ServerUtility
@@ -227,6 +229,15 @@ abstract class SystemPlugins internal constructor() {
     /** The canonical Param plugin for this system. */
     val param: Param
         get() = plugin(Param::class, { Param(createParamNative(getHandle())) }, Param::destroy)
+
+    /** The canonical RemoteId plugin for this system. */
+    val remoteId: RemoteId
+        get() =
+            plugin(
+                RemoteId::class,
+                { RemoteId(createRemoteIdNative(getHandle())) },
+                RemoteId::destroy,
+            )
 
     /** The canonical Rtk plugin for this system. */
     val rtk: Rtk

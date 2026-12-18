@@ -32,6 +32,7 @@ set(PLUGIN_SOURCES
     plugins/offboard/offboard_jni.cpp
     plugins/param/param_jni.cpp
     plugins/param_server/param_server_jni.cpp
+    plugins/remote_id/remote_id_jni.cpp
     plugins/rtk/rtk_jni.cpp
     plugins/server_utility/server_utility_jni.cpp
     plugins/shell/shell_jni.cpp
