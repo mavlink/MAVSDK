@@ -983,7 +983,7 @@ void MissionImpl::set_current_mission_item_async(
     }
 
     _system_impl->mission_transfer_client().set_current_item_async(
-        mavlink_index,
+        (mavlink_index == -1) ? 0 : mavlink_index,
         _system_impl->get_system_id(),
         [this, callback](MavlinkMissionTransferClient::Result result) {
             auto converted_result = convert_result(result);
