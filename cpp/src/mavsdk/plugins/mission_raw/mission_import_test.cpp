@@ -1027,6 +1027,37 @@ TEST(MissionRaw, ImportMissionPlannerMapsIntFrameToPlainFrame)
     EXPECT_EQ(item.y, 85455380); // Should be scaled by 1e7
 }
 
+TEST(MissionRaw, ImportMissionPlannerWithCrlfLineEndings)
+{
+    // Mission Planner on Windows saves .waypoints files with CRLF line endings.
+    const std::string crlf_mission = "QGC WPL 110\r\n"
+                                     "0\t1\t0\t22\t0\t0\t0\t0\t47.3978101\t8.5455380\t15\t1\r\n"
+                                     "# comment\r\n"
+                                     "\r\n"
+                                     "1\t0\t3\t16\t0\t0\t0\t0\t47.3977992\t8.5454669\t20\t0\r\n"
+                                     "\r\n";
+
+    const auto result_pair = MissionImport::parse_mission_planner(crlf_mission, Autopilot::Px4);
+    ASSERT_EQ(result_pair.first, MissionRaw::Result::Success);
+    ASSERT_EQ(result_pair.second.mission_items.size(), 2);
+
+    const auto& first_item = result_pair.second.mission_items[0];
+    EXPECT_EQ(first_item.frame, MAV_FRAME_GLOBAL);
+    EXPECT_EQ(first_item.command, MAV_CMD_NAV_TAKEOFF);
+    EXPECT_EQ(first_item.x, 473978101);
+    EXPECT_EQ(first_item.y, 85455380);
+    EXPECT_EQ(first_item.z, 15.0f);
+    EXPECT_EQ(first_item.autocontinue, 1);
+
+    const auto& second_item = result_pair.second.mission_items[1];
+    EXPECT_EQ(second_item.frame, MAV_FRAME_GLOBAL_RELATIVE_ALT);
+    EXPECT_EQ(second_item.command, MAV_CMD_NAV_WAYPOINT);
+    EXPECT_EQ(second_item.x, 473977992);
+    EXPECT_EQ(second_item.y, 85454669);
+    EXPECT_EQ(second_item.z, 20.0f);
+    EXPECT_EQ(second_item.autocontinue, 0);
+}
+
 TEST(MissionRaw, ImportQgcPlanMapsIntFrameToPlainFrame)
 {
     // MAV_FRAME_GLOBAL_RELATIVE_ALT_INT (6) is a deprecated synonym of

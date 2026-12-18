@@ -983,6 +983,11 @@ MissionImport::parse_mission_planner_items(const std::string& content, Autopilot
 
     unsigned sequence = 0;
     while (std::getline(stream, line)) {
+        // Mission Planner on Windows writes CRLF line endings.
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+
         // Skip empty lines and comments
         if (line.empty() || line[0] == '#') {
             continue;
