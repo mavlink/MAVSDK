@@ -435,6 +435,26 @@ jobs:
         run: ./build-release/src/system_tests/system_tests_runner
         timeout-minutes: 15
 
+  proto-submodule-on-main:
+    name: proto submodule on main
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: check proto submodule commit is on MAVSDK-Proto main
+        working-directory: .
+        run: |
+          proto_sha=$(git ls-tree HEAD proto | awk '{print $3}')
+          echo "proto submodule points to ${proto_sha}"
+          git clone --quiet --bare --filter=blob:none --single-branch --branch main \
+            https://github.com/mavlink/MAVSDK-Proto.git "${RUNNER_TEMP}/proto.git"
+          if git -C "${RUNNER_TEMP}/proto.git" cat-file -e "${proto_sha}^{commit}" 2>/dev/null \
+            && git -C "${RUNNER_TEMP}/proto.git" merge-base --is-ancestor "${proto_sha}" main; then
+            echo "OK: ${proto_sha} is on MAVSDK-Proto main"
+          else
+            echo "::error::proto submodule commit ${proto_sha} is not on MAVSDK-Proto main. Merge the MAVSDK-Proto PR first and point the submodule at the merged commit."
+            exit 1
+          fi
+
   ubuntu24-style-and-proto-check:
     name: ubuntu-26.04 (style and proto check)
     needs: [check-docker-changes, update-docker-images]
