@@ -81,5 +81,6 @@ If you have run into an issue, discovered a bug, or want to request a feature, c
 
 If you need private support, consider paid consulting:
 - [Julian Oes consulting](https://julianoes.com)
+- [OC Labs (Timothy Anderson)](https://oc-labs.com.au/) — software verification, fault investigation, regression testing and AI-assisted code review. Remote consulting worldwide.
 
 (Create a pull request if you wish to be listed here.)
