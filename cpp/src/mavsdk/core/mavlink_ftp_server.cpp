@@ -373,7 +373,18 @@ void MavlinkFtpServer::_work_list(const PayloadHeader& payload, bool with_time)
         LogDebug("Opening path: {}", utf8_string(path));
     }
 
-    for (const auto& entry : fs::directory_iterator(fs::canonical(path))) {
+    // This fails if the path is not a directory or can't be read.
+    fs::directory_iterator dir_iter(fs::canonical(path, ec), ec);
+    if (ec) {
+        LogWarn("FTP: can't list path {}: {}", utf8_string(path), ec.message());
+        response.opcode = Opcode::RSP_NAK;
+        response.size = 1;
+        response.data[0] = ServerResult::ERR_FAIL;
+        _send_mavlink_ftp_message(response);
+        return;
+    }
+
+    for (const auto& entry : dir_iter) {
         if (requested_offset > 0) {
             requested_offset--;
             continue;
