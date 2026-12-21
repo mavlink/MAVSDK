@@ -1,5 +1,5 @@
 #include "server_utility_impl.hpp"
-#include <limits>
+#include "mavlink_statustext_handler.hpp"
 
 namespace mavsdk {
 
@@ -55,12 +55,7 @@ ServerUtilityImpl::mav_severity_from_status_text_type(ServerUtility::StatusTextT
 ServerUtility::Result
 ServerUtilityImpl::send_status_text(ServerUtility::StatusTextType type, std::string text)
 {
-    constexpr unsigned chunk_size =
-        sizeof(mavlink_statustext_t::text) / sizeof(mavlink_statustext_t::text[0]);
-    constexpr unsigned max_len = chunk_size * std::numeric_limits<uint8_t>::max();
-
-    // -1 for 0 termination.
-    if (text.size() > max_len - 1) {
+    if (text.size() > statustext_max_len) {
         return ServerUtility::Result::InvalidArgument;
     }
 
@@ -69,22 +64,7 @@ ServerUtilityImpl::send_status_text(ServerUtility::StatusTextType type, std::str
         return ServerUtility::Result::InvalidArgument;
     }
 
-    // If the text size is a multiple of the chunk_size, we still need to add
-    // one chunk for the 0 termination.
-    const auto chunks_required = text.size() / chunk_size + 1;
-
-    // The id starts from 1 if there are multiple chunks, it's 0 otherwise.
-    uint16_t id = 0;
-    if (chunks_required > 1) {
-        id = _unique_send_id++;
-    }
-
-    for (unsigned chunk_seq = 0; chunk_seq < chunks_required; ++chunk_seq) {
-        const char* pos = &text.c_str()[chunk_seq * chunk_size];
-        char tmp_buf[chunk_size]{};
-        const unsigned copy_len = std::min(chunk_size, static_cast<unsigned>(strlen(pos)));
-        memcpy(tmp_buf, pos, copy_len);
-
+    for (const auto& chunk : make_statustext_chunks(text)) {
         if (!_system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
                 mavlink_message_t message;
                 mavlink_msg_statustext_pack_chan(
@@ -93,9 +73,9 @@ ServerUtilityImpl::send_status_text(ServerUtility::StatusTextType type, std::str
                     channel,
                     &message,
                     maybe_mav_severity.value(),
-                    tmp_buf,
-                    id,
-                    chunk_seq);
+                    chunk.text.data(),
+                    chunk.id,
+                    chunk.chunk_seq);
                 return message;
             })) {
             return ServerUtility::Result::ConnectionError;

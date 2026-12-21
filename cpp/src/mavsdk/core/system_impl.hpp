@@ -384,6 +384,8 @@ private:
     void process_heartbeat(const mavlink_message_t& message);
     void process_autopilot_version(const mavlink_message_t& message);
     void process_statustext(const mavlink_message_t& message);
+    void check_statustext_timeouts();
+    void emit_statustexts(const std::vector<MavlinkStatustextHandler::Statustext>& statustexts);
     void heartbeats_timed_out();
     void set_connected();
     void set_disconnected();
@@ -450,6 +452,7 @@ private:
     CallbackList<Mavsdk::MavlinkMessage> _libmav_message_callbacks{io_context()};
 
     CallEveryHandler::Cookie _timesync_cookie{};
+    CallEveryHandler::Cookie _statustext_timeout_cookie{};
     std::atomic<bool> _should_exit{false};
 
     std::atomic<bool> _connected{false};

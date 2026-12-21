@@ -54,6 +54,11 @@ SystemImpl::SystemImpl(MavsdkImpl& mavsdk_impl) :
     }
 
     schedule_timesync();
+
+    // Gives up on chunked status texts whose remaining chunks never arrive.
+    _statustext_timeout_cookie = add_call_every(
+        [this]() { check_statustext_timeouts(); },
+        std::chrono::duration<float>(MavlinkStatustextHandler::chunk_timeout).count() / 2.0f);
 }
 
 SystemImpl::~SystemImpl()
@@ -61,6 +66,7 @@ SystemImpl::~SystemImpl()
     _should_exit = true;
     // Blocking, so the timesync tick cannot be running while we tear the rest down.
     remove_call_every_blocking(_timesync_cookie);
+    remove_call_every_blocking(_statustext_timeout_cookie);
     // Use blocking version to ensure any in-flight callbacks complete before destruction.
     _mavlink_message_handler.unregister_all_blocking(this);
     // Clear all libmav message callbacks
@@ -412,23 +418,38 @@ void SystemImpl::process_statustext(const mavlink_message_t& message)
     mavlink_statustext_t statustext;
     mavlink_msg_statustext_decode(&message, &statustext);
 
-    const auto maybe_result = _statustext_handler.process(statustext);
+    emit_statustexts(
+        _statustext_handler.process(statustext, message.compid, std::chrono::steady_clock::now()));
+}
 
-    if (maybe_result.has_value()) {
+void SystemImpl::check_statustext_timeouts()
+{
+    emit_statustexts(_statustext_handler.check_timeouts(std::chrono::steady_clock::now()));
+}
+
+void SystemImpl::emit_statustexts(
+    const std::vector<MavlinkStatustextHandler::Statustext>& statustexts)
+{
+    if (statustexts.empty()) {
+        return;
+    }
+
+    // Copy the callbacks out under the lock and invoke them afterwards, so a
+    // callback that (un)registers a handler can't deadlock or invalidate the vector.
+    std::vector<StatustextCallback> callbacks_copy;
+    {
+        std::lock_guard<std::mutex> lock(_statustext_handler_callbacks_mutex);
+        callbacks_copy = _statustext_handler_callbacks;
+    }
+
+    for (const auto& statustext : statustexts) {
         LogDebug(
             "MAVLink: {}: {}",
-            MavlinkStatustextHandler::severity_str(maybe_result.value().severity),
-            maybe_result.value().text);
+            MavlinkStatustextHandler::severity_str(statustext.severity),
+            statustext.text);
 
-        // Copy the callbacks out under the lock and invoke them afterwards, so a
-        // callback that (un)registers a handler can't deadlock or invalidate the vector.
-        std::vector<StatustextCallback> callbacks_copy;
-        {
-            std::lock_guard<std::mutex> lock(_statustext_handler_callbacks_mutex);
-            callbacks_copy = _statustext_handler_callbacks;
-        }
         for (const auto& entry : callbacks_copy) {
-            entry.callback(maybe_result.value());
+            entry.callback(statustext);
         }
     }
 }
