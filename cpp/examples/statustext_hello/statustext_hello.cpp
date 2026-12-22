@@ -1,4 +1,4 @@
-// Example: send one STATUSTEXT for every severity level to QGC via ServerUtility.
+// Example: send one STATUSTEXT for every severity level to QGC via TelemetryServer.
 //
 // Run against sim:
 //   ./statustext_hello udpin://0.0.0.0:14540
@@ -12,7 +12,7 @@
 #include <thread>
 
 #include <mavsdk/mavsdk.hpp>
-#include <mavsdk/plugins/server_utility/server_utility.hpp>
+#include <mavsdk/plugins/telemetry_server/telemetry_server.hpp>
 
 using namespace mavsdk;
 using std::this_thread::sleep_for;
@@ -40,23 +40,22 @@ int main(int argc, char** argv)
     }
     std::cout << "\n";
 
-    auto system = mavsdk.systems().front();
-    ServerUtility server_utility{system};
+    TelemetryServer telemetry_server{mavsdk.server_component()};
 
     // Send one message per severity level so every MAV_SEVERITY value is exercised.
-    const std::pair<ServerUtility::StatusTextType, std::string_view> levels[] = {
-        {ServerUtility::StatusTextType::Debug, "DEBUG: low-level diagnostic info"},
-        {ServerUtility::StatusTextType::Info, "INFO: normal operational message"},
-        {ServerUtility::StatusTextType::Notice, "NOTICE: unusual but not an error"},
-        {ServerUtility::StatusTextType::Warning, "WARNING: action may be required"},
-        {ServerUtility::StatusTextType::Error, "ERROR: recoverable error condition"},
-        {ServerUtility::StatusTextType::Critical, "CRITICAL: immediate action required"},
-        {ServerUtility::StatusTextType::Alert, "ALERT: system is unusable"},
-        {ServerUtility::StatusTextType::Emergency, "EMERGENCY: total system failure"},
+    const std::pair<TelemetryServer::StatusTextType, std::string_view> levels[] = {
+        {TelemetryServer::StatusTextType::Debug, "DEBUG: low-level diagnostic info"},
+        {TelemetryServer::StatusTextType::Info, "INFO: normal operational message"},
+        {TelemetryServer::StatusTextType::Notice, "NOTICE: unusual but not an error"},
+        {TelemetryServer::StatusTextType::Warning, "WARNING: action may be required"},
+        {TelemetryServer::StatusTextType::Error, "ERROR: recoverable error condition"},
+        {TelemetryServer::StatusTextType::Critical, "CRITICAL: immediate action required"},
+        {TelemetryServer::StatusTextType::Alert, "ALERT: system is unusable"},
+        {TelemetryServer::StatusTextType::Emergency, "EMERGENCY: total system failure"},
     };
 
     for (const auto& [type, msg] : levels) {
-        const auto result = server_utility.send_status_text(type, std::string{msg});
+        const auto result = telemetry_server.publish_status_text({type, std::string{msg}});
         std::cout << to_string(type) << ": " << result << "\n";
         sleep_for(std::chrono::milliseconds(500));
     }

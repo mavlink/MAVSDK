@@ -3,6 +3,8 @@
 # (see https://github.com/mavlink/MAVSDK-Proto/blob/main/protos/server_utility/server_utility.proto)
 """
 Utility for onboard MAVSDK instances for common "server" tasks.
+
+ SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
 """
 
 from .server_utility import ServerUtilityAsync

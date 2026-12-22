@@ -16,6 +16,8 @@ extern "C" {
 
 /**
  * @brief Utility for onboard MAVSDK instances for common "server" tasks.
+ *
+ * SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
  */
 
 // ===== Forward Declarations =====

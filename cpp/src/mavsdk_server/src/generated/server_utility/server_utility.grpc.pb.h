@@ -31,6 +31,8 @@ namespace server_utility {
 
 //
 // Utility for onboard MAVSDK instances for common "server" tasks.
+//
+// SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
 class ServerUtilityService final {
  public:
   static constexpr char const* service_full_name() {
@@ -39,7 +41,7 @@ class ServerUtilityService final {
   class StubInterface {
    public:
     virtual ~StubInterface() {}
-    // Sends a statustext.
+    // Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead)
     virtual ::grpc::Status SendStatusText(::grpc::ClientContext* context, const ::mavsdk::rpc::server_utility::SendStatusTextRequest& request, ::mavsdk::rpc::server_utility::SendStatusTextResponse* response) = 0;
     std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::server_utility::SendStatusTextResponse>> AsyncSendStatusText(::grpc::ClientContext* context, const ::mavsdk::rpc::server_utility::SendStatusTextRequest& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncResponseReaderInterface< ::mavsdk::rpc::server_utility::SendStatusTextResponse>>(AsyncSendStatusTextRaw(context, request, cq));
@@ -50,7 +52,7 @@ class ServerUtilityService final {
     class async_interface {
      public:
       virtual ~async_interface() {}
-      // Sends a statustext.
+      // Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead)
       virtual void SendStatusText(::grpc::ClientContext* context, const ::mavsdk::rpc::server_utility::SendStatusTextRequest* request, ::mavsdk::rpc::server_utility::SendStatusTextResponse* response, std::function<void(::grpc::Status)>) = 0;
       virtual void SendStatusText(::grpc::ClientContext* context, const ::mavsdk::rpc::server_utility::SendStatusTextRequest* request, ::mavsdk::rpc::server_utility::SendStatusTextResponse* response, ::grpc::ClientUnaryReactor* reactor) = 0;
     };
@@ -97,7 +99,7 @@ class ServerUtilityService final {
    public:
     Service();
     virtual ~Service();
-    // Sends a statustext.
+    // Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead)
     virtual ::grpc::Status SendStatusText(::grpc::ServerContext* context, const ::mavsdk::rpc::server_utility::SendStatusTextRequest* request, ::mavsdk::rpc::server_utility::SendStatusTextResponse* response);
   };
   template <class BaseClass>
