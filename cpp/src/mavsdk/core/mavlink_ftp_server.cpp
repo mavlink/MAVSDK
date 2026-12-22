@@ -374,11 +374,34 @@ void MavlinkFtpServer::_work_list(const PayloadHeader& payload, bool with_time)
         return;
     }
 
+    if (!fs::is_directory(path, ec)) {
+        LogWarn("FTP: can't list, not a directory: {}", utf8_string(path));
+        response.opcode = Opcode::RSP_NAK;
+        response.size = 1;
+        response.data[0] = ServerResult::ERR_FAIL;
+        _send_mavlink_ftp_message(response);
+        return;
+    }
+
     if (_debugging) {
         LogDebug("Opening path: {}", utf8_string(path));
     }
 
-    for (const auto& entry : fs::directory_iterator(fs::canonical(path))) {
+    // Use the error_code overloads, an exception would terminate the process.
+    std::error_code iter_ec;
+    const auto canonical_path = fs::canonical(path, iter_ec);
+    auto it = iter_ec ? fs::directory_iterator() : fs::directory_iterator(canonical_path, iter_ec);
+    if (iter_ec) {
+        LogWarn("FTP: can't open directory {}: {}", utf8_string(path), iter_ec.message());
+        response.opcode = Opcode::RSP_NAK;
+        response.size = 1;
+        response.data[0] = ServerResult::ERR_FAIL;
+        _send_mavlink_ftp_message(response);
+        return;
+    }
+
+    for (; !iter_ec && it != fs::directory_iterator(); it.increment(iter_ec)) {
+        const auto& entry = *it;
         if (requested_offset > 0) {
             requested_offset--;
             continue;

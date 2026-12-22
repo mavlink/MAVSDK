@@ -135,3 +135,43 @@ TEST(Ftp, ListDirOutsideOfRoot)
 
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
+
+TEST(Ftp, ListDirOnFile)
+{
+    ASSERT_TRUE(reset_directories(temp_dir_provided));
+    ASSERT_TRUE(create_temp_file(temp_dir_provided / fs::path(temp_file), 10));
+
+    Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
+    mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
+
+    Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
+    mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
+
+    ASSERT_EQ(
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+
+    auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
+
+    auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
+    ASSERT_TRUE(maybe_system);
+    auto system = maybe_system.value();
+
+    ASSERT_TRUE(system->has_autopilot());
+    auto ftp = Ftp{system};
+
+    ftp_server.set_root_dir(temp_dir_provided.string());
+
+    // Listing a regular file used to throw and terminate the process.
+    EXPECT_EQ(ftp.list_directory(temp_file).first, Ftp::Result::ProtocolError);
+
+    // The server is still alive.
+    auto ret = ftp.list_directory("./");
+    EXPECT_EQ(ret.first, Ftp::Result::Success);
+    ASSERT_EQ(ret.second.entries.size(), 1u);
+    EXPECT_EQ(ret.second.entries[0].name, temp_file);
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+}
