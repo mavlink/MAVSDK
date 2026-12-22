@@ -5,6 +5,9 @@
 #include <atomic>
 #include <future>
 #include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
 #include <thread>
 #include <gtest/gtest.h>
 
@@ -77,4 +80,61 @@ TEST(Telemetry, Subscription)
     telemetry.unsubscribe_status_text(handle2);
 
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
+}
+
+TEST(Telemetry, LongStatusText)
+{
+    Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
+    Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
+
+    ASSERT_EQ(
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17800"),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17800"), ConnectionResult::Success);
+
+    auto telemetry_server = TelemetryServer{mavsdk_autopilot.server_component()};
+
+    auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
+    ASSERT_TRUE(maybe_system);
+    auto telemetry = Telemetry{maybe_system.value()};
+
+    // Longer than one message, including exact multiples of the 50 character chunks.
+    std::vector<std::string> texts;
+    for (const std::size_t len : {51, 100, 150, 1000}) {
+        std::string text;
+        for (std::size_t i = 0; i < len; ++i) {
+            text += static_cast<char>('a' + i % 26);
+        }
+        texts.push_back(text);
+    }
+
+    std::mutex mutex;
+    std::vector<std::string> received;
+    auto prom = std::promise<void>{};
+    auto fut = prom.get_future();
+
+    auto handle = telemetry.subscribe_status_text([&](const Telemetry::StatusText& status_text) {
+        std::lock_guard<std::mutex> lock(mutex);
+        received.push_back(status_text.text);
+        if (received.size() == texts.size()) {
+            prom.set_value();
+        }
+    });
+
+    for (const auto& text : texts) {
+        EXPECT_EQ(
+            telemetry_server.publish_status_text({TelemetryServer::StatusTextType::Info, text}),
+            TelemetryServer::Result::Success);
+    }
+
+    const auto wait_result = fut.wait_for(std::chrono::seconds(2));
+
+    // Unsubscribe before asserting so a late callback can't touch the locals it captured.
+    telemetry.unsubscribe_status_text(handle);
+
+    ASSERT_EQ(wait_result, std::future_status::ready);
+
+    std::lock_guard<std::mutex> lock(mutex);
+    EXPECT_EQ(received, texts);
 }

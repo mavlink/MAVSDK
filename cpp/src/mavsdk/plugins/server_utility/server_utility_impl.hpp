@@ -2,7 +2,6 @@
 
 #include "plugins/server_utility/server_utility.hpp"
 #include "plugin_impl_base.hpp"
-#include <atomic>
 #include <optional>
 
 namespace mavsdk {
@@ -23,9 +22,6 @@ public:
 
     std::optional<MAV_SEVERITY>
     mav_severity_from_status_text_type(ServerUtility::StatusTextType type);
-
-private:
-    std::atomic<uint16_t> _unique_send_id{1};
 };
 
 } // namespace mavsdk

@@ -1,4 +1,5 @@
 #include "telemetry_server_impl.hpp"
+#include "mavlink_statustext_handler.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -434,25 +435,30 @@ TelemetryServerImpl::publish_status_text(TelemetryServer::StatusText status_text
             break;
     }
 
-    // Prevent memcpy in mavlink function to read outside of allocated data.
-    status_text.text.resize(sizeof(mavlink_statustext_t::text));
+    if (status_text.text.size() > statustext_max_len) {
+        LogWarn("StatusText too long, truncating to {} characters", statustext_max_len);
+    }
 
-    return _server_component_impl->queue_message(
-               [&](MavlinkAddress mavlink_address, uint8_t channel) {
-                   mavlink_message_t message;
-                   mavlink_msg_statustext_pack_chan(
-                       mavlink_address.system_id,
-                       mavlink_address.component_id,
-                       channel,
-                       &message,
-                       type,
-                       status_text.text.data(),
-                       0,
-                       0);
-                   return message;
-               }) ?
-               TelemetryServer::Result::Success :
-               TelemetryServer::Result::Unsupported;
+    for (const auto& chunk : make_statustext_chunks(status_text.text)) {
+        if (!_server_component_impl->queue_message(
+                [&](MavlinkAddress mavlink_address, uint8_t channel) {
+                    mavlink_message_t message;
+                    mavlink_msg_statustext_pack_chan(
+                        mavlink_address.system_id,
+                        mavlink_address.component_id,
+                        channel,
+                        &message,
+                        type,
+                        chunk.text.data(),
+                        chunk.id,
+                        chunk.chunk_seq);
+                    return message;
+                })) {
+            return TelemetryServer::Result::Unsupported;
+        }
+    }
+
+    return TelemetryServer::Result::Success;
 }
 
 TelemetryServer::Result TelemetryServerImpl::publish_odometry(TelemetryServer::Odometry odometry)
