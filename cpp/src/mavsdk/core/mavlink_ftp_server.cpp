@@ -271,6 +271,11 @@ std::string MavlinkFtpServer::_data_as_string(const PayloadHeader& payload, size
     result.resize(end - start);
     std::memcpy(result.data(), &payload.data[start], end - start);
 
+    // Drop the null terminator, otherwise e.g. "..\0" passes the root dir check.
+    if (!result.empty() && result.back() == '\0') {
+        result.pop_back();
+    }
+
     return result;
 }
 
