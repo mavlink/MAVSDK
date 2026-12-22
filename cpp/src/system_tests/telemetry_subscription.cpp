@@ -128,9 +128,12 @@ TEST(Telemetry, LongStatusText)
             TelemetryServer::Result::Success);
     }
 
-    ASSERT_EQ(fut.wait_for(std::chrono::seconds(2)), std::future_status::ready);
+    const auto wait_result = fut.wait_for(std::chrono::seconds(2));
 
+    // Unsubscribe before asserting so a late callback can't touch the locals it captured.
     telemetry.unsubscribe_status_text(handle);
+
+    ASSERT_EQ(wait_result, std::future_status::ready);
 
     std::lock_guard<std::mutex> lock(mutex);
     EXPECT_EQ(received, texts);
