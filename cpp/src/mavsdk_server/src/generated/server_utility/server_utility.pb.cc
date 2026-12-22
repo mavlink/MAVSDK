@@ -181,12 +181,12 @@ const char descriptor_table_protodef_server_5futility_2fserver_5futility_2eproto
     "STATUS_TEXT_TYPE_WARNING\020\003\022\032\n\026STATUS_TEX"
     "T_TYPE_ERROR\020\004\022\035\n\031STATUS_TEXT_TYPE_CRITI"
     "CAL\020\005\022\032\n\026STATUS_TEXT_TYPE_ALERT\020\006\022\036\n\032STA"
-    "TUS_TEXT_TYPE_EMERGENCY\020\0072\223\001\n\024ServerUtil"
-    "ityService\022{\n\016SendStatusText\0220.mavsdk.rp"
+    "TUS_TEXT_TYPE_EMERGENCY\020\0072\226\001\n\024ServerUtil"
+    "ityService\022~\n\016SendStatusText\0220.mavsdk.rp"
     "c.server_utility.SendStatusTextRequest\0321"
     ".mavsdk.rpc.server_utility.SendStatusTex"
-    "tResponse\"\004\200\265\030\001B.\n\030io.mavsdk.server_util"
-    "ityB\022ServerUtilityProtob\006proto3"
+    "tResponse\"\007\210\002\001\200\265\030\001B.\n\030io.mavsdk.server_u"
+    "tilityB\022ServerUtilityProtob\006proto3"
 };
 static const ::_pbi::DescriptorTable* const descriptor_table_server_5futility_2fserver_5futility_2eproto_deps[1] =
     {
@@ -196,7 +196,7 @@ static ::absl::once_flag descriptor_table_server_5futility_2fserver_5futility_2e
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_server_5futility_2fserver_5futility_2eproto = {
     false,
     false,
-    991,
+    994,
     descriptor_table_protodef_server_5futility_2fserver_5futility_2eproto,
     "server_utility/server_utility.proto",
     &descriptor_table_server_5futility_2fserver_5futility_2eproto_once,

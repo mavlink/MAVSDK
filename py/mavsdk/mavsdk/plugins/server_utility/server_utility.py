@@ -6,6 +6,8 @@
 
 """
 Utility for onboard MAVSDK instances for common "server" tasks.
+
+ SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
 """
 
 import ctypes
@@ -73,7 +75,9 @@ class ServerUtilityError(MavsdkError):
 
 # ===== Plugin =====
 class ServerUtility:
-    """Utility for onboard MAVSDK instances for common "server" tasks."""
+    """Utility for onboard MAVSDK instances for common "server" tasks.
+
+    SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead."""
 
     def __init__(self, system):
         self._lib = _cmavsdk_lib

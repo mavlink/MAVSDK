@@ -7,6 +7,9 @@
 Utility for onboard MAVSDK instances for common "server" tasks. 
 
 
+SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead. 
+
+
 ## Public Types
 
 
@@ -25,7 +28,7 @@ Type | Name | Description
 &nbsp; | [ServerUtility](#classmavsdk_1_1_server_utility_1a54e7ef77c7ff8bee6c8f3e8d5cc0864c) (std::shared_ptr< [System](classmavsdk_1_1_system.md) > system) | Constructor. Creates the plugin for a specific [System](classmavsdk_1_1_system.md).
 &nbsp; | [~ServerUtility](#classmavsdk_1_1_server_utility_1a3f5fe15b02bcf41520a94feb2fc51fce) () override | Destructor (internal use only).
 &nbsp; | [ServerUtility](#classmavsdk_1_1_server_utility_1a9cbd0e7b1b19b21d98ce7e914ea03f95) (const ServerUtility & other) | Copy constructor.
-[Result](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1accdda519179f5fc6fe946a727f75f468) | [send_status_text](#classmavsdk_1_1_server_utility_1a7b7bb0b568e94575615086a86a625ae1) ([StatusTextType](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1a763ddc41251f992acec6af7f19287233) type, std::string text)const | Sends a statustext.
+DEPRECATED [Result](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1accdda519179f5fc6fe946a727f75f468) | [send_status_text](#classmavsdk_1_1_server_utility_1aa44f4eee13d017abc9778458cd14f084) ([StatusTextType](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1a763ddc41251f992acec6af7f19287233) type, std::string text)const | Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead).
 const [ServerUtility](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1af6a56f1c96b29e033c4412c669e02060) & | [operator=](#classmavsdk_1_1_server_utility_1a164070f95b448b4b6e43bffaaa559ba8) (const [ServerUtility](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1af6a56f1c96b29e033c4412c669e02060) &)=delete | Equality operator (object is not copyable).
 
 
@@ -140,13 +143,17 @@ Value | Description
 ## Member Function Documentation
 
 
-### send_status_text() {#classmavsdk_1_1_server_utility_1a7b7bb0b568e94575615086a86a625ae1}
+### send_status_text() {#classmavsdk_1_1_server_utility_1aa44f4eee13d017abc9778458cd14f084}
 ```cpp
-Result mavsdk::ServerUtility::send_status_text(StatusTextType type, std::string text) const
+DEPRECATED Result mavsdk::ServerUtility::send_status_text(StatusTextType type, std::string text) const
 ```
 
 
-Sends a statustext.
+Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead).
+
+<xrefsect id="deprecated_1_deprecated000007"><xreftitle>Deprecated</xreftitle><xrefdescription><para>This method is deprecated and may be removed in a future release.</para>
+</xrefdescription></xrefsect>
+
 
 This function is blocking.
 
@@ -157,7 +164,7 @@ This function is blocking.
 
 **Returns**
 
-&emsp;[Result](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1accdda519179f5fc6fe946a727f75f468) - [Result](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1accdda519179f5fc6fe946a727f75f468) of request.
+&emsp;DEPRECATED [Result](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1accdda519179f5fc6fe946a727f75f468) - [Result](classmavsdk_1_1_server_utility.md#classmavsdk_1_1_server_utility_1accdda519179f5fc6fe946a727f75f468) of request.
 
 ### operator=() {#classmavsdk_1_1_server_utility_1a164070f95b448b4b6e43bffaaa559ba8}
 ```cpp

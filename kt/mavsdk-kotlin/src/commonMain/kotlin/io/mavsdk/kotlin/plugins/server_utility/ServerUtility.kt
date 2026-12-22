@@ -6,7 +6,11 @@
 
 package io.mavsdk.kotlin.plugins.server_utility
 
-/** Utility for onboard MAVSDK instances for common "server" tasks. */
+/**
+ * Utility for onboard MAVSDK instances for common "server" tasks.
+ *
+ * SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
+ */
 class ServerUtility internal constructor(private val native: ServerUtilityNative) {
     private var closed = false
 
@@ -54,7 +58,7 @@ class ServerUtility internal constructor(private val native: ServerUtilityNative
     }
 
     /**
-     * Sends a statustext.
+     * Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead)
      *
      * @param type The text to send
      * @param text Text message

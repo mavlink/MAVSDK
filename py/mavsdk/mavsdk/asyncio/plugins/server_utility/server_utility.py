@@ -4,6 +4,8 @@
 # (see https://github.com/mavlink/MAVSDK-Proto/blob/main/protos/server_utility/server_utility.proto)
 """
 Utility for onboard MAVSDK instances for common "server" tasks.
+
+ SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
 """
 
 import asyncio
@@ -18,10 +20,12 @@ from mavsdk.plugins.server_utility import (
 
 class ServerUtilityAsync:
     """
-    Utility for onboard MAVSDK instances for common "server" tasks.
+       Utility for onboard MAVSDK instances for common "server" tasks.
 
-    Async wrapper around :class:`ServerUtility` that mirrors the gRPC-based
-    asyncio API while using the ctypes-based C library directly.
+    SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
+
+       Async wrapper around :class:`ServerUtility` that mirrors the gRPC-based
+       asyncio API while using the ctypes-based C library directly.
     """
 
     def __init__(self, system):
@@ -29,7 +33,7 @@ class ServerUtilityAsync:
 
     async def send_status_text(self, type, text):
         """
-        Sends a statustext.
+        Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead)
 
         Parameters
         ----------

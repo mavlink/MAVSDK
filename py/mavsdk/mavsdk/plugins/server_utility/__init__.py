@@ -4,6 +4,8 @@
 
 """
 Utility for onboard MAVSDK instances for common "server" tasks.
+
+ SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
 """
 
 # Import main plugin class

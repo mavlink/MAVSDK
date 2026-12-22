@@ -17,6 +17,7 @@
 #include "plugin_base.hpp"
 
 #include "handle.hpp"
+#include "deprecated.hpp"
 #include "mavsdk_export.h"
 
 namespace mavsdk {
@@ -26,6 +27,8 @@ class System;class ServerUtilityImpl;
 
 /**
  * @brief Utility for onboard MAVSDK instances for common "server" tasks.
+ *
+ * SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
  */
 class MAVSDK_PUBLIC ServerUtility : public PluginBase {
 public:
@@ -133,7 +136,9 @@ public:
 
 
     /**
-     * @brief Sends a statustext.
+     * @brief Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead)
+     *
+     * @deprecated This method is deprecated and may be removed in a future release.
      *
      * This function is blocking.
      *
@@ -141,7 +146,7 @@ public:
      * @return Result of request.
      
      */
-    Result send_status_text(StatusTextType type, std::string text) const;
+    DEPRECATED Result send_status_text(StatusTextType type, std::string text) const;
 
 
 
