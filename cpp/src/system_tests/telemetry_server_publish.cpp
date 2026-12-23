@@ -907,3 +907,106 @@ TEST(TelemetryServerPublish, RawGpsUnknownValues)
     EXPECT_EQ(j_unknown.at("vel").get<int>(), UINT16_MAX);
     EXPECT_EQ(j_unknown.at("cog").get<int>(), UINT16_MAX);
 }
+
+TEST(TelemetryServerPublish, PositionHeadingUnknownValue)
+{
+    TelemetryTestSetup setup{15236};
+
+    struct State {
+        std::mutex mtx;
+        std::vector<MavlinkDirect::MavlinkMessage> received;
+        std::promise<void> prom1;
+        std::promise<void> prom2;
+    };
+    auto state = std::make_shared<State>();
+    auto fut1 = state->prom1.get_future();
+    auto fut2 = state->prom2.get_future();
+
+    auto handle = setup.mavlink_direct->subscribe_message(
+        "GLOBAL_POSITION_INT", [state](const MavlinkDirect::MavlinkMessage& msg) {
+            std::lock_guard<std::mutex> lock(state->mtx);
+            state->received.push_back(msg);
+            if (state->received.size() == 1) {
+                state->prom1.set_value();
+            } else if (state->received.size() == 2) {
+                state->prom2.set_value();
+            }
+        });
+    auto guard = make_scope_exit([&]() { setup.mavlink_direct->unsubscribe_message(handle); });
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    TelemetryServer::Position position{};
+    position.latitude_deg = 47.397742;
+    position.longitude_deg = 8.545594;
+    position.absolute_altitude_m = 488.0f;
+    position.relative_altitude_m = 10.0f;
+    const TelemetryServer::VelocityNed velocity_ned{};
+
+    TelemetryServer::Heading known{};
+    known.heading_deg = 350.0;
+    ASSERT_EQ(
+        setup.telemetry_server->publish_position(position, velocity_ned, known),
+        TelemetryServer::Result::Success);
+    ASSERT_EQ(fut1.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+
+    // heading_deg defaults to NaN (unknown)
+    const TelemetryServer::Heading unknown{};
+    ASSERT_EQ(
+        setup.telemetry_server->publish_position(position, velocity_ned, unknown),
+        TelemetryServer::Result::Success);
+    ASSERT_EQ(fut2.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+
+    std::lock_guard<std::mutex> lock(state->mtx);
+    ASSERT_GE(state->received.size(), 2U);
+
+    const auto j_known = nlohmann::json::parse(state->received[0].fields_json);
+    EXPECT_EQ(j_known.at("hdg").get<int>(), 35000);
+
+    const auto j_unknown = nlohmann::json::parse(state->received[1].fields_json);
+    EXPECT_EQ(j_unknown.at("hdg").get<int>(), UINT16_MAX);
+}
+
+TEST(TelemetryServerPublish, DistanceSensorRounding)
+{
+    TelemetryTestSetup setup{15237};
+
+    struct State {
+        std::mutex mtx;
+        std::vector<MavlinkDirect::MavlinkMessage> received;
+        std::promise<void> prom;
+    };
+    auto state = std::make_shared<State>();
+    auto fut = state->prom.get_future();
+
+    auto handle = setup.mavlink_direct->subscribe_message(
+        "DISTANCE_SENSOR", [state](const MavlinkDirect::MavlinkMessage& msg) {
+            std::lock_guard<std::mutex> lock(state->mtx);
+            state->received.push_back(msg);
+            if (state->received.size() == 1) {
+                state->prom.set_value();
+            }
+        });
+    auto guard = make_scope_exit([&]() { setup.mavlink_direct->unsubscribe_message(handle); });
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    TelemetryServer::DistanceSensor distance_sensor{};
+    distance_sensor.minimum_distance_m = 0.5f;
+    distance_sensor.maximum_distance_m = 10.0f;
+    // 234.6 cm: truncation gives 234 but rounding gives 235
+    distance_sensor.current_distance_m = 2.346f;
+    ASSERT_EQ(
+        setup.telemetry_server->publish_distance_sensor(distance_sensor),
+        TelemetryServer::Result::Success);
+    ASSERT_EQ(fut.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+
+    std::lock_guard<std::mutex> lock(state->mtx);
+    ASSERT_GE(state->received.size(), 1U);
+
+    const auto j = nlohmann::json::parse(state->received[0].fields_json);
+    EXPECT_EQ(j.at("min_distance").get<int>(), 50);
+    EXPECT_EQ(j.at("max_distance").get<int>(), 1000);
+    EXPECT_EQ(j.at("current_distance").get<int>(), 235);
+    EXPECT_EQ(j.at("covariance").get<int>(), UINT8_MAX);
+}
