@@ -6,6 +6,8 @@
 #include <memory>
 #include <fstream>
 #include <sstream>
+#include <string>
+#include <utility>
 
 using namespace mavsdk;
 
@@ -701,4 +703,148 @@ TEST(CameraDefinition, GazeboOperatorStream)
         ss << retrieved;
         EXPECT_FLOAT_EQ(std::stof(ss.str()), 3.0f);
     }
+}
+
+// A camera definition is downloaded from the camera, so it has to be parsed defensively.
+// These tests start from a small valid definition and break one thing at a time.
+static const std::string minimal_definition = R"(<?xml version="1.0" encoding="UTF-8" ?>
+<mavlinkcamera>
+    <definition version="1">
+        <model>TestModel</model>
+        <vendor>TestVendor</vendor>
+    </definition>
+    <parameters>
+        <parameter name="CAM_MODE" type="uint32" default="1">
+            <description>Camera mode</description>
+            <updates>
+                <update>CAM_ISO</update>
+            </updates>
+            <options>
+                <option name="Photo" value="0">
+                    <exclusions>
+                        <exclude>CAM_EV</exclude>
+                    </exclusions>
+                </option>
+                <option name="Video" value="1">
+                    <parameterranges>
+                        <parameterrange parameter="CAM_ISO">
+                            <roption name="100" value="100" />
+                            <roption name="200" value="200" />
+                        </parameterrange>
+                    </parameterranges>
+                </option>
+            </options>
+        </parameter>
+        <parameter name="CAM_ISO" type="uint16" default="100">
+            <description>ISO</description>
+            <options>
+                <option name="100" value="100" />
+                <option name="200" value="200" />
+                <option name="400" value="400" />
+            </options>
+        </parameter>
+        <parameter name="CAM_EV" type="float" default="0.0" min="-2.0" max="2.0" step="0.5">
+            <description>Exposure compensation</description>
+        </parameter>
+        <parameter name="CAM_ZOOM" type="int8" default="0" min="-10" max="10" step="1">
+            <description>Zoom</description>
+        </parameter>
+    </parameters>
+</mavlinkcamera>
+)";
+
+static std::string replaced_in_minimal_definition(const std::string& from, const std::string& to)
+{
+    std::string content = minimal_definition;
+    const auto pos = content.find(from);
+    EXPECT_NE(pos, std::string::npos) << from;
+    if (pos != std::string::npos) {
+        content.replace(pos, from.size(), to);
+    }
+    return content;
+}
+
+static void expect_rejected(const std::vector<std::pair<std::string, std::string>>& cases)
+{
+    for (const auto& [from, to] : cases) {
+        CameraDefinition cd;
+        EXPECT_FALSE(cd.load_string(replaced_in_minimal_definition(from, to)))
+            << "'" << from << "' replaced by '" << to << "'";
+    }
+}
+
+TEST(CameraDefinition, MinimalDefinitionLoads)
+{
+    CameraDefinition cd;
+    ASSERT_TRUE(cd.load_string(minimal_definition));
+    EXPECT_EQ(cd.get_model(), "TestModel");
+    EXPECT_EQ(cd.get_vendor(), "TestVendor");
+
+    cd.assume_default_settings();
+
+    ParamValue value;
+    ASSERT_TRUE(cd.get_setting("CAM_MODE", value));
+    EXPECT_EQ(value.get<uint32_t>(), 1u);
+    ASSERT_TRUE(cd.get_setting("CAM_ISO", value));
+    EXPECT_EQ(value.get<uint16_t>(), 100);
+    ASSERT_TRUE(cd.get_setting("CAM_EV", value));
+    EXPECT_FLOAT_EQ(value.get<float>(), 0.0f);
+    ASSERT_TRUE(cd.get_setting("CAM_ZOOM", value));
+    EXPECT_EQ(value.get<int8_t>(), 0);
+
+    std::vector<ParamValue> options;
+    ASSERT_TRUE(cd.get_all_options("CAM_ISO", options));
+    ASSERT_EQ(options.size(), 3u);
+    EXPECT_EQ(options[2].get<uint16_t>(), 400);
+
+    EXPECT_TRUE(cd.is_setting_range("CAM_EV"));
+    ASSERT_TRUE(cd.get_all_options("CAM_EV", options));
+    ASSERT_EQ(options.size(), 3u);
+    EXPECT_FLOAT_EQ(options[0].get<float>(), -2.0f);
+    EXPECT_FLOAT_EQ(options[1].get<float>(), 2.0f);
+    EXPECT_FLOAT_EQ(options[2].get<float>(), 0.5f);
+
+    std::string description;
+    ASSERT_TRUE(cd.get_setting_str("CAM_ISO", description));
+    EXPECT_EQ(description, "ISO");
+}
+
+TEST(CameraDefinition, EmptyElementRejected)
+{
+    expect_rejected({
+        {"<model>TestModel</model>", "<model/>"},
+        {"<vendor>TestVendor</vendor>", "<vendor></vendor>"},
+        {"<description>ISO</description>", "<description/>"},
+        {"<update>CAM_ISO</update>", "<update/>"},
+        {"<exclude>CAM_EV</exclude>", "<exclude/>"},
+    });
+}
+
+TEST(CameraDefinition, NonNumericValueRejected)
+{
+    expect_rejected({
+        {R"(<option name="400" value="400" />)", R"(<option name="400" value="notanumber" />)"},
+        {R"(<roption name="200" value="200" />)", R"(<roption name="200" value="notanumber" />)"},
+        {R"(type="uint16" default="100")", R"(type="uint16" default="notanumber")"},
+        {R"(min="-2.0")", R"(min="low")"},
+        {R"(max="2.0")", R"(max="high")"},
+        {R"(step="0.5")", R"(step="")"},
+        {R"(type="float" default="0.0")", R"(type="float" default="zero")"},
+    });
+}
+
+TEST(CameraDefinition, OutOfRangeValueRejected)
+{
+    expect_rejected({
+        // uint16
+        {R"(<option name="400" value="400" />)", R"(<option name="400" value="70000" />)"},
+        {R"(<roption name="200" value="200" />)", R"(<roption name="200" value="-1" />)"},
+        // int8
+        {R"(min="-10")", R"(min="-129")"},
+        {R"(max="10")", R"(max="1000")"},
+        // uint32
+        {R"(<option name="Video" value="1">)", R"(<option name="Video" value="4294967296">)"},
+        // float
+        {R"(max="2.0")", R"(max="1e39")"},
+    });
 }
