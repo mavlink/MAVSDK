@@ -254,7 +254,7 @@ TelemetryServer::Result TelemetryServerImpl::publish_position(
             static_cast<int16_t>(static_cast<double>(velocity_ned.north_m_s) * 1E2),
             static_cast<int16_t>(static_cast<double>(velocity_ned.east_m_s) * 1E2),
             static_cast<int16_t>(static_cast<double>(velocity_ned.down_m_s) * 1E2),
-            static_cast<uint16_t>(static_cast<double>(heading.heading_deg) * 1E2));
+            to_scaled_int<uint16_t>(heading.heading_deg, 1E2, UINT16_MAX));
         return message;
     }) ?
                TelemetryServer::Result::Success :
@@ -374,28 +374,28 @@ TelemetryServerImpl::publish_distance_sensor(TelemetryServer::DistanceSensor dis
 {
     std::array<float, 4> q{0}; // Invalid Quaternion per mavlink spec
 
-    return _server_component_impl->queue_message([&](MavlinkAddress mavlink_address,
-                                                     uint8_t channel) {
-        mavlink_message_t message;
-        mavlink_msg_distance_sensor_pack_chan(
-            mavlink_address.system_id,
-            mavlink_address.component_id,
-            channel,
-            &message,
-            0,
-            static_cast<uint16_t>(static_cast<double>(distance_sensor.minimum_distance_m) * 1e2),
-            static_cast<uint16_t>(static_cast<double>(distance_sensor.maximum_distance_m) * 1e2),
-            static_cast<uint16_t>(static_cast<double>(distance_sensor.current_distance_m) * 1e2),
-            MAV_DISTANCE_SENSOR_UNKNOWN,
-            0,
-            MAV_SENSOR_ROTATION_NONE,
-            255,
-            0,
-            0,
-            q.data(),
-            0);
-        return message;
-    }) ?
+    return _server_component_impl->queue_message(
+               [&](MavlinkAddress mavlink_address, uint8_t channel) {
+                   mavlink_message_t message;
+                   mavlink_msg_distance_sensor_pack_chan(
+                       mavlink_address.system_id,
+                       mavlink_address.component_id,
+                       channel,
+                       &message,
+                       0,
+                       to_scaled_int<uint16_t>(distance_sensor.minimum_distance_m, 1E2, 0),
+                       to_scaled_int<uint16_t>(distance_sensor.maximum_distance_m, 1E2, 0),
+                       to_scaled_int<uint16_t>(distance_sensor.current_distance_m, 1E2, 0),
+                       MAV_DISTANCE_SENSOR_UNKNOWN,
+                       0,
+                       MAV_SENSOR_ROTATION_NONE,
+                       UINT8_MAX,
+                       0,
+                       0,
+                       q.data(),
+                       0);
+                   return message;
+               }) ?
                TelemetryServer::Result::Success :
                TelemetryServer::Result::Unsupported;
 }
