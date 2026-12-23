@@ -2,18 +2,24 @@ package io.mavsdk.kotlin
 
 import io.mavsdk.jni.NativeMavsdk
 import io.mavsdk.jni.NativeSystem
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 
 actual class Mavsdk actual constructor(configuration: Configuration) : AutoCloseable {
 
     private val handle: Long = NativeMavsdk.create(configuration.getHandle())
 
-    // Two locks with distinct jobs, and they must not be conflated.
+    // The lifecycle and cache locks have distinct jobs.
     //
     // `lifecycle` keeps the native handle alive for the duration of a call: every
     // operation takes the read lock, close() takes the write lock. Because acquiring
@@ -38,26 +44,41 @@ actual class Mavsdk actual constructor(configuration: Configuration) : AutoClose
     // so they are tracked here: removing one twice must not free it twice, and
     // close() has to release the ones the caller kept.
     private val connections = linkedSetOf<Long>()
+    // Native raw input looks up a borrowed connection pointer. Keep it alive through receive()
+    // and serialize creation with raw:// URLs passed through the generic connection APIs.
+    private val rawLock = Any()
+    private var rawConnection: RawTransport? = null
     @Volatile private var destroyed = false
 
     actual fun version(): String = withOpen { NativeMavsdk.version(handle) }
 
-    actual fun addAnyConnection(connectionUrl: String): Result<Unit> = withOpen {
-        val result = NativeMavsdk.addAnyConnection(handle, connectionUrl)
-        if (result == ConnectionResult.SUCCESS.value) {
-            Result.success(Unit)
-        } else {
-            Result.failure(MavsdkError.ConnectionError(ConnectionResult.fromValue(result)))
+    actual fun addAnyConnection(connectionUrl: String): Result<Unit> =
+        addingConnection(connectionUrl) {
+            val result = NativeMavsdk.addAnyConnection(handle, connectionUrl)
+            if (result == ConnectionResult.SUCCESS.value) {
+                Result.success(Unit)
+            } else {
+                Result.failure(MavsdkError.ConnectionError(ConnectionResult.fromValue(result)))
+            }
         }
+
+    actual fun addAnyConnectionWithHandle(connectionUrl: String): Result<Long> =
+        addingConnection(connectionUrl) {
+            addNativeConnection(connectionUrl).onSuccess {
+                synchronized(cacheLock) { connections.add(it) }
+            }
+        }
+
+    private inline fun <T> addingConnection(url: String, action: () -> T): T = withOpen {
+        if (url == RAW_URL) synchronized(rawLock, action) else action()
     }
 
-    actual fun addAnyConnectionWithHandle(connectionUrl: String): Result<Long> = withOpen {
+    private fun addNativeConnection(connectionUrl: String): Result<Long> {
         val nativeResult = NativeMavsdk.addAnyConnectionWithHandle(handle, connectionUrl)
         val resultCode = nativeResult[0].toInt()
         val connectionHandle = nativeResult[1]
 
-        if (resultCode == ConnectionResult.SUCCESS.value) {
-            synchronized(cacheLock) { connections.add(connectionHandle) }
+        return if (resultCode == ConnectionResult.SUCCESS.value) {
             Result.success(connectionHandle)
         } else {
             // Allocated whether or not the connection came up, and there is no handle
@@ -71,6 +92,88 @@ actual class Mavsdk actual constructor(configuration: Configuration) : AutoClose
     actual fun removeConnection(handle: Long) = withOpen {
         if (synchronized(cacheLock) { connections.remove(handle) }) {
             NativeMavsdk.removeConnection(this.handle, handle)
+        }
+    }
+
+    actual fun openRawConnection(onSend: (ByteArray) -> Unit): RawConnection = withOpen {
+        synchronized(rawLock) {
+            check(rawConnection == null) { "A raw connection is already open" }
+            val transport = RawTransport()
+            try {
+                transport.start(onSend)
+                rawConnection = transport
+                transport
+            } catch (error: Throwable) {
+                try {
+                    transport.release()
+                } catch (cleanup: Throwable) {
+                    error.addSuppressed(cleanup)
+                }
+                throw error
+            }
+        }
+    }
+
+    private inner class RawTransport : RawConnection {
+        private val outgoing = Channel<ByteArray>(capacity = 64)
+        private val dropped = AtomicLong()
+        private var subscription = 0L
+        private var connection = 0L
+        private var sender: Job? = null
+
+        override val droppedPackets: Long
+            get() = dropped.get()
+
+        fun start(onSend: (ByteArray) -> Unit) {
+            // Subscribe before add_connection schedules the first heartbeat. The native IO
+            // thread can hold MAVSDK locks, so never run user code or wait for space here.
+            subscription =
+                NativeMavsdk.subscribeRawBytesToBeSent(handle) { bytes ->
+                    val result = outgoing.trySend(bytes)
+                    if (result.isFailure && !result.isClosed) dropped.incrementAndGet()
+                }
+            check(subscription != 0L) { "Could not subscribe to outgoing raw bytes" }
+            connection = addNativeConnection(RAW_URL).getOrThrow()
+            sender =
+                CoroutineScope(Dispatchers.IO).launch {
+                    for (bytes in outgoing) {
+                        try {
+                            onSend(bytes)
+                        } catch (_: Exception) {
+                            dropped.incrementAndGet()
+                        }
+                    }
+                }
+        }
+
+        override fun receive(bytes: ByteArray) = withOpen {
+            synchronized(rawLock) {
+                check(rawConnection === this) { "Raw connection is closed" }
+                if (bytes.isNotEmpty()) NativeMavsdk.passReceivedRawBytes(handle, bytes)
+            }
+        }
+
+        override fun close() = withOpenOrIgnore {
+            synchronized(rawLock) {
+                if (rawConnection === this) {
+                    rawConnection = null
+                    release()
+                }
+            }
+        }
+
+        // Called once by the owner, the connection, or startup rollback. Never join a callback:
+        // it may itself be closing the owner or waiting to feed bytes back through receive().
+        fun release() {
+            sender?.cancel()
+            outgoing.cancel()
+            try {
+                if (subscription != 0L) {
+                    NativeMavsdk.unsubscribeRawBytesToBeSent(handle, subscription)
+                }
+            } finally {
+                if (connection != 0L) NativeMavsdk.removeConnection(handle, connection)
+            }
         }
     }
 
@@ -141,6 +244,8 @@ actual class Mavsdk actual constructor(configuration: Configuration) : AutoClose
         val actions = lifecycle.write {
             if (destroyed) return
             destroyed = true
+            val raw = rawConnection
+            rawConnection = null
             synchronized(cacheLock) {
                 val subscriptionActions =
                     subscriptions.toList().asReversed().map {
@@ -159,7 +264,8 @@ actual class Mavsdk actual constructor(configuration: Configuration) : AutoClose
                 serverComponents.clear()
                 systems.clear()
                 connections.clear()
-                subscriptionActions +
+                listOf<() -> Unit>({ raw?.release() }) +
+                    subscriptionActions +
                     componentActions +
                     systemActions +
                     connectionActions +
@@ -199,6 +305,7 @@ actual class Mavsdk actual constructor(configuration: Configuration) : AutoClose
     internal fun getHandle(): Long = handle
 
     companion object {
+        private const val RAW_URL = "raw://"
         private const val SIGNING_KEY_LENGTH = 32
 
         init {

@@ -97,6 +97,38 @@ fun main() {
 }
 ```
 
+### Raw MAVLink transport
+
+Use one raw connection per MAVSDK instance when the application owns the transport.
+Route outgoing bytes to the active link and feed its incoming data back in wire order.
+
+```kotlin
+import io.mavsdk.kotlin.*
+import kotlinx.coroutines.flow.Flow
+
+suspend fun runTransport(incoming: Flow<ByteArray>, send: (ByteArray) -> Unit) {
+    Mavsdk(ComponentType.GROUND_STATION).use { sdk ->
+        sdk.openRawConnection(send).use { raw ->
+            incoming.collect { bytes -> raw.receive(bytes) }
+        }
+    }
+}
+```
+
+MAVSDK generates heartbeats and parses binary input, including split and concatenated
+frames. The callback runs serially on a background dispatcher. Return promptly and
+monitor `raw.droppedPackets` for queue overflow or callback exceptions. This counter
+cannot detect network loss. Stop the incoming stream before switching or closing its
+transport. An outgoing callback already running can finish after close.
+
+Opening installs the native subscription before enabling heartbeats. MAVSDK 4.6.0 may
+log “No raw connection available” during that brief interval. The method returns only
+after both steps succeed. Do not call `addAnyConnection("raw://")` separately.
+
+Build the Kotlin classes and JNI library from the same revision. For Android builds
+with code shrinking, preserve JNI entry points and callback methods, for example
+`-keep class io.mavsdk.jni.** { *; }`.
+
 ### Connection URLs
 
 ```kotlin

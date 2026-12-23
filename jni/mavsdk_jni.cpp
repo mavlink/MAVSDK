@@ -1,4 +1,6 @@
 #include <jni.h>
+#include <limits>
+#include <memory>
 #include <utility>
 #include <vector>
 #include "cmavsdk/mavsdk.h"
@@ -28,6 +30,38 @@ struct NewSystemCallbackWrapper {
 
         env->CallVoidMethod(callback.get(), invoke_method);
 
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+    }
+};
+
+struct RawBytesSubscription {
+    GlobalRefHolder callback;
+    jmethodID invoke_method;
+    mavsdk_raw_bytes_handle_t subscription = nullptr;
+
+    RawBytesSubscription(JNIEnv* env, jobject obj, jmethodID method)
+        : callback(env, obj), invoke_method(method) {}
+
+    static void send(const uint8_t* bytes, size_t length, void* user_data) {
+        if (!bytes || length == 0 || length > std::numeric_limits<jsize>::max()) return;
+        auto& self = *static_cast<RawBytesSubscription*>(user_data);
+        JavaVMAttacher attacher(g_jvm);
+        JNIEnv* env = attacher.getEnv();
+        if (!env) return;
+
+        // The MAVLink buffer only lives for this call. Give the transport its own copy.
+        const auto size = static_cast<jsize>(length);
+        jbyteArray data = env->NewByteArray(size);
+        if (data) {
+            env->SetByteArrayRegion(data, 0, size, reinterpret_cast<const jbyte*>(bytes));
+            if (!env->ExceptionCheck()) {
+                env->CallVoidMethod(self.callback.get(), self.invoke_method, data);
+            }
+            env->DeleteLocalRef(data);
+        }
         if (env->ExceptionCheck()) {
             env->ExceptionDescribe();
             env->ExceptionClear();
@@ -111,6 +145,9 @@ Java_io_mavsdk_jni_NativeMavsdk_addAnyConnectionWithHandle(
 
     if (!requireHandle(env, handle, "MAVSDK")) return nullptr;
     JStringHolder url(env, connection_url);
+    if (!url.c_str()) return nullptr;
+    jlongArray result = env->NewLongArray(2);
+    if (!result) return nullptr;
     const auto native_result = mavsdk_add_any_connection_with_handle(
         reinterpret_cast<mavsdk_t>(handle),
         url.c_str());
@@ -119,10 +156,7 @@ Java_io_mavsdk_jni_NativeMavsdk_addAnyConnectionWithHandle(
         static_cast<jlong>(native_result.result),
         reinterpret_cast<jlong>(native_result.handle),
     };
-    jlongArray result = env->NewLongArray(2);
-    if (result) {
-        env->SetLongArrayRegion(result, 0, 2, values);
-    }
+    env->SetLongArrayRegion(result, 0, 2, values);
     return result;
 }
 
@@ -137,6 +171,62 @@ Java_io_mavsdk_jni_NativeMavsdk_removeConnection(
     mavsdk_remove_connection(
         reinterpret_cast<mavsdk_t>(handle),
         reinterpret_cast<mavsdk_connection_handle_t>(connection_handle));
+}
+
+JNIEXPORT void JNICALL
+Java_io_mavsdk_jni_NativeMavsdk_passReceivedRawBytes(
+    JNIEnv* env, jclass, jlong handle, jbyteArray data) {
+
+    if (!requireHandle(env, handle, "MAVSDK") || !data) return;
+    const jsize size = env->GetArrayLength(data);
+    if (size == 0) return;
+    jbyte* bytes = env->GetByteArrayElements(data, nullptr);
+    if (!bytes) return;
+    try {
+        // RawConnection::receive copies the bytes before posting to the native IO thread.
+        mavsdk_pass_received_raw_bytes(
+            reinterpret_cast<mavsdk_t>(handle),
+            reinterpret_cast<const uint8_t*>(bytes),
+            static_cast<size_t>(size));
+    } catch (...) {
+        throwMavsdkError(env, "Failed to pass received raw bytes");
+    }
+    env->ReleaseByteArrayElements(data, bytes, JNI_ABORT);
+}
+
+JNIEXPORT jlong JNICALL
+Java_io_mavsdk_jni_NativeMavsdk_subscribeRawBytesToBeSent(
+    JNIEnv* env, jclass, jlong handle, jobject callback) {
+
+    if (!requireHandle(env, handle, "MAVSDK") || !callback) return 0;
+    jclass cls = env->GetObjectClass(callback);
+    if (!cls) return 0;
+    jmethodID method = env->GetMethodID(cls, "invoke", "([B)V");
+    env->DeleteLocalRef(cls);
+    if (!method) return 0;
+
+    try {
+        auto sub = std::make_unique<RawBytesSubscription>(env, callback, method);
+        if (!sub->callback.isValid()) return 0;
+        sub->subscription = mavsdk_subscribe_raw_bytes_to_be_sent(
+            reinterpret_cast<mavsdk_t>(handle), RawBytesSubscription::send, sub.get());
+        if (!sub->subscription) return 0;
+        return reinterpret_cast<jlong>(sub.release());
+    } catch (...) {
+        throwMavsdkError(env, "Failed to subscribe to outgoing raw bytes");
+        return 0;
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_io_mavsdk_jni_NativeMavsdk_unsubscribeRawBytesToBeSent(
+    JNIEnv* env, jclass, jlong handle, jlong subscription_handle) {
+
+    if (!requireHandle(env, handle, "MAVSDK") || !subscription_handle) return;
+    auto* sub = reinterpret_cast<RawBytesSubscription*>(subscription_handle);
+    // Native unsubscribe waits for in-flight callbacks before the global ref can be freed.
+    mavsdk_unsubscribe_raw_bytes_to_be_sent(reinterpret_cast<mavsdk_t>(handle), sub->subscription);
+    delete sub;
 }
 
 JNIEXPORT jint JNICALL
