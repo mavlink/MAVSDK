@@ -18,11 +18,6 @@
 
 using namespace mavsdk;
 
-// A burst download keeps a list of the parts of the file that it has not received yet. A
-// server decides where its burst packets go, so it could make that list grow without end
-// by sending packets that each leave a new hole. These tests check that the client gives
-// up on such a server, and that it still gets through real packet loss.
-
 namespace {
 
 constexpr double reduced_timeout_s = 0.1;
@@ -110,7 +105,6 @@ public:
 
     ~ScatteringFtpServer() { _mavlink_direct.unsubscribe_message(_handle); }
 
-    // How many data packets went out before the client ended the session, if it did.
     std::optional<unsigned> packets_sent_before_terminate()
     {
         std::lock_guard<std::mutex> lock(_mutex);
