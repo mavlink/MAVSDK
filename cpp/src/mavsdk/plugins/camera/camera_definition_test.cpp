@@ -705,7 +705,6 @@ TEST(CameraDefinition, GazeboOperatorStream)
     }
 }
 
-// A camera definition is downloaded from the camera, so it has to be parsed defensively.
 // These tests start from a small valid definition and break one thing at a time.
 static const std::string minimal_definition = R"(<?xml version="1.0" encoding="UTF-8" ?>
 <mavlinkcamera>
