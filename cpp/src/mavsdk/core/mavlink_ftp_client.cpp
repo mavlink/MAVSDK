@@ -855,6 +855,15 @@ bool MavlinkFtpClient::download_burst_continue(
         return false;
     }
 
+    if (item.missing_data.size() > MAX_TRACKED_MISSING_RANGES) {
+        // The server keeps leaving holes instead of filling them.
+        LogWarn("Too many parts missing in burst download, aborting download");
+        item.ofstream.close();
+        item.callback(ClientResult::ProtocolError, {});
+        download_burst_end(work);
+        return false;
+    }
+
     // Bytes we keep are the only thing that counts as progress.
     work.note_progress();
 
@@ -937,6 +946,12 @@ bool MavlinkFtpClient::burst_absorb(
 void MavlinkFtpClient::burst_mark_received(DownloadBurstItem& item, size_t offset, size_t size)
 {
     if (item.missing_data.empty()) {
+        return;
+    }
+
+    // The holes are sorted, so data past the end of the last one can't fill any of them.
+    const auto& last = item.missing_data.back();
+    if (offset >= last.offset + last.size) {
         return;
     }
 
