@@ -817,6 +817,163 @@ TEST(Ftp, BurstInterleavedRead)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
 
+TEST(Ftp, BurstReadZeroSizeRejected)
+{
+    constexpr size_t file_size = 2000;
+    constexpr uint8_t ftp_err_invalid_data_size = 3;
+
+    ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_file, file_size));
+
+    Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
+    Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
+
+    ASSERT_EQ(
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+
+    auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
+    ftp_server.set_root_dir(temp_dir_provided.string());
+
+    auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
+    ASSERT_TRUE(maybe_system);
+    auto system = maybe_system.value();
+    ASSERT_TRUE(system->has_autopilot());
+
+    auto mavlink_direct = MavlinkDirect{system};
+    const auto target_system_id = system->get_system_id();
+
+    std::mutex mutex;
+    std::vector<RawFtpPayload> burst_naks;
+    unsigned empty_burst_packets = 0;
+    std::vector<uint8_t> burst_data(file_size, 0);
+    size_t burst_bytes = 0;
+
+    auto open_prom = std::make_shared<std::promise<uint32_t>>();
+    auto open_fut = open_prom->get_future();
+    auto open_flag = std::make_shared<std::once_flag>();
+
+    auto nak_prom = std::make_shared<std::promise<void>>();
+    auto nak_fut = nak_prom->get_future();
+    auto nak_flag = std::make_shared<std::once_flag>();
+
+    auto done_prom = std::make_shared<std::promise<void>>();
+    auto done_fut = done_prom->get_future();
+    auto done_flag = std::make_shared<std::once_flag>();
+
+    auto handle = mavlink_direct.subscribe_message(
+        "FILE_TRANSFER_PROTOCOL", [&](MavlinkDirect::MavlinkMessage message) {
+            const auto maybe_payload = parse_ftp_payload_json(message.fields_json);
+            if (!maybe_payload) {
+                return;
+            }
+            const auto payload = maybe_payload.value();
+
+            if (payload.req_opcode == ftp_cmd_open_file_ro && payload.opcode == ftp_rsp_ack) {
+                uint32_t size{0};
+                std::memcpy(&size, payload.data.data(), sizeof(size));
+                std::call_once(*open_flag, [&]() { open_prom->set_value(size); });
+                return;
+            }
+
+            if (payload.req_opcode != ftp_cmd_burst_read_file) {
+                return;
+            }
+
+            std::lock_guard<std::mutex> lock(mutex);
+            if (payload.opcode == ftp_rsp_nak) {
+                burst_naks.push_back(payload);
+                std::call_once(*nak_flag, [&]() { nak_prom->set_value(); });
+                return;
+            }
+
+            if (payload.size == 0) {
+                ++empty_burst_packets;
+                return;
+            }
+
+            if (payload.offset + payload.size <= burst_data.size()) {
+                std::memcpy(burst_data.data() + payload.offset, payload.data.data(), payload.size);
+                burst_bytes += payload.size;
+            }
+
+            if (payload.burst_complete) {
+                std::call_once(*done_flag, [&]() { done_prom->set_value(); });
+            }
+        });
+
+    {
+        RawFtpPayload open{};
+        open.seq_number = 1;
+        open.opcode = ftp_cmd_open_file_ro;
+        const auto remote_path = temp_file.string();
+        std::memcpy(open.data.data(), remote_path.c_str(), remote_path.size());
+        open.size = static_cast<uint8_t>(remote_path.size() + 1);
+        send_raw_ftp(mavlink_direct, target_system_id, open);
+    }
+
+    ASSERT_EQ(open_fut.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+    ASSERT_EQ(open_fut.get(), file_size);
+
+    {
+        RawFtpPayload burst{};
+        burst.seq_number = 2;
+        burst.opcode = ftp_cmd_burst_read_file;
+        burst.offset = 0;
+        burst.size = 0;
+        send_raw_ftp(mavlink_direct, target_system_id, burst);
+    }
+
+    EXPECT_EQ(nak_fut.wait_for(std::chrono::seconds(1)), std::future_status::ready);
+    // Burst packets would show up within this time if the server had started a burst.
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        EXPECT_EQ(empty_burst_packets, 0u);
+        EXPECT_EQ(burst_naks.size(), 1u);
+        if (!burst_naks.empty()) {
+            EXPECT_EQ(burst_naks[0].seq_number, 3);
+            EXPECT_EQ(burst_naks[0].size, 1);
+            EXPECT_EQ(burst_naks[0].data[0], ftp_err_invalid_data_size);
+        }
+    }
+
+    // The session is still usable for a proper burst.
+    {
+        RawFtpPayload burst{};
+        burst.seq_number = 10;
+        burst.opcode = ftp_cmd_burst_read_file;
+        burst.offset = 0;
+        burst.size = ftp_max_data_length;
+        send_raw_ftp(mavlink_direct, target_system_id, burst);
+    }
+
+    EXPECT_EQ(done_fut.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+
+    {
+        RawFtpPayload terminate{};
+        terminate.seq_number = 2000;
+        terminate.opcode = ftp_cmd_terminate_session;
+        send_raw_ftp(mavlink_direct, target_system_id, terminate);
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    mavlink_direct.unsubscribe_message(handle);
+
+    std::lock_guard<std::mutex> lock(mutex);
+    EXPECT_EQ(burst_naks.size(), 1u);
+    EXPECT_EQ(burst_bytes, file_size);
+    unsigned corrupt_bytes = 0;
+    for (size_t i = 0; i < burst_data.size(); ++i) {
+        if (burst_data[i] != static_cast<uint8_t>(i % 256)) {
+            ++corrupt_bytes;
+        }
+    }
+    EXPECT_EQ(corrupt_bytes, 0u);
+}
+
 // The server streams a burst in parts, so a file of several times that size has to come
 // down in several bursts, with the client asking for the next part each time.
 TEST(Ftp, DownloadBurstFileInParts)
