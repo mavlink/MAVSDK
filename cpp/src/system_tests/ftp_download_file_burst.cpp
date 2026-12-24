@@ -817,8 +817,6 @@ TEST(Ftp, BurstInterleavedRead)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
 
-// A burst read of 0 bytes per packet can never reach the end of the file, so the server has
-// to refuse it. A proper burst on the same session has to work afterwards.
 TEST(Ftp, BurstReadZeroSizeRejected)
 {
     constexpr size_t file_size = 2000;
