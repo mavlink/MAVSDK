@@ -421,6 +421,8 @@ void MavlinkCommandSender::receive_timeout(const CommandIdentification& identifi
                         receive_timeout(identification);
                     },
                     work->timeout_s);
+                // Queued commands with the same identification wait until this one is done.
+                break;
             }
         } else {
             // We have tried retransmitting, giving up now.
