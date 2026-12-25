@@ -3,10 +3,10 @@
 #include "callback_list.tpp"
 #include "mavsdk_export.h"
 #include "math_utils.hpp"
+#include <mavlink/mavlink_cpp_string.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstring>
 #include <functional>
 
 namespace mavsdk {
@@ -273,22 +273,9 @@ void GimbalImpl::process_gimbal_device_information(const mavlink_message_t& mess
     mavlink_gimbal_device_information_t gimbal_device_information;
     mavlink_msg_gimbal_device_information_decode(&message, &gimbal_device_information);
 
-    // Strings filling the whole field are not zero terminated, so copy them into a larger buffer.
-    char vendor_name[sizeof(gimbal_device_information.vendor_name) + 1]{};
-    std::memcpy(
-        vendor_name,
-        gimbal_device_information.vendor_name,
-        sizeof(gimbal_device_information.vendor_name));
-    char model_name[sizeof(gimbal_device_information.model_name) + 1]{};
-    std::memcpy(
-        model_name,
-        gimbal_device_information.model_name,
-        sizeof(gimbal_device_information.model_name));
-    char custom_name[sizeof(gimbal_device_information.custom_name) + 1]{};
-    std::memcpy(
-        custom_name,
-        gimbal_device_information.custom_name,
-        sizeof(gimbal_device_information.custom_name));
+    MAVLINK_STRING(vendor_name, gimbal_device_information.vendor_name);
+    MAVLINK_STRING(model_name, gimbal_device_information.model_name);
+    MAVLINK_STRING(custom_name, gimbal_device_information.custom_name);
 
     if (_debugging) {
         LogDebug(

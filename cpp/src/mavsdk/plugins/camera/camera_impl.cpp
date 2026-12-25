@@ -16,13 +16,13 @@
 #include <cassert>
 #include <cmath>
 #include <chrono>
-#include <cstring>
 #include <iterator>
 #include <filesystem>
 #include <functional>
 #include <string>
 
 #include "mavsdk_export.h"
+#include <mavlink/mavlink_cpp_string.h>
 
 namespace mavsdk {
 
@@ -1340,9 +1340,7 @@ void CameraImpl::process_camera_image_captured(const mavlink_message_t& message)
     mavlink_camera_image_captured_t image_captured;
     mavlink_msg_camera_image_captured_decode(&message, &image_captured);
 
-    // Strings filling the whole field are not zero terminated, so copy them into a larger buffer.
-    char file_url[sizeof(image_captured.file_url) + 1]{};
-    std::memcpy(file_url, image_captured.file_url, sizeof(image_captured.file_url));
+    MAVLINK_STRING(file_url, image_captured.file_url);
 
     std::lock_guard lock(_mutex);
     auto maybe_potential_camera =
@@ -1491,17 +1489,9 @@ void CameraImpl::process_camera_information(const mavlink_message_t& message)
     mavlink_camera_information_t camera_information;
     mavlink_msg_camera_information_decode(&message, &camera_information);
 
-    // Strings filling the whole field are not zero terminated, so copy them into a larger buffer.
-    char vendor_name[sizeof(camera_information.vendor_name) + 1]{};
-    std::memcpy(
-        vendor_name, camera_information.vendor_name, sizeof(camera_information.vendor_name));
-    char model_name[sizeof(camera_information.model_name) + 1]{};
-    std::memcpy(model_name, camera_information.model_name, sizeof(camera_information.model_name));
-    char cam_definition_uri[sizeof(camera_information.cam_definition_uri) + 1]{};
-    std::memcpy(
-        cam_definition_uri,
-        camera_information.cam_definition_uri,
-        sizeof(camera_information.cam_definition_uri));
+    MAVLINK_STRING(vendor_name, camera_information.vendor_name);
+    MAVLINK_STRING(model_name, camera_information.model_name);
+    MAVLINK_STRING(cam_definition_uri, camera_information.cam_definition_uri);
 
     Camera::Information new_information{};
     // TODO: Check the case for 1-6.
@@ -1780,9 +1770,7 @@ void CameraImpl::process_video_information(const mavlink_message_t& message)
     mavlink_video_stream_information_t received_video_info;
     mavlink_msg_video_stream_information_decode(&message, &received_video_info);
 
-    // Strings filling the whole field are not zero terminated, so copy them into a larger buffer.
-    char uri[sizeof(received_video_info.uri) + 1]{};
-    std::memcpy(uri, received_video_info.uri, sizeof(received_video_info.uri));
+    MAVLINK_STRING(uri, received_video_info.uri);
 
     std::lock_guard lock(_mutex);
     auto maybe_potential_camera = maybe_potential_camera_for_component_id_with_lock(

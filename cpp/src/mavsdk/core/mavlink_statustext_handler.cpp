@@ -1,4 +1,5 @@
 #include "mavlink_statustext_handler.hpp"
+#include <mavlink/mavlink_cpp_string.h>
 #include <algorithm>
 #include <cstring>
 #include <utility>
@@ -8,8 +9,7 @@ namespace mavsdk {
 std::vector<MavlinkStatustextHandler::Statustext> MavlinkStatustextHandler::process(
     const mavlink_statustext_t& statustext, uint8_t component_id, TimePoint now)
 {
-    char text_with_null[sizeof(statustext.text) + 1]{};
-    std::memcpy(text_with_null, statustext.text, sizeof(statustext.text));
+    MAVLINK_STRING(text_with_null, statustext.text);
     const auto severity = static_cast<MAV_SEVERITY>(statustext.severity);
     // Any zero in the text field marks the last chunk.
     const bool is_last_chunk = std::strlen(text_with_null) < sizeof(statustext.text);
