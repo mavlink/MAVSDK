@@ -76,9 +76,11 @@ TEST(Telemetry, HealthRequestedFromArduPilot)
 
     Telemetry telemetry{*system};
 
+    // Nothing is acked here, so the second request is only sent once the first one has given up,
+    // which takes 4 * 0.5 s = 2 s.
     EXPECT_TRUE(wait_for(
         [&]() { return counter.sys_status > 0 && counter.ekf_status_report > 0; },
-        std::chrono::seconds(2)));
+        std::chrono::seconds(5)));
 
     // Nothing arrives, so it asks again.
     const unsigned first_requests = counter.sys_status;
