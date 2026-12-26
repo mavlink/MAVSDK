@@ -1575,7 +1575,9 @@ CameraServerImpl::send_fov_status(const MavlinkCommandReceiver::CommandLong& com
             q,
             hfov_deg,
             vfov_deg,
-            0 /* camera_device_id: 0 = MAVLink camera */);
+            0, // camera_device_id: 0 = MAVLink camera
+            0 // stream_id: not specific to a stream
+        );
         return message;
     });
 
@@ -2128,8 +2130,10 @@ std::optional<mavlink_command_ack_t> CameraServerImpl::process_video_stream_info
                 0, // horizontal field of view
                 name,
                 _video_streaming.rtsp_uri.c_str(),
-                0,
-                0);
+                0, // encoding
+                0, // camera_device_id
+                0 // vertical field of view
+            );
             return msg;
         });
 
@@ -2176,7 +2180,9 @@ std::optional<mavlink_command_ack_t> CameraServerImpl::process_video_stream_stat
             0, // bitrate
             0, // rotation
             0, // horizontal field of view
-            0);
+            0, // camera_device_id
+            0 // vertical field of view
+        );
         return msg;
     });
 
