@@ -55,7 +55,15 @@ bool CameraDefinition::parse_xml()
         return false;
     }
 
-    _model = e_model->GetText();
+    // An element without text, such as <model/>, has no text node, and GetText() returns
+    // nullptr for it.
+    const char* model_str = e_model->GetText();
+    if (!model_str) {
+        LogErr("Model empty");
+        return false;
+    }
+
+    _model = model_str;
 
     auto e_vendor = e_definition->FirstChildElement("vendor");
     if (!e_vendor) {
@@ -63,7 +71,13 @@ bool CameraDefinition::parse_xml()
         return false;
     }
 
-    _vendor = e_vendor->GetText();
+    const char* vendor_str = e_vendor->GetText();
+    if (!vendor_str) {
+        LogErr("Vendor empty");
+        return false;
+    }
+
+    _vendor = vendor_str;
 
     auto e_parameters = e_mavlinkcamera->FirstChildElement("parameters");
     if (!e_parameters) {
@@ -163,7 +177,13 @@ bool CameraDefinition::parse_xml()
             return false;
         }
 
-        new_parameter->description = e_description->GetText();
+        const char* description_str = e_description->GetText();
+        if (!description_str) {
+            LogErr("Description empty for {}", param_name);
+            return false;
+        }
+
+        new_parameter->description = description_str;
 
         // LogDebug() << "Found: " << new_parameter->description
         //            << " (" << param_name
@@ -177,7 +197,12 @@ bool CameraDefinition::parse_xml()
             for (auto e_update = e_updates->FirstChildElement("update"); e_update != nullptr;
                  e_update = e_update->NextSiblingElement("update")) {
                 // LogDebug() << "Updates: " << e_update->GetText();
-                new_parameter->updates.emplace_back(e_update->GetText());
+                const char* update_str = e_update->GetText();
+                if (!update_str) {
+                    LogErr("Update empty for {}", param_name);
+                    return false;
+                }
+                new_parameter->updates.emplace_back(update_str);
             }
         }
 
@@ -202,7 +227,8 @@ bool CameraDefinition::parse_xml()
         if (e_options) {
             auto maybe_options = parse_options(e_options, param_name, type_map);
             if (!maybe_options.first) {
-                continue;
+                LogErr("Invalid options for {}", param_name);
+                return false;
             }
             new_parameter->options = maybe_options.second;
 
@@ -231,7 +257,11 @@ bool CameraDefinition::parse_xml()
             }
         } else {
             auto maybe_range_options = parse_range_options(e_parameter, param_name, type_map);
-            if (!std::get<0>(maybe_range_options)) {
+            if (std::get<0>(maybe_range_options) == RangeResult::Invalid) {
+                LogErr("Invalid range for {}", param_name);
+                return false;
+            }
+            if (std::get<0>(maybe_range_options) == RangeResult::Missing) {
                 LogWarn("Range not found for: {}", param_name);
                 continue;
             }
@@ -277,7 +307,10 @@ CameraDefinition::parse_options(
 
         new_option->name = option_name;
 
-        new_option->value.set_from_xml(type_map[param_name], option_value);
+        if (!new_option->value.set_from_xml(type_map[param_name], option_value)) {
+            LogErr("Invalid option value for {}", param_name);
+            return std::make_pair<>(false, options);
+        }
 
         // LogDebug() << "Type: " << type_map[param_name] << ", name: " << option_name;
 
@@ -286,7 +319,12 @@ CameraDefinition::parse_options(
             for (auto e_exclude = e_exclusions->FirstChildElement("exclude"); e_exclude != nullptr;
                  e_exclude = e_exclude->NextSiblingElement("exclude")) {
                 // LogDebug() << "Exclude: " << e_exclude->GetText();
-                new_option->exclusions.emplace_back(e_exclude->GetText());
+                const char* exclude_str = e_exclude->GetText();
+                if (!exclude_str) {
+                    LogErr("Exclude empty for {}", param_name);
+                    return std::make_pair<>(false, options);
+                }
+                new_option->exclusions.emplace_back(exclude_str);
             }
         }
 
@@ -324,8 +362,11 @@ CameraDefinition::parse_options(
                     }
 
                     ParamValue new_param_value;
-                    new_param_value.set_from_xml(
-                        type_map[roption_parameter_str], roption_value_str);
+                    if (!new_param_value.set_from_xml(
+                            type_map[roption_parameter_str], roption_value_str)) {
+                        LogErr("Invalid roption value for {}", roption_parameter_str);
+                        return std::make_pair<>(false, options);
+                    }
                     new_parameter_range[roption_name_str] = new_param_value;
 
                     // LogDebug() << "range option: "
@@ -346,7 +387,10 @@ CameraDefinition::parse_options(
     return std::make_pair<>(true, options);
 }
 
-std::tuple<bool, std::vector<std::shared_ptr<CameraDefinition::Option>>, CameraDefinition::Option>
+std::tuple<
+    CameraDefinition::RangeResult,
+    std::vector<std::shared_ptr<CameraDefinition::Option>>,
+    CameraDefinition::Option>
 CameraDefinition::parse_range_options(
     const tinyxml2::XMLElement* param_handle,
     const std::string& param_name,
@@ -358,16 +402,18 @@ CameraDefinition::parse_range_options(
     const char* min_str = param_handle->Attribute("min");
     if (!min_str) {
         LogDebug("Min range missing for {}", param_name);
-        return std::make_tuple<>(false, options, default_option);
+        return std::make_tuple<>(RangeResult::Missing, options, default_option);
     }
 
     ParamValue min_value;
-    min_value.set_from_xml(type_map[param_name], min_str);
+    if (!min_value.set_from_xml(type_map[param_name], min_str)) {
+        return std::make_tuple<>(RangeResult::Invalid, options, default_option);
+    }
 
     const char* max_str = param_handle->Attribute("max");
     if (!max_str) {
         LogDebug("Max range missing for {}", param_name);
-        return std::make_tuple<>(false, options, default_option);
+        return std::make_tuple<>(RangeResult::Missing, options, default_option);
     }
 
     auto min_option = std::make_shared<Option>();
@@ -375,7 +421,9 @@ CameraDefinition::parse_range_options(
     min_option->value = min_value;
 
     ParamValue max_value;
-    max_value.set_from_xml(type_map[param_name], max_str);
+    if (!max_value.set_from_xml(type_map[param_name], max_str)) {
+        return std::make_tuple<>(RangeResult::Invalid, options, default_option);
+    }
 
     auto max_option = std::make_shared<Option>();
     max_option->name = "max";
@@ -388,7 +436,9 @@ CameraDefinition::parse_range_options(
 
     if (step_str) {
         ParamValue step_value;
-        step_value.set_from_xml(type_map[param_name], step_str);
+        if (!step_value.set_from_xml(type_map[param_name], step_str)) {
+            return std::make_tuple<>(RangeResult::Invalid, options, default_option);
+        }
 
         auto step_option = std::make_shared<Option>();
         step_option->name = "step";
@@ -405,16 +455,18 @@ CameraDefinition::parse_range_options(
     const char* default_str = param_handle->Attribute("default");
     if (!default_str) {
         LogDebug("Default range missing for {}", param_name);
-        return std::make_tuple<>(false, options, default_option);
+        return std::make_tuple<>(RangeResult::Missing, options, default_option);
     }
 
     ParamValue default_value;
-    default_value.set_from_xml(type_map[param_name], default_str);
+    if (!default_value.set_from_xml(type_map[param_name], default_str)) {
+        return std::make_tuple<>(RangeResult::Invalid, options, default_option);
+    }
 
     default_option.name = default_str;
     default_option.value = default_value;
 
-    return std::make_tuple<>(true, options, default_option);
+    return std::make_tuple<>(RangeResult::Ok, options, default_option);
 }
 
 std::pair<bool, CameraDefinition::Option> CameraDefinition::find_default(
