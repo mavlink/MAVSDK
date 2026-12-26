@@ -55,11 +55,11 @@ expect class Mavsdk(configuration: Configuration) : AutoCloseable {
     /**
      * Open the single raw:// transport for this instance. Do not add raw:// separately.
      *
-     * [onSend] receives independent binary buffers in order on a background dispatcher. Hand
-     * them off promptly to the transport. At most 64 buffers are queued. If the queue is full
-     * the newest buffer is dropped. A thrown Exception drops that buffer and delivery continues.
-     * Closing the connection or this instance discards pending buffers. An in-progress callback
-     * may finish after close returns.
+     * [onSend] receives independent binary buffers in order on a background dispatcher. Hand them
+     * off promptly to the transport. At most 64 buffers are queued. If the queue is full the newest
+     * buffer is dropped. A thrown Exception drops that buffer and delivery continues. Closing the
+     * connection or this instance discards pending buffers. An in-progress callback may finish
+     * after close returns.
      *
      * @throws IllegalStateException if closed or already opened through this API.
      * @throws MavsdkError.ConnectionError if the native connection cannot be added.

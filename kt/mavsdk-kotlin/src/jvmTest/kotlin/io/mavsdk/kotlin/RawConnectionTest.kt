@@ -17,23 +17,21 @@ class RawConnectionTest {
             Mavsdk(ComponentType.GROUND_STATION).use { ground ->
                 val peer = AtomicReference<RawConnection>()
                 val fromGround = CountDownLatch(1)
-                val groundLink =
-                    ground.openRawConnection { bytes ->
-                        peer.get()?.let {
-                            it.receive(bytes)
-                            fromGround.countDown()
-                        }
+                val groundLink = ground.openRawConnection { bytes ->
+                    peer.get()?.let {
+                        it.receive(bytes)
+                        fromGround.countDown()
                     }
-                val airLink =
-                    air.openRawConnection { bytes ->
-                        // Exercise split frames and immediate reuse of both input buffers.
-                        val header = bytes.copyOfRange(0, 1)
-                        val rest = bytes.copyOfRange(1, bytes.size)
-                        groundLink.receive(header)
-                        header.fill(0)
-                        groundLink.receive(rest)
-                        rest.fill(0)
-                    }
+                }
+                val airLink = air.openRawConnection { bytes ->
+                    // Exercise split frames and immediate reuse of both input buffers.
+                    val header = bytes.copyOfRange(0, 1)
+                    val rest = bytes.copyOfRange(1, bytes.size)
+                    groundLink.receive(header)
+                    header.fill(0)
+                    groundLink.receive(rest)
+                    rest.fill(0)
+                }
                 peer.set(airLink)
                 assertNotNull(ground.firstAutopilot(timeoutSeconds = 8.0))
                 assertTrue(fromGround.await(5, SECONDS))
@@ -73,9 +71,8 @@ class RawConnectionTest {
             assertFailsWith<MavsdkError.ConnectionError> { sdk.openRawConnection {} }
             sdk.removeConnection(handle)
             val heartbeat = CountDownLatch(1)
-            sdk.openRawConnection { heartbeat.countDown() }.use {
-                assertTrue(heartbeat.await(5, SECONDS))
-            }
+            sdk.openRawConnection { heartbeat.countDown() }
+                .use { assertTrue(heartbeat.await(5, SECONDS)) }
         }
     }
 
@@ -86,18 +83,17 @@ class RawConnectionTest {
             Mavsdk(ComponentType.GROUND_STATION).use { sdk ->
                 val link = sdk.openRawConnection {}
                 val started = CountDownLatch(1)
-                val input =
-                    workers.submit {
-                        link.receive(byteArrayOf(0))
-                        started.countDown()
-                        repeat(500) {
-                            try {
-                                link.receive(byteArrayOf(0))
-                            } catch (_: IllegalStateException) {
-                                return@submit
-                            }
+                val input = workers.submit {
+                    link.receive(byteArrayOf(0))
+                    started.countDown()
+                    repeat(500) {
+                        try {
+                            link.receive(byteArrayOf(0))
+                        } catch (_: IllegalStateException) {
+                            return@submit
                         }
                     }
+                }
                 assertTrue(started.await(3, SECONDS))
                 val closing = workers.submit { link.close() }
                 val destroying = workers.submit { sdk.close() }
@@ -116,16 +112,15 @@ class RawConnectionTest {
             val closed = CountDownLatch(1)
             lateinit var link: RawConnection
             var first = true
-            link =
-                sdk.openRawConnection {
-                    if (first) {
-                        first = false
-                        error("Test transport failure")
-                    }
-                    opened.await()
-                    link.close()
-                    closed.countDown()
+            link = sdk.openRawConnection {
+                if (first) {
+                    first = false
+                    error("Test transport failure")
                 }
+                opened.await()
+                link.close()
+                closed.countDown()
+            }
             opened.countDown()
             assertTrue(closed.await(6, SECONDS))
             assertEquals(1L, link.droppedPackets)
