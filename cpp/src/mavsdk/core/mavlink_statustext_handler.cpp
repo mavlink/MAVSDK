@@ -1,5 +1,5 @@
 #include "mavlink_statustext_handler.hpp"
-#include <mavlink/mavlink_cpp_string.h>
+#include "mavlink_string_to.hpp"
 #include <algorithm>
 #include <cstring>
 #include <utility>
@@ -9,10 +9,10 @@ namespace mavsdk {
 std::vector<MavlinkStatustextHandler::Statustext> MavlinkStatustextHandler::process(
     const mavlink_statustext_t& statustext, uint8_t component_id, TimePoint now)
 {
-    MAVLINK_STRING(text_with_null, statustext.text);
+    auto text = mavlink_string_to<std::string>(statustext.text);
     const auto severity = static_cast<MAV_SEVERITY>(statustext.severity);
     // Any zero in the text field marks the last chunk.
-    const bool is_last_chunk = std::strlen(text_with_null) < sizeof(statustext.text);
+    const bool is_last_chunk = text.size() < sizeof(statustext.text);
 
     std::vector<Statustext> result;
 
@@ -31,7 +31,7 @@ std::vector<MavlinkStatustextHandler::Statustext> MavlinkStatustextHandler::proc
 
     if (statustext.id == 0) {
         // Not chunked.
-        result.push_back(Statustext{text_with_null, severity});
+        result.push_back(Statustext{std::move(text), severity});
         return result;
     }
 
@@ -55,7 +55,7 @@ std::vector<MavlinkStatustextHandler::Statustext> MavlinkStatustextHandler::proc
 
     it->second.last_chunk_seq = statustext.chunk_seq;
     it->second.last_update = now;
-    it->second.text += text_with_null;
+    it->second.text += text;
 
     if (is_last_chunk) {
         result.push_back(Statustext{std::move(it->second.text), it->second.severity});

@@ -2,7 +2,7 @@
 #include "modes_fallback.hpp"
 #include "callback_list.tpp"
 #include "log.hpp"
-#include <mavlink/mavlink_cpp_string.h>
+#include "mavlink_string_to.hpp"
 
 #include <algorithm>
 #include <future>
@@ -326,7 +326,7 @@ void ModesImpl::handle_available_modes_result(
                 if (mode.is_standard) {
                     mode.name = standard_name;
                 } else {
-                    mode.name = mavlink_string(available_modes.mode_name).c_str();
+                    mode.name = mavlink_string_to<std::string>(available_modes.mode_name);
                 }
                 mode.custom_mode = available_modes.custom_mode;
                 mode.is_user_selectable =

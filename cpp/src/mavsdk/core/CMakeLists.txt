@@ -291,6 +291,7 @@ list(APPEND UNIT_TEST_SOURCES
     ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_parameter_client_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_parameter_client_packed_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_statustext_handler_test.cpp
+    ${PROJECT_SOURCE_DIR}/mavsdk/core/mavlink_string_to_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/ringbuffer_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/rtt_estimator_test.cpp
     ${PROJECT_SOURCE_DIR}/mavsdk/core/timeout_handler_test.cpp

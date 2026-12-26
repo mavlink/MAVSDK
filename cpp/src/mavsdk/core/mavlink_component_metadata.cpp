@@ -2,9 +2,9 @@
 #include "callback_list.tpp"
 #include "fs_utils.hpp"
 #include "inflate_lzma.hpp"
+#include "mavlink_string_to.hpp"
 #include "unused.hpp"
 #include "system_impl.hpp"
-#include <mavlink/mavlink_cpp_string.h>
 #include <asio/post.hpp>
 
 #include <cstdlib>
@@ -114,10 +114,12 @@ void MavlinkComponentMetadata::receive_component_metadata(
     mavlink_component_metadata_t component_metadata;
     mavlink_msg_component_metadata_decode(&message, &component_metadata);
 
-    MAVLINK_STRING(uri, component_metadata.uri);
     _mavlink_components[message.compid].components.insert(
         std::make_pair(
-            COMP_METADATA_TYPE_GENERAL, MetadataComponent{{uri, component_metadata.file_crc}}));
+            COMP_METADATA_TYPE_GENERAL,
+            MetadataComponent{
+                {mavlink_string_to<std::string>(component_metadata.uri),
+                 component_metadata.file_crc}}));
 
     retrieve_metadata(message.compid, COMP_METADATA_TYPE_GENERAL);
 }
