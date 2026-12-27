@@ -455,7 +455,7 @@ jobs:
             exit 1
           fi
 
-  ubuntu24-style-and-proto-check:
+  style-and-proto-check:
     name: ubuntu-26.04 (style and proto check)
     needs: [check-docker-changes, update-docker-images]
     if: always() && needs.check-docker-changes.result == 'success'
@@ -492,7 +492,7 @@ jobs:
       - name: check for diff
         run: git diff --exit-code
 
-  ubuntu24-docs-check:
+  docs-check:
     name: ubuntu-26.04 (docs check)
     needs: [check-docker-changes, update-docker-images]
     if: always() && needs.check-docker-changes.result == 'success'
