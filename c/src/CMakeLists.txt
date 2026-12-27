@@ -47,6 +47,9 @@ target_compile_definitions(cmavsdk
 
 if(MSVC)
     target_compile_options(cmavsdk PRIVATE /W3)
+    if(CMAKE_GENERATOR MATCHES "Visual Studio")
+        target_compile_options(cmavsdk PRIVATE /MP)
+    endif()
 else()
     target_compile_options(cmavsdk PRIVATE -Wall -Wextra -fvisibility=hidden)
 endif()
