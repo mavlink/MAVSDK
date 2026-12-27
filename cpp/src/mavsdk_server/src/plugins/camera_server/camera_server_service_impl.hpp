@@ -10,8 +10,11 @@
 #include "lazy_server_plugin.hpp"
 
 #include "log.hpp"
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <future>
 #include <limits>
 #include <memory>
@@ -1011,22 +1014,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeTakePhoto(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeTakePhotoRequest* /* request */, grpc::ServerWriter<rpc::camera_server::TakePhotoResponse>* writer) override
+    grpc::Status SubscribeTakePhoto(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeTakePhotoRequest* /* request */, grpc::ServerWriter<rpc::camera_server::TakePhotoResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::TakePhotoHandle handle = _lazy_plugin.maybe_plugin()->subscribe_take_photo(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t take_photo) {
+        const mavsdk::CameraServer::TakePhotoHandle handle = plugin->subscribe_take_photo(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t take_photo) {
 
             rpc::camera_server::TakePhotoResponse rpc_response;
         
@@ -1036,19 +1039,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_take_photo(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_take_photo(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1090,22 +1106,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeStartVideo(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeStartVideoRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StartVideoResponse>* writer) override
+    grpc::Status SubscribeStartVideo(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeStartVideoRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StartVideoResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::StartVideoHandle handle = _lazy_plugin.maybe_plugin()->subscribe_start_video(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t start_video) {
+        const mavsdk::CameraServer::StartVideoHandle handle = plugin->subscribe_start_video(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t start_video) {
 
             rpc::camera_server::StartVideoResponse rpc_response;
         
@@ -1115,19 +1131,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_start_video(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_start_video(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1167,22 +1196,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeStopVideo(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeStopVideoRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StopVideoResponse>* writer) override
+    grpc::Status SubscribeStopVideo(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeStopVideoRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StopVideoResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::StopVideoHandle handle = _lazy_plugin.maybe_plugin()->subscribe_stop_video(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t stop_video) {
+        const mavsdk::CameraServer::StopVideoHandle handle = plugin->subscribe_stop_video(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t stop_video) {
 
             rpc::camera_server::StopVideoResponse rpc_response;
         
@@ -1192,19 +1221,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_stop_video(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_stop_video(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1244,22 +1286,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeStartVideoStreaming(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeStartVideoStreamingRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StartVideoStreamingResponse>* writer) override
+    grpc::Status SubscribeStartVideoStreaming(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeStartVideoStreamingRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StartVideoStreamingResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::StartVideoStreamingHandle handle = _lazy_plugin.maybe_plugin()->subscribe_start_video_streaming(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t start_video_streaming) {
+        const mavsdk::CameraServer::StartVideoStreamingHandle handle = plugin->subscribe_start_video_streaming(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t start_video_streaming) {
 
             rpc::camera_server::StartVideoStreamingResponse rpc_response;
         
@@ -1269,19 +1311,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_start_video_streaming(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_start_video_streaming(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1321,22 +1376,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeStopVideoStreaming(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeStopVideoStreamingRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StopVideoStreamingResponse>* writer) override
+    grpc::Status SubscribeStopVideoStreaming(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeStopVideoStreamingRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StopVideoStreamingResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::StopVideoStreamingHandle handle = _lazy_plugin.maybe_plugin()->subscribe_stop_video_streaming(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t stop_video_streaming) {
+        const mavsdk::CameraServer::StopVideoStreamingHandle handle = plugin->subscribe_stop_video_streaming(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t stop_video_streaming) {
 
             rpc::camera_server::StopVideoStreamingResponse rpc_response;
         
@@ -1346,19 +1401,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_stop_video_streaming(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_stop_video_streaming(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1398,22 +1466,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeSetMode(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeSetModeRequest* /* request */, grpc::ServerWriter<rpc::camera_server::SetModeResponse>* writer) override
+    grpc::Status SubscribeSetMode(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeSetModeRequest* /* request */, grpc::ServerWriter<rpc::camera_server::SetModeResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::SetModeHandle handle = _lazy_plugin.maybe_plugin()->subscribe_set_mode(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::CameraServer::Mode set_mode) {
+        const mavsdk::CameraServer::SetModeHandle handle = plugin->subscribe_set_mode(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::CameraServer::Mode set_mode) {
 
             rpc::camera_server::SetModeResponse rpc_response;
         
@@ -1423,19 +1491,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_set_mode(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_set_mode(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1475,22 +1556,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeStorageInformation(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeStorageInformationRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StorageInformationResponse>* writer) override
+    grpc::Status SubscribeStorageInformation(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeStorageInformationRequest* /* request */, grpc::ServerWriter<rpc::camera_server::StorageInformationResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::StorageInformationHandle handle = _lazy_plugin.maybe_plugin()->subscribe_storage_information(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t storage_information) {
+        const mavsdk::CameraServer::StorageInformationHandle handle = plugin->subscribe_storage_information(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t storage_information) {
 
             rpc::camera_server::StorageInformationResponse rpc_response;
         
@@ -1500,19 +1581,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_storage_information(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_storage_information(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1554,22 +1648,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeCaptureStatus(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeCaptureStatusRequest* /* request */, grpc::ServerWriter<rpc::camera_server::CaptureStatusResponse>* writer) override
+    grpc::Status SubscribeCaptureStatus(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeCaptureStatusRequest* /* request */, grpc::ServerWriter<rpc::camera_server::CaptureStatusResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::CaptureStatusHandle handle = _lazy_plugin.maybe_plugin()->subscribe_capture_status(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t capture_status) {
+        const mavsdk::CameraServer::CaptureStatusHandle handle = plugin->subscribe_capture_status(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t capture_status) {
 
             rpc::camera_server::CaptureStatusResponse rpc_response;
         
@@ -1579,19 +1673,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_capture_status(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_capture_status(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1633,22 +1740,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFormatStorage(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFormatStorageRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FormatStorageResponse>* writer) override
+    grpc::Status SubscribeFormatStorage(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFormatStorageRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FormatStorageResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FormatStorageHandle handle = _lazy_plugin.maybe_plugin()->subscribe_format_storage(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t format_storage) {
+        const mavsdk::CameraServer::FormatStorageHandle handle = plugin->subscribe_format_storage(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t format_storage) {
 
             rpc::camera_server::FormatStorageResponse rpc_response;
         
@@ -1658,19 +1765,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_format_storage(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_format_storage(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1710,22 +1830,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeResetSettings(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeResetSettingsRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ResetSettingsResponse>* writer) override
+    grpc::Status SubscribeResetSettings(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeResetSettingsRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ResetSettingsResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::ResetSettingsHandle handle = _lazy_plugin.maybe_plugin()->subscribe_reset_settings(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t reset_settings) {
+        const mavsdk::CameraServer::ResetSettingsHandle handle = plugin->subscribe_reset_settings(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t reset_settings) {
 
             rpc::camera_server::ResetSettingsResponse rpc_response;
         
@@ -1735,19 +1855,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_reset_settings(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_reset_settings(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1787,22 +1920,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeZoomInStart(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeZoomInStartRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ZoomInStartResponse>* writer) override
+    grpc::Status SubscribeZoomInStart(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeZoomInStartRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ZoomInStartResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::ZoomInStartHandle handle = _lazy_plugin.maybe_plugin()->subscribe_zoom_in_start(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t zoom_in_start) {
+        const mavsdk::CameraServer::ZoomInStartHandle handle = plugin->subscribe_zoom_in_start(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t zoom_in_start) {
 
             rpc::camera_server::ZoomInStartResponse rpc_response;
         
@@ -1812,19 +1945,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_zoom_in_start(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_zoom_in_start(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1864,22 +2010,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeZoomOutStart(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeZoomOutStartRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ZoomOutStartResponse>* writer) override
+    grpc::Status SubscribeZoomOutStart(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeZoomOutStartRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ZoomOutStartResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::ZoomOutStartHandle handle = _lazy_plugin.maybe_plugin()->subscribe_zoom_out_start(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t zoom_out_start) {
+        const mavsdk::CameraServer::ZoomOutStartHandle handle = plugin->subscribe_zoom_out_start(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t zoom_out_start) {
 
             rpc::camera_server::ZoomOutStartResponse rpc_response;
         
@@ -1889,19 +2035,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_zoom_out_start(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_zoom_out_start(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -1941,22 +2100,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeZoomStop(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeZoomStopRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ZoomStopResponse>* writer) override
+    grpc::Status SubscribeZoomStop(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeZoomStopRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ZoomStopResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::ZoomStopHandle handle = _lazy_plugin.maybe_plugin()->subscribe_zoom_stop(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t zoom_stop) {
+        const mavsdk::CameraServer::ZoomStopHandle handle = plugin->subscribe_zoom_stop(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t zoom_stop) {
 
             rpc::camera_server::ZoomStopResponse rpc_response;
         
@@ -1966,19 +2125,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_zoom_stop(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_zoom_stop(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2018,22 +2190,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeZoomRange(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeZoomRangeRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ZoomRangeResponse>* writer) override
+    grpc::Status SubscribeZoomRange(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeZoomRangeRequest* /* request */, grpc::ServerWriter<rpc::camera_server::ZoomRangeResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::ZoomRangeHandle handle = _lazy_plugin.maybe_plugin()->subscribe_zoom_range(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const float zoom_range) {
+        const mavsdk::CameraServer::ZoomRangeHandle handle = plugin->subscribe_zoom_range(
+            [writer, stream_stop, is_finished, subscribe_mutex](const float zoom_range) {
 
             rpc::camera_server::ZoomRangeResponse rpc_response;
         
@@ -2043,19 +2215,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_zoom_range(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_zoom_range(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2095,22 +2280,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusInStep(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusInStepRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusInStepResponse>* writer) override
+    grpc::Status SubscribeFocusInStep(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusInStepRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusInStepResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusInStepHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_in_step(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t focus_in_step) {
+        const mavsdk::CameraServer::FocusInStepHandle handle = plugin->subscribe_focus_in_step(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t focus_in_step) {
 
             rpc::camera_server::FocusInStepResponse rpc_response;
         
@@ -2120,19 +2305,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_in_step(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_in_step(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2172,22 +2370,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusOutStep(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusOutStepRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusOutStepResponse>* writer) override
+    grpc::Status SubscribeFocusOutStep(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusOutStepRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusOutStepResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusOutStepHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_out_step(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t focus_out_step) {
+        const mavsdk::CameraServer::FocusOutStepHandle handle = plugin->subscribe_focus_out_step(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t focus_out_step) {
 
             rpc::camera_server::FocusOutStepResponse rpc_response;
         
@@ -2197,19 +2395,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_out_step(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_out_step(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2249,22 +2460,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusInStart(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusInStartRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusInStartResponse>* writer) override
+    grpc::Status SubscribeFocusInStart(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusInStartRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusInStartResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusInStartHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_in_start(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t focus_in_start) {
+        const mavsdk::CameraServer::FocusInStartHandle handle = plugin->subscribe_focus_in_start(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t focus_in_start) {
 
             rpc::camera_server::FocusInStartResponse rpc_response;
         
@@ -2274,19 +2485,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_in_start(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_in_start(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2326,22 +2550,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusOutStart(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusOutStartRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusOutStartResponse>* writer) override
+    grpc::Status SubscribeFocusOutStart(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusOutStartRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusOutStartResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusOutStartHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_out_start(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t focus_out_start) {
+        const mavsdk::CameraServer::FocusOutStartHandle handle = plugin->subscribe_focus_out_start(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t focus_out_start) {
 
             rpc::camera_server::FocusOutStartResponse rpc_response;
         
@@ -2351,19 +2575,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_out_start(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_out_start(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2403,22 +2640,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusStop(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusStopRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusStopResponse>* writer) override
+    grpc::Status SubscribeFocusStop(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusStopRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusStopResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusStopHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_stop(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t focus_stop) {
+        const mavsdk::CameraServer::FocusStopHandle handle = plugin->subscribe_focus_stop(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t focus_stop) {
 
             rpc::camera_server::FocusStopResponse rpc_response;
         
@@ -2428,19 +2665,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_stop(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_stop(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2480,22 +2730,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusRange(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusRangeRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusRangeResponse>* writer) override
+    grpc::Status SubscribeFocusRange(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusRangeRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusRangeResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusRangeHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_range(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const float focus_range) {
+        const mavsdk::CameraServer::FocusRangeHandle handle = plugin->subscribe_focus_range(
+            [writer, stream_stop, is_finished, subscribe_mutex](const float focus_range) {
 
             rpc::camera_server::FocusRangeResponse rpc_response;
         
@@ -2505,19 +2755,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_range(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_range(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2557,22 +2820,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusMeters(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusMetersRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusMetersResponse>* writer) override
+    grpc::Status SubscribeFocusMeters(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusMetersRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusMetersResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusMetersHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_meters(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const float focus_meters) {
+        const mavsdk::CameraServer::FocusMetersHandle handle = plugin->subscribe_focus_meters(
+            [writer, stream_stop, is_finished, subscribe_mutex](const float focus_meters) {
 
             rpc::camera_server::FocusMetersResponse rpc_response;
         
@@ -2582,19 +2845,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_meters(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_meters(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2634,22 +2910,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusAuto(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusAutoRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusAutoResponse>* writer) override
+    grpc::Status SubscribeFocusAuto(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusAutoRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusAutoResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusAutoHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_auto(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t focus_auto) {
+        const mavsdk::CameraServer::FocusAutoHandle handle = plugin->subscribe_focus_auto(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t focus_auto) {
 
             rpc::camera_server::FocusAutoResponse rpc_response;
         
@@ -2659,19 +2935,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_auto(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_auto(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2711,22 +3000,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusAutoSingle(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusAutoSingleRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusAutoSingleResponse>* writer) override
+    grpc::Status SubscribeFocusAutoSingle(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusAutoSingleRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusAutoSingleResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusAutoSingleHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_auto_single(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t focus_auto_single) {
+        const mavsdk::CameraServer::FocusAutoSingleHandle handle = plugin->subscribe_focus_auto_single(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t focus_auto_single) {
 
             rpc::camera_server::FocusAutoSingleResponse rpc_response;
         
@@ -2736,19 +3025,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_auto_single(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_auto_single(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2788,22 +3090,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFocusAutoContinuous(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeFocusAutoContinuousRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusAutoContinuousResponse>* writer) override
+    grpc::Status SubscribeFocusAutoContinuous(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeFocusAutoContinuousRequest* /* request */, grpc::ServerWriter<rpc::camera_server::FocusAutoContinuousResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::FocusAutoContinuousHandle handle = _lazy_plugin.maybe_plugin()->subscribe_focus_auto_continuous(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t focus_auto_continuous) {
+        const mavsdk::CameraServer::FocusAutoContinuousHandle handle = plugin->subscribe_focus_auto_continuous(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t focus_auto_continuous) {
 
             rpc::camera_server::FocusAutoContinuousResponse rpc_response;
         
@@ -2813,19 +3115,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_focus_auto_continuous(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_focus_auto_continuous(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -2908,22 +3223,22 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeTrackingPointCommand(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeTrackingPointCommandRequest* /* request */, grpc::ServerWriter<rpc::camera_server::TrackingPointCommandResponse>* writer) override
+    grpc::Status SubscribeTrackingPointCommand(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeTrackingPointCommandRequest* /* request */, grpc::ServerWriter<rpc::camera_server::TrackingPointCommandResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::TrackingPointCommandHandle handle = _lazy_plugin.maybe_plugin()->subscribe_tracking_point_command(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::CameraServer::TrackPoint tracking_point_command) {
+        const mavsdk::CameraServer::TrackingPointCommandHandle handle = plugin->subscribe_tracking_point_command(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::CameraServer::TrackPoint tracking_point_command) {
 
             rpc::camera_server::TrackingPointCommandResponse rpc_response;
         
@@ -2933,39 +3248,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_tracking_point_command(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_tracking_point_command(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeTrackingRectangleCommand(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeTrackingRectangleCommandRequest* /* request */, grpc::ServerWriter<rpc::camera_server::TrackingRectangleCommandResponse>* writer) override
+    grpc::Status SubscribeTrackingRectangleCommand(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeTrackingRectangleCommandRequest* /* request */, grpc::ServerWriter<rpc::camera_server::TrackingRectangleCommandResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::TrackingRectangleCommandHandle handle = _lazy_plugin.maybe_plugin()->subscribe_tracking_rectangle_command(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::CameraServer::TrackRectangle tracking_rectangle_command) {
+        const mavsdk::CameraServer::TrackingRectangleCommandHandle handle = plugin->subscribe_tracking_rectangle_command(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::CameraServer::TrackRectangle tracking_rectangle_command) {
 
             rpc::camera_server::TrackingRectangleCommandResponse rpc_response;
         
@@ -2975,39 +3303,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_tracking_rectangle_command(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_tracking_rectangle_command(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeTrackingOffCommand(grpc::ServerContext* /* context */, const mavsdk::rpc::camera_server::SubscribeTrackingOffCommandRequest* /* request */, grpc::ServerWriter<rpc::camera_server::TrackingOffCommandResponse>* writer) override
+    grpc::Status SubscribeTrackingOffCommand(grpc::ServerContext* context, const mavsdk::rpc::camera_server::SubscribeTrackingOffCommandRequest* /* request */, grpc::ServerWriter<rpc::camera_server::TrackingOffCommandResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::CameraServer::TrackingOffCommandHandle handle = _lazy_plugin.maybe_plugin()->subscribe_tracking_off_command(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const int32_t tracking_off_command) {
+        const mavsdk::CameraServer::TrackingOffCommandHandle handle = plugin->subscribe_tracking_off_command(
+            [writer, stream_stop, is_finished, subscribe_mutex](const int32_t tracking_off_command) {
 
             rpc::camera_server::TrackingOffCommandResponse rpc_response;
         
@@ -3017,19 +3358,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_tracking_off_command(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_tracking_off_command(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -3283,45 +3637,75 @@ public:
 
 
     void stop() {
-        _stopped.store(true);
-        std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-        for (auto& prom : _stream_stop_promises) {
-            if (auto handle = prom.lock()) {
-                handle->set_value();
+        std::vector<std::shared_ptr<StreamStop>> stops;
+        {
+            std::lock_guard<std::mutex> lock(_stream_stop_mutex);
+            _stopped = true;
+            stops.reserve(_stream_stops.size());
+            for (const auto& weak_stop : _stream_stops) {
+                if (auto stop_state = weak_stop.lock()) {
+                    stops.push_back(std::move(stop_state));
+                }
             }
+            _stream_stops.clear();
+        }
+        for (const auto& stop_state : stops) {
+            stop_state->stop();
         }
     }
 
 private:
-    void register_stream_stop_promise(std::weak_ptr<std::promise<void>> prom) {
-        // If we have already stopped, set promise immediately and don't add it to list.
-        if (_stopped.load()) {
-            if (auto handle = prom.lock()) {
-                handle->set_value();
+    struct StreamStop {
+        std::mutex mutex{};
+        std::condition_variable cv{};
+        bool stopped{false};
+
+        void stop()
+        {
+            {
+                std::lock_guard<std::mutex> lock(mutex);
+                stopped = true;
             }
-        } else {
+            cv.notify_all();
+        }
+    };
+
+    void register_stream_stop(const std::shared_ptr<StreamStop>& stream_stop)
+    {
+        bool already_stopped = false;
+        {
             std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-            _stream_stop_promises.push_back(prom);
+            if (_stopped) {
+                already_stopped = true;
+            } else {
+                _stream_stops.push_back(stream_stop);
+            }
+        }
+        if (already_stopped) {
+            stream_stop->stop();
         }
     }
 
-    void unregister_stream_stop_promise(std::shared_ptr<std::promise<void>> prom) {
+    void unregister_stream_stop(const std::shared_ptr<StreamStop>& stream_stop)
+    {
         std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-        for (auto it = _stream_stop_promises.begin(); it != _stream_stop_promises.end(); /* ++it */) {
-            if (it->lock() == prom) {
-                it = _stream_stop_promises.erase(it);
-            } else {
-                ++it;
-            }
-        }
+        _stream_stops.erase(
+            std::remove_if(
+                _stream_stops.begin(),
+                _stream_stops.end(),
+                [&stream_stop](const std::weak_ptr<StreamStop>& candidate) {
+                    auto locked = candidate.lock();
+                    return !locked || locked == stream_stop;
+                }),
+            _stream_stops.end());
     }
 
 
     LazyServerPlugin& _lazy_plugin;
 
-    std::atomic<bool> _stopped{false};
     std::mutex _stream_stop_mutex{};
-    std::vector<std::weak_ptr<std::promise<void>>> _stream_stop_promises {};
+    bool _stopped{false};
+    std::vector<std::weak_ptr<StreamStop>> _stream_stops{};
 };
 
 } // namespace mavsdk_server

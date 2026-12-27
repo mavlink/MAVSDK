@@ -10,8 +10,11 @@
 #include "lazy_plugin.hpp"
 
 #include "log.hpp"
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <future>
 #include <limits>
 #include <memory>
@@ -402,45 +405,75 @@ public:
 
 
     void stop() {
-        _stopped.store(true);
-        std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-        for (auto& prom : _stream_stop_promises) {
-            if (auto handle = prom.lock()) {
-                handle->set_value();
+        std::vector<std::shared_ptr<StreamStop>> stops;
+        {
+            std::lock_guard<std::mutex> lock(_stream_stop_mutex);
+            _stopped = true;
+            stops.reserve(_stream_stops.size());
+            for (const auto& weak_stop : _stream_stops) {
+                if (auto stop_state = weak_stop.lock()) {
+                    stops.push_back(std::move(stop_state));
+                }
             }
+            _stream_stops.clear();
+        }
+        for (const auto& stop_state : stops) {
+            stop_state->stop();
         }
     }
 
 private:
-    void register_stream_stop_promise(std::weak_ptr<std::promise<void>> prom) {
-        // If we have already stopped, set promise immediately and don't add it to list.
-        if (_stopped.load()) {
-            if (auto handle = prom.lock()) {
-                handle->set_value();
+    struct StreamStop {
+        std::mutex mutex{};
+        std::condition_variable cv{};
+        bool stopped{false};
+
+        void stop()
+        {
+            {
+                std::lock_guard<std::mutex> lock(mutex);
+                stopped = true;
             }
-        } else {
+            cv.notify_all();
+        }
+    };
+
+    void register_stream_stop(const std::shared_ptr<StreamStop>& stream_stop)
+    {
+        bool already_stopped = false;
+        {
             std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-            _stream_stop_promises.push_back(prom);
+            if (_stopped) {
+                already_stopped = true;
+            } else {
+                _stream_stops.push_back(stream_stop);
+            }
+        }
+        if (already_stopped) {
+            stream_stop->stop();
         }
     }
 
-    void unregister_stream_stop_promise(std::shared_ptr<std::promise<void>> prom) {
+    void unregister_stream_stop(const std::shared_ptr<StreamStop>& stream_stop)
+    {
         std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-        for (auto it = _stream_stop_promises.begin(); it != _stream_stop_promises.end(); /* ++it */) {
-            if (it->lock() == prom) {
-                it = _stream_stop_promises.erase(it);
-            } else {
-                ++it;
-            }
-        }
+        _stream_stops.erase(
+            std::remove_if(
+                _stream_stops.begin(),
+                _stream_stops.end(),
+                [&stream_stop](const std::weak_ptr<StreamStop>& candidate) {
+                    auto locked = candidate.lock();
+                    return !locked || locked == stream_stop;
+                }),
+            _stream_stops.end());
     }
 
 
     LazyPlugin& _lazy_plugin;
 
-    std::atomic<bool> _stopped{false};
     std::mutex _stream_stop_mutex{};
-    std::vector<std::weak_ptr<std::promise<void>>> _stream_stop_promises {};
+    bool _stopped{false};
+    std::vector<std::weak_ptr<StreamStop>> _stream_stops{};
 };
 
 } // namespace mavsdk_server

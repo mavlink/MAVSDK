@@ -10,8 +10,11 @@
 #include "lazy_plugin.hpp"
 
 #include "log.hpp"
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <future>
 #include <limits>
 #include <memory>
@@ -287,9 +290,10 @@ public:
 
 
 
-    grpc::Status SubscribeDownload(grpc::ServerContext* /* context */, const mavsdk::rpc::ftp::SubscribeDownloadRequest* request, grpc::ServerWriter<rpc::ftp::DownloadResponse>* writer) override
+    grpc::Status SubscribeDownload(grpc::ServerContext* context, const mavsdk::rpc::ftp::SubscribeDownloadRequest* request, grpc::ServerWriter<rpc::ftp::DownloadResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
                 rpc::ftp::DownloadResponse rpc_response;
                 auto result = mavsdk::Ftp::Result::NoSystem;
@@ -299,15 +303,14 @@ public:
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        _lazy_plugin.maybe_plugin()->download_async(request->remote_file_path(), request->local_dir(), request->use_burst(), 
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex](mavsdk::Ftp::Result result,const mavsdk::Ftp::ProgressData download) {
+        plugin->download_async(request->remote_file_path(), request->local_dir(), request->use_burst(), 
+            [writer, stream_stop, is_finished, subscribe_mutex](mavsdk::Ftp::Result result,const mavsdk::Ftp::ProgressData download) {
 
             rpc::ftp::DownloadResponse rpc_response;
         
@@ -325,17 +328,31 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -368,9 +385,10 @@ public:
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeUpload(grpc::ServerContext* /* context */, const mavsdk::rpc::ftp::SubscribeUploadRequest* request, grpc::ServerWriter<rpc::ftp::UploadResponse>* writer) override
+    grpc::Status SubscribeUpload(grpc::ServerContext* context, const mavsdk::rpc::ftp::SubscribeUploadRequest* request, grpc::ServerWriter<rpc::ftp::UploadResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
                 rpc::ftp::UploadResponse rpc_response;
                 auto result = mavsdk::Ftp::Result::NoSystem;
@@ -380,15 +398,14 @@ public:
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        _lazy_plugin.maybe_plugin()->upload_async(request->local_file_path(), request->remote_dir(), 
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex](mavsdk::Ftp::Result result,const mavsdk::Ftp::ProgressData upload) {
+        plugin->upload_async(request->local_file_path(), request->remote_dir(), 
+            [writer, stream_stop, is_finished, subscribe_mutex](mavsdk::Ftp::Result result,const mavsdk::Ftp::ProgressData upload) {
 
             rpc::ftp::UploadResponse rpc_response;
         
@@ -406,17 +423,31 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -682,45 +713,75 @@ public:
 
 
     void stop() {
-        _stopped.store(true);
-        std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-        for (auto& prom : _stream_stop_promises) {
-            if (auto handle = prom.lock()) {
-                handle->set_value();
+        std::vector<std::shared_ptr<StreamStop>> stops;
+        {
+            std::lock_guard<std::mutex> lock(_stream_stop_mutex);
+            _stopped = true;
+            stops.reserve(_stream_stops.size());
+            for (const auto& weak_stop : _stream_stops) {
+                if (auto stop_state = weak_stop.lock()) {
+                    stops.push_back(std::move(stop_state));
+                }
             }
+            _stream_stops.clear();
+        }
+        for (const auto& stop_state : stops) {
+            stop_state->stop();
         }
     }
 
 private:
-    void register_stream_stop_promise(std::weak_ptr<std::promise<void>> prom) {
-        // If we have already stopped, set promise immediately and don't add it to list.
-        if (_stopped.load()) {
-            if (auto handle = prom.lock()) {
-                handle->set_value();
+    struct StreamStop {
+        std::mutex mutex{};
+        std::condition_variable cv{};
+        bool stopped{false};
+
+        void stop()
+        {
+            {
+                std::lock_guard<std::mutex> lock(mutex);
+                stopped = true;
             }
-        } else {
+            cv.notify_all();
+        }
+    };
+
+    void register_stream_stop(const std::shared_ptr<StreamStop>& stream_stop)
+    {
+        bool already_stopped = false;
+        {
             std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-            _stream_stop_promises.push_back(prom);
+            if (_stopped) {
+                already_stopped = true;
+            } else {
+                _stream_stops.push_back(stream_stop);
+            }
+        }
+        if (already_stopped) {
+            stream_stop->stop();
         }
     }
 
-    void unregister_stream_stop_promise(std::shared_ptr<std::promise<void>> prom) {
+    void unregister_stream_stop(const std::shared_ptr<StreamStop>& stream_stop)
+    {
         std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-        for (auto it = _stream_stop_promises.begin(); it != _stream_stop_promises.end(); /* ++it */) {
-            if (it->lock() == prom) {
-                it = _stream_stop_promises.erase(it);
-            } else {
-                ++it;
-            }
-        }
+        _stream_stops.erase(
+            std::remove_if(
+                _stream_stops.begin(),
+                _stream_stops.end(),
+                [&stream_stop](const std::weak_ptr<StreamStop>& candidate) {
+                    auto locked = candidate.lock();
+                    return !locked || locked == stream_stop;
+                }),
+            _stream_stops.end());
     }
 
 
     LazyPlugin& _lazy_plugin;
 
-    std::atomic<bool> _stopped{false};
     std::mutex _stream_stop_mutex{};
-    std::vector<std::weak_ptr<std::promise<void>>> _stream_stop_promises {};
+    bool _stopped{false};
+    std::vector<std::weak_ptr<StreamStop>> _stream_stops{};
 };
 
 } // namespace mavsdk_server

@@ -10,8 +10,11 @@
 #include "lazy_plugin.hpp"
 
 #include "log.hpp"
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <future>
 #include <limits>
 #include <memory>
@@ -2295,22 +2298,22 @@ public:
 
 
 
-    grpc::Status SubscribePosition(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribePositionRequest* /* request */, grpc::ServerWriter<rpc::telemetry::PositionResponse>* writer) override
+    grpc::Status SubscribePosition(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribePositionRequest* /* request */, grpc::ServerWriter<rpc::telemetry::PositionResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::PositionHandle handle = _lazy_plugin.maybe_plugin()->subscribe_position(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Position position) {
+        const mavsdk::Telemetry::PositionHandle handle = plugin->subscribe_position(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Position position) {
 
             rpc::telemetry::PositionResponse rpc_response;
         
@@ -2320,39 +2323,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_position(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_position(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeHome(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeHomeRequest* /* request */, grpc::ServerWriter<rpc::telemetry::HomeResponse>* writer) override
+    grpc::Status SubscribeHome(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeHomeRequest* /* request */, grpc::ServerWriter<rpc::telemetry::HomeResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::HomeHandle handle = _lazy_plugin.maybe_plugin()->subscribe_home(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::HomePosition home) {
+        const mavsdk::Telemetry::HomeHandle handle = plugin->subscribe_home(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::HomePosition home) {
 
             rpc::telemetry::HomeResponse rpc_response;
         
@@ -2362,39 +2378,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_home(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_home(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeInAir(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeInAirRequest* /* request */, grpc::ServerWriter<rpc::telemetry::InAirResponse>* writer) override
+    grpc::Status SubscribeInAir(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeInAirRequest* /* request */, grpc::ServerWriter<rpc::telemetry::InAirResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::InAirHandle handle = _lazy_plugin.maybe_plugin()->subscribe_in_air(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const bool in_air) {
+        const mavsdk::Telemetry::InAirHandle handle = plugin->subscribe_in_air(
+            [writer, stream_stop, is_finished, subscribe_mutex](const bool in_air) {
 
             rpc::telemetry::InAirResponse rpc_response;
         
@@ -2404,39 +2433,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_in_air(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_in_air(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeLandedState(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeLandedStateRequest* /* request */, grpc::ServerWriter<rpc::telemetry::LandedStateResponse>* writer) override
+    grpc::Status SubscribeLandedState(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeLandedStateRequest* /* request */, grpc::ServerWriter<rpc::telemetry::LandedStateResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::LandedStateHandle handle = _lazy_plugin.maybe_plugin()->subscribe_landed_state(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::LandedState landed_state) {
+        const mavsdk::Telemetry::LandedStateHandle handle = plugin->subscribe_landed_state(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::LandedState landed_state) {
 
             rpc::telemetry::LandedStateResponse rpc_response;
         
@@ -2446,39 +2488,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_landed_state(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_landed_state(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeArmed(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeArmedRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ArmedResponse>* writer) override
+    grpc::Status SubscribeArmed(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeArmedRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ArmedResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::ArmedHandle handle = _lazy_plugin.maybe_plugin()->subscribe_armed(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const bool armed) {
+        const mavsdk::Telemetry::ArmedHandle handle = plugin->subscribe_armed(
+            [writer, stream_stop, is_finished, subscribe_mutex](const bool armed) {
 
             rpc::telemetry::ArmedResponse rpc_response;
         
@@ -2488,39 +2543,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_armed(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_armed(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeVtolState(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeVtolStateRequest* /* request */, grpc::ServerWriter<rpc::telemetry::VtolStateResponse>* writer) override
+    grpc::Status SubscribeVtolState(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeVtolStateRequest* /* request */, grpc::ServerWriter<rpc::telemetry::VtolStateResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::VtolStateHandle handle = _lazy_plugin.maybe_plugin()->subscribe_vtol_state(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::VtolState vtol_state) {
+        const mavsdk::Telemetry::VtolStateHandle handle = plugin->subscribe_vtol_state(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::VtolState vtol_state) {
 
             rpc::telemetry::VtolStateResponse rpc_response;
         
@@ -2530,39 +2598,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_vtol_state(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_vtol_state(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeAttitudeQuaternion(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeAttitudeQuaternionRequest* /* request */, grpc::ServerWriter<rpc::telemetry::AttitudeQuaternionResponse>* writer) override
+    grpc::Status SubscribeAttitudeQuaternion(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeAttitudeQuaternionRequest* /* request */, grpc::ServerWriter<rpc::telemetry::AttitudeQuaternionResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::AttitudeQuaternionHandle handle = _lazy_plugin.maybe_plugin()->subscribe_attitude_quaternion(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Quaternion attitude_quaternion) {
+        const mavsdk::Telemetry::AttitudeQuaternionHandle handle = plugin->subscribe_attitude_quaternion(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Quaternion attitude_quaternion) {
 
             rpc::telemetry::AttitudeQuaternionResponse rpc_response;
         
@@ -2572,39 +2653,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_attitude_quaternion(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_attitude_quaternion(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeAttitudeEuler(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeAttitudeEulerRequest* /* request */, grpc::ServerWriter<rpc::telemetry::AttitudeEulerResponse>* writer) override
+    grpc::Status SubscribeAttitudeEuler(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeAttitudeEulerRequest* /* request */, grpc::ServerWriter<rpc::telemetry::AttitudeEulerResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::AttitudeEulerHandle handle = _lazy_plugin.maybe_plugin()->subscribe_attitude_euler(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::EulerAngle attitude_euler) {
+        const mavsdk::Telemetry::AttitudeEulerHandle handle = plugin->subscribe_attitude_euler(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::EulerAngle attitude_euler) {
 
             rpc::telemetry::AttitudeEulerResponse rpc_response;
         
@@ -2614,39 +2708,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_attitude_euler(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_attitude_euler(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeAttitudeAngularVelocityBody(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeAttitudeAngularVelocityBodyRequest* /* request */, grpc::ServerWriter<rpc::telemetry::AttitudeAngularVelocityBodyResponse>* writer) override
+    grpc::Status SubscribeAttitudeAngularVelocityBody(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeAttitudeAngularVelocityBodyRequest* /* request */, grpc::ServerWriter<rpc::telemetry::AttitudeAngularVelocityBodyResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::AttitudeAngularVelocityBodyHandle handle = _lazy_plugin.maybe_plugin()->subscribe_attitude_angular_velocity_body(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::AngularVelocityBody attitude_angular_velocity_body) {
+        const mavsdk::Telemetry::AttitudeAngularVelocityBodyHandle handle = plugin->subscribe_attitude_angular_velocity_body(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::AngularVelocityBody attitude_angular_velocity_body) {
 
             rpc::telemetry::AttitudeAngularVelocityBodyResponse rpc_response;
         
@@ -2656,39 +2763,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_attitude_angular_velocity_body(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_attitude_angular_velocity_body(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeVelocityNed(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeVelocityNedRequest* /* request */, grpc::ServerWriter<rpc::telemetry::VelocityNedResponse>* writer) override
+    grpc::Status SubscribeVelocityNed(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeVelocityNedRequest* /* request */, grpc::ServerWriter<rpc::telemetry::VelocityNedResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::VelocityNedHandle handle = _lazy_plugin.maybe_plugin()->subscribe_velocity_ned(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::VelocityNed velocity_ned) {
+        const mavsdk::Telemetry::VelocityNedHandle handle = plugin->subscribe_velocity_ned(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::VelocityNed velocity_ned) {
 
             rpc::telemetry::VelocityNedResponse rpc_response;
         
@@ -2698,39 +2818,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_velocity_ned(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_velocity_ned(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeGpsInfo(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeGpsInfoRequest* /* request */, grpc::ServerWriter<rpc::telemetry::GpsInfoResponse>* writer) override
+    grpc::Status SubscribeGpsInfo(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeGpsInfoRequest* /* request */, grpc::ServerWriter<rpc::telemetry::GpsInfoResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::GpsInfoHandle handle = _lazy_plugin.maybe_plugin()->subscribe_gps_info(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::GpsInfo gps_info) {
+        const mavsdk::Telemetry::GpsInfoHandle handle = plugin->subscribe_gps_info(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::GpsInfo gps_info) {
 
             rpc::telemetry::GpsInfoResponse rpc_response;
         
@@ -2740,39 +2873,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_gps_info(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_gps_info(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeRawGps(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeRawGpsRequest* /* request */, grpc::ServerWriter<rpc::telemetry::RawGpsResponse>* writer) override
+    grpc::Status SubscribeRawGps(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeRawGpsRequest* /* request */, grpc::ServerWriter<rpc::telemetry::RawGpsResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::RawGpsHandle handle = _lazy_plugin.maybe_plugin()->subscribe_raw_gps(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::RawGps raw_gps) {
+        const mavsdk::Telemetry::RawGpsHandle handle = plugin->subscribe_raw_gps(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::RawGps raw_gps) {
 
             rpc::telemetry::RawGpsResponse rpc_response;
         
@@ -2782,39 +2928,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_raw_gps(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_raw_gps(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeBattery(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeBatteryRequest* /* request */, grpc::ServerWriter<rpc::telemetry::BatteryResponse>* writer) override
+    grpc::Status SubscribeBattery(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeBatteryRequest* /* request */, grpc::ServerWriter<rpc::telemetry::BatteryResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::BatteryHandle handle = _lazy_plugin.maybe_plugin()->subscribe_battery(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Battery battery) {
+        const mavsdk::Telemetry::BatteryHandle handle = plugin->subscribe_battery(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Battery battery) {
 
             rpc::telemetry::BatteryResponse rpc_response;
         
@@ -2824,39 +2983,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_battery(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_battery(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFlightMode(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeFlightModeRequest* /* request */, grpc::ServerWriter<rpc::telemetry::FlightModeResponse>* writer) override
+    grpc::Status SubscribeFlightMode(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeFlightModeRequest* /* request */, grpc::ServerWriter<rpc::telemetry::FlightModeResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::FlightModeHandle handle = _lazy_plugin.maybe_plugin()->subscribe_flight_mode(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::FlightMode flight_mode) {
+        const mavsdk::Telemetry::FlightModeHandle handle = plugin->subscribe_flight_mode(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::FlightMode flight_mode) {
 
             rpc::telemetry::FlightModeResponse rpc_response;
         
@@ -2866,39 +3038,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_flight_mode(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_flight_mode(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeHealth(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeHealthRequest* /* request */, grpc::ServerWriter<rpc::telemetry::HealthResponse>* writer) override
+    grpc::Status SubscribeHealth(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeHealthRequest* /* request */, grpc::ServerWriter<rpc::telemetry::HealthResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::HealthHandle handle = _lazy_plugin.maybe_plugin()->subscribe_health(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Health health) {
+        const mavsdk::Telemetry::HealthHandle handle = plugin->subscribe_health(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Health health) {
 
             rpc::telemetry::HealthResponse rpc_response;
         
@@ -2908,39 +3093,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_health(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_health(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeRcStatus(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeRcStatusRequest* /* request */, grpc::ServerWriter<rpc::telemetry::RcStatusResponse>* writer) override
+    grpc::Status SubscribeRcStatus(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeRcStatusRequest* /* request */, grpc::ServerWriter<rpc::telemetry::RcStatusResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::RcStatusHandle handle = _lazy_plugin.maybe_plugin()->subscribe_rc_status(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::RcStatus rc_status) {
+        const mavsdk::Telemetry::RcStatusHandle handle = plugin->subscribe_rc_status(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::RcStatus rc_status) {
 
             rpc::telemetry::RcStatusResponse rpc_response;
         
@@ -2950,39 +3148,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_rc_status(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_rc_status(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeStatusText(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeStatusTextRequest* /* request */, grpc::ServerWriter<rpc::telemetry::StatusTextResponse>* writer) override
+    grpc::Status SubscribeStatusText(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeStatusTextRequest* /* request */, grpc::ServerWriter<rpc::telemetry::StatusTextResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::StatusTextHandle handle = _lazy_plugin.maybe_plugin()->subscribe_status_text(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::StatusText status_text) {
+        const mavsdk::Telemetry::StatusTextHandle handle = plugin->subscribe_status_text(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::StatusText status_text) {
 
             rpc::telemetry::StatusTextResponse rpc_response;
         
@@ -2992,39 +3203,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_status_text(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_status_text(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeActuatorControlTarget(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeActuatorControlTargetRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ActuatorControlTargetResponse>* writer) override
+    grpc::Status SubscribeActuatorControlTarget(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeActuatorControlTargetRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ActuatorControlTargetResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::ActuatorControlTargetHandle handle = _lazy_plugin.maybe_plugin()->subscribe_actuator_control_target(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::ActuatorControlTarget actuator_control_target) {
+        const mavsdk::Telemetry::ActuatorControlTargetHandle handle = plugin->subscribe_actuator_control_target(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::ActuatorControlTarget actuator_control_target) {
 
             rpc::telemetry::ActuatorControlTargetResponse rpc_response;
         
@@ -3034,39 +3258,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_actuator_control_target(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_actuator_control_target(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeActuatorOutputStatus(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeActuatorOutputStatusRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ActuatorOutputStatusResponse>* writer) override
+    grpc::Status SubscribeActuatorOutputStatus(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeActuatorOutputStatusRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ActuatorOutputStatusResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::ActuatorOutputStatusHandle handle = _lazy_plugin.maybe_plugin()->subscribe_actuator_output_status(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::ActuatorOutputStatus actuator_output_status) {
+        const mavsdk::Telemetry::ActuatorOutputStatusHandle handle = plugin->subscribe_actuator_output_status(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::ActuatorOutputStatus actuator_output_status) {
 
             rpc::telemetry::ActuatorOutputStatusResponse rpc_response;
         
@@ -3076,39 +3313,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_actuator_output_status(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_actuator_output_status(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeOdometry(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeOdometryRequest* /* request */, grpc::ServerWriter<rpc::telemetry::OdometryResponse>* writer) override
+    grpc::Status SubscribeOdometry(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeOdometryRequest* /* request */, grpc::ServerWriter<rpc::telemetry::OdometryResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::OdometryHandle handle = _lazy_plugin.maybe_plugin()->subscribe_odometry(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Odometry odometry) {
+        const mavsdk::Telemetry::OdometryHandle handle = plugin->subscribe_odometry(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Odometry odometry) {
 
             rpc::telemetry::OdometryResponse rpc_response;
         
@@ -3118,39 +3368,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_odometry(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_odometry(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribePositionVelocityNed(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribePositionVelocityNedRequest* /* request */, grpc::ServerWriter<rpc::telemetry::PositionVelocityNedResponse>* writer) override
+    grpc::Status SubscribePositionVelocityNed(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribePositionVelocityNedRequest* /* request */, grpc::ServerWriter<rpc::telemetry::PositionVelocityNedResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::PositionVelocityNedHandle handle = _lazy_plugin.maybe_plugin()->subscribe_position_velocity_ned(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::PositionVelocityNed position_velocity_ned) {
+        const mavsdk::Telemetry::PositionVelocityNedHandle handle = plugin->subscribe_position_velocity_ned(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::PositionVelocityNed position_velocity_ned) {
 
             rpc::telemetry::PositionVelocityNedResponse rpc_response;
         
@@ -3160,39 +3423,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_position_velocity_ned(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_position_velocity_ned(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeGroundTruth(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeGroundTruthRequest* /* request */, grpc::ServerWriter<rpc::telemetry::GroundTruthResponse>* writer) override
+    grpc::Status SubscribeGroundTruth(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeGroundTruthRequest* /* request */, grpc::ServerWriter<rpc::telemetry::GroundTruthResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::GroundTruthHandle handle = _lazy_plugin.maybe_plugin()->subscribe_ground_truth(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::GroundTruth ground_truth) {
+        const mavsdk::Telemetry::GroundTruthHandle handle = plugin->subscribe_ground_truth(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::GroundTruth ground_truth) {
 
             rpc::telemetry::GroundTruthResponse rpc_response;
         
@@ -3202,39 +3478,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_ground_truth(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_ground_truth(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeFixedwingMetrics(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeFixedwingMetricsRequest* /* request */, grpc::ServerWriter<rpc::telemetry::FixedwingMetricsResponse>* writer) override
+    grpc::Status SubscribeFixedwingMetrics(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeFixedwingMetricsRequest* /* request */, grpc::ServerWriter<rpc::telemetry::FixedwingMetricsResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::FixedwingMetricsHandle handle = _lazy_plugin.maybe_plugin()->subscribe_fixedwing_metrics(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::FixedwingMetrics fixedwing_metrics) {
+        const mavsdk::Telemetry::FixedwingMetricsHandle handle = plugin->subscribe_fixedwing_metrics(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::FixedwingMetrics fixedwing_metrics) {
 
             rpc::telemetry::FixedwingMetricsResponse rpc_response;
         
@@ -3244,39 +3533,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_fixedwing_metrics(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_fixedwing_metrics(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeImu(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeImuRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ImuResponse>* writer) override
+    grpc::Status SubscribeImu(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeImuRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ImuResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::ImuHandle handle = _lazy_plugin.maybe_plugin()->subscribe_imu(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Imu imu) {
+        const mavsdk::Telemetry::ImuHandle handle = plugin->subscribe_imu(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Imu imu) {
 
             rpc::telemetry::ImuResponse rpc_response;
         
@@ -3286,39 +3588,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_imu(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_imu(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeScaledImu(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeScaledImuRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ScaledImuResponse>* writer) override
+    grpc::Status SubscribeScaledImu(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeScaledImuRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ScaledImuResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::ScaledImuHandle handle = _lazy_plugin.maybe_plugin()->subscribe_scaled_imu(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Imu scaled_imu) {
+        const mavsdk::Telemetry::ScaledImuHandle handle = plugin->subscribe_scaled_imu(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Imu scaled_imu) {
 
             rpc::telemetry::ScaledImuResponse rpc_response;
         
@@ -3328,39 +3643,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_scaled_imu(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_scaled_imu(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeRawImu(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeRawImuRequest* /* request */, grpc::ServerWriter<rpc::telemetry::RawImuResponse>* writer) override
+    grpc::Status SubscribeRawImu(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeRawImuRequest* /* request */, grpc::ServerWriter<rpc::telemetry::RawImuResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::RawImuHandle handle = _lazy_plugin.maybe_plugin()->subscribe_raw_imu(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Imu raw_imu) {
+        const mavsdk::Telemetry::RawImuHandle handle = plugin->subscribe_raw_imu(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Imu raw_imu) {
 
             rpc::telemetry::RawImuResponse rpc_response;
         
@@ -3370,39 +3698,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_raw_imu(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_raw_imu(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeHealthAllOk(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeHealthAllOkRequest* /* request */, grpc::ServerWriter<rpc::telemetry::HealthAllOkResponse>* writer) override
+    grpc::Status SubscribeHealthAllOk(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeHealthAllOkRequest* /* request */, grpc::ServerWriter<rpc::telemetry::HealthAllOkResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::HealthAllOkHandle handle = _lazy_plugin.maybe_plugin()->subscribe_health_all_ok(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const bool health_all_ok) {
+        const mavsdk::Telemetry::HealthAllOkHandle handle = plugin->subscribe_health_all_ok(
+            [writer, stream_stop, is_finished, subscribe_mutex](const bool health_all_ok) {
 
             rpc::telemetry::HealthAllOkResponse rpc_response;
         
@@ -3412,39 +3753,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_health_all_ok(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_health_all_ok(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeUnixEpochTime(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeUnixEpochTimeRequest* /* request */, grpc::ServerWriter<rpc::telemetry::UnixEpochTimeResponse>* writer) override
+    grpc::Status SubscribeUnixEpochTime(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeUnixEpochTimeRequest* /* request */, grpc::ServerWriter<rpc::telemetry::UnixEpochTimeResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::UnixEpochTimeHandle handle = _lazy_plugin.maybe_plugin()->subscribe_unix_epoch_time(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const uint64_t unix_epoch_time) {
+        const mavsdk::Telemetry::UnixEpochTimeHandle handle = plugin->subscribe_unix_epoch_time(
+            [writer, stream_stop, is_finished, subscribe_mutex](const uint64_t unix_epoch_time) {
 
             rpc::telemetry::UnixEpochTimeResponse rpc_response;
         
@@ -3454,39 +3808,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_unix_epoch_time(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_unix_epoch_time(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeDistanceSensor(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeDistanceSensorRequest* /* request */, grpc::ServerWriter<rpc::telemetry::DistanceSensorResponse>* writer) override
+    grpc::Status SubscribeDistanceSensor(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeDistanceSensorRequest* /* request */, grpc::ServerWriter<rpc::telemetry::DistanceSensorResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::DistanceSensorHandle handle = _lazy_plugin.maybe_plugin()->subscribe_distance_sensor(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::DistanceSensor distance_sensor) {
+        const mavsdk::Telemetry::DistanceSensorHandle handle = plugin->subscribe_distance_sensor(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::DistanceSensor distance_sensor) {
 
             rpc::telemetry::DistanceSensorResponse rpc_response;
         
@@ -3496,39 +3863,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_distance_sensor(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_distance_sensor(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeScaledPressure(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeScaledPressureRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ScaledPressureResponse>* writer) override
+    grpc::Status SubscribeScaledPressure(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeScaledPressureRequest* /* request */, grpc::ServerWriter<rpc::telemetry::ScaledPressureResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::ScaledPressureHandle handle = _lazy_plugin.maybe_plugin()->subscribe_scaled_pressure(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::ScaledPressure scaled_pressure) {
+        const mavsdk::Telemetry::ScaledPressureHandle handle = plugin->subscribe_scaled_pressure(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::ScaledPressure scaled_pressure) {
 
             rpc::telemetry::ScaledPressureResponse rpc_response;
         
@@ -3538,39 +3918,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_scaled_pressure(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_scaled_pressure(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeHeading(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeHeadingRequest* /* request */, grpc::ServerWriter<rpc::telemetry::HeadingResponse>* writer) override
+    grpc::Status SubscribeHeading(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeHeadingRequest* /* request */, grpc::ServerWriter<rpc::telemetry::HeadingResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::HeadingHandle handle = _lazy_plugin.maybe_plugin()->subscribe_heading(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Heading heading) {
+        const mavsdk::Telemetry::HeadingHandle handle = plugin->subscribe_heading(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Heading heading) {
 
             rpc::telemetry::HeadingResponse rpc_response;
         
@@ -3580,39 +3973,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_heading(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_heading(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeAltitude(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeAltitudeRequest* /* request */, grpc::ServerWriter<rpc::telemetry::AltitudeResponse>* writer) override
+    grpc::Status SubscribeAltitude(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeAltitudeRequest* /* request */, grpc::ServerWriter<rpc::telemetry::AltitudeResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::AltitudeHandle handle = _lazy_plugin.maybe_plugin()->subscribe_altitude(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Altitude altitude) {
+        const mavsdk::Telemetry::AltitudeHandle handle = plugin->subscribe_altitude(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Altitude altitude) {
 
             rpc::telemetry::AltitudeResponse rpc_response;
         
@@ -3622,39 +4028,52 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_altitude(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_altitude(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
 
-    grpc::Status SubscribeWind(grpc::ServerContext* /* context */, const mavsdk::rpc::telemetry::SubscribeWindRequest* /* request */, grpc::ServerWriter<rpc::telemetry::WindResponse>* writer) override
+    grpc::Status SubscribeWind(grpc::ServerContext* context, const mavsdk::rpc::telemetry::SubscribeWindRequest* /* request */, grpc::ServerWriter<rpc::telemetry::WindResponse>* writer) override
     {
-        if (_lazy_plugin.maybe_plugin() == nullptr) {
+        auto* plugin = _lazy_plugin.maybe_plugin();
+        if (plugin == nullptr) {
             
             return grpc::Status::OK;
         }
 
-        auto stream_closed_promise = std::make_shared<std::promise<void>>();
-        auto stream_closed_future = stream_closed_promise->get_future();
-        register_stream_stop_promise(stream_closed_promise);
+        auto stream_stop = std::make_shared<StreamStop>();
+        register_stream_stop(stream_stop);
 
         auto is_finished = std::make_shared<bool>(false);
         auto subscribe_mutex = std::make_shared<std::mutex>();
 
-        const mavsdk::Telemetry::WindHandle handle = _lazy_plugin.maybe_plugin()->subscribe_wind(
-            [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex, &handle](const mavsdk::Telemetry::Wind wind) {
+        const mavsdk::Telemetry::WindHandle handle = plugin->subscribe_wind(
+            [writer, stream_stop, is_finished, subscribe_mutex](const mavsdk::Telemetry::Wind wind) {
 
             rpc::telemetry::WindResponse rpc_response;
         
@@ -3664,19 +4083,32 @@ public:
         
 
             std::unique_lock<std::mutex> lock(*subscribe_mutex);
-            if (!*is_finished && !writer->Write(rpc_response)) {
-                
-                _lazy_plugin.maybe_plugin()->unsubscribe_wind(handle);
-                
+            if (*is_finished) {
+                return;
+            }
+            if (!writer->Write(rpc_response)) {
                 *is_finished = true;
-                unregister_stream_stop_promise(stream_closed_promise);
-                stream_closed_promise->set_value();
+                lock.unlock();
+                stream_stop->stop();
             }
         });
 
-        stream_closed_future.wait();
-        std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        *is_finished = true;
+        {
+            std::unique_lock<std::mutex> lock(stream_stop->mutex);
+            while (!stream_stop->stopped) {
+                if (context != nullptr && context->IsCancelled()) {
+                    break;
+                }
+                stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+            }
+        }
+
+        {
+            std::unique_lock<std::mutex> lock(*subscribe_mutex);
+            *is_finished = true;
+        }
+        plugin->unsubscribe_wind(handle);
+        unregister_stream_stop(stream_stop);
 
         return grpc::Status::OK;
     }
@@ -4537,45 +4969,75 @@ public:
 
 
     void stop() {
-        _stopped.store(true);
-        std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-        for (auto& prom : _stream_stop_promises) {
-            if (auto handle = prom.lock()) {
-                handle->set_value();
+        std::vector<std::shared_ptr<StreamStop>> stops;
+        {
+            std::lock_guard<std::mutex> lock(_stream_stop_mutex);
+            _stopped = true;
+            stops.reserve(_stream_stops.size());
+            for (const auto& weak_stop : _stream_stops) {
+                if (auto stop_state = weak_stop.lock()) {
+                    stops.push_back(std::move(stop_state));
+                }
             }
+            _stream_stops.clear();
+        }
+        for (const auto& stop_state : stops) {
+            stop_state->stop();
         }
     }
 
 private:
-    void register_stream_stop_promise(std::weak_ptr<std::promise<void>> prom) {
-        // If we have already stopped, set promise immediately and don't add it to list.
-        if (_stopped.load()) {
-            if (auto handle = prom.lock()) {
-                handle->set_value();
+    struct StreamStop {
+        std::mutex mutex{};
+        std::condition_variable cv{};
+        bool stopped{false};
+
+        void stop()
+        {
+            {
+                std::lock_guard<std::mutex> lock(mutex);
+                stopped = true;
             }
-        } else {
+            cv.notify_all();
+        }
+    };
+
+    void register_stream_stop(const std::shared_ptr<StreamStop>& stream_stop)
+    {
+        bool already_stopped = false;
+        {
             std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-            _stream_stop_promises.push_back(prom);
+            if (_stopped) {
+                already_stopped = true;
+            } else {
+                _stream_stops.push_back(stream_stop);
+            }
+        }
+        if (already_stopped) {
+            stream_stop->stop();
         }
     }
 
-    void unregister_stream_stop_promise(std::shared_ptr<std::promise<void>> prom) {
+    void unregister_stream_stop(const std::shared_ptr<StreamStop>& stream_stop)
+    {
         std::lock_guard<std::mutex> lock(_stream_stop_mutex);
-        for (auto it = _stream_stop_promises.begin(); it != _stream_stop_promises.end(); /* ++it */) {
-            if (it->lock() == prom) {
-                it = _stream_stop_promises.erase(it);
-            } else {
-                ++it;
-            }
-        }
+        _stream_stops.erase(
+            std::remove_if(
+                _stream_stops.begin(),
+                _stream_stops.end(),
+                [&stream_stop](const std::weak_ptr<StreamStop>& candidate) {
+                    auto locked = candidate.lock();
+                    return !locked || locked == stream_stop;
+                }),
+            _stream_stops.end());
     }
 
 
     LazyPlugin& _lazy_plugin;
 
-    std::atomic<bool> _stopped{false};
     std::mutex _stream_stop_mutex{};
-    std::vector<std::weak_ptr<std::promise<void>>> _stream_stop_promises {};
+    bool _stopped{false};
+    std::vector<std::weak_ptr<StreamStop>> _stream_stops{};
 };
 
 } // namespace mavsdk_server
