@@ -126,15 +126,6 @@ jobs:
           name: mavsdk_server_macos_${{ matrix.architecture }}
           path: cpp/build/macos/install/bin/mavsdk_server
           retention-days: 2
-      - name: Publish mavsdk_server_macos to github release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') && matrix.build-framework == 'OFF' }}
-        uses: svenstaro/upload-release-action@v1-release
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: cpp/build/macos/install/bin/mavsdk_server
-          asset_name: mavsdk_server_macos_${{ matrix.architecture }}
-          tag: ${{ github.ref }}
-          overwrite: true
       - name: build mavsdk wheel
         if: ${{ matrix.build-framework == 'OFF' }}
         working-directory: .
@@ -152,15 +143,6 @@ jobs:
           name: mavsdk_wheel_macos_${{ matrix.architecture }}
           path: py/mavsdk/wheelhouse/*.whl
           retention-days: 2
-      - name: Publish mavsdk wheel to release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') && matrix.build-framework == 'OFF' }}
-        uses: svenstaro/upload-release-action@v1-release
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file_glob: true
-          file: py/mavsdk/wheelhouse/*.whl
-          tag: ${{ github.ref }}
-          overwrite: true
       - name: collect debug symbols
         if: ${{ matrix.build-framework == 'OFF' }}
         working-directory: .
@@ -176,15 +158,6 @@ jobs:
           name: mavsdk_debug_symbols_macos_${{ matrix.architecture }}
           path: mavsdk-debug-symbols-${{ matrix.python_plat_name }}.tar.gz
           retention-days: 2
-      - name: Publish debug symbols to release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') && matrix.build-framework == 'OFF' }}
-        uses: svenstaro/upload-release-action@v1-release
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: mavsdk-debug-symbols-${{ matrix.python_plat_name }}.tar.gz
-          asset_name: mavsdk-debug-symbols-${{ matrix.python_plat_name }}.tar.gz
-          tag: ${{ github.ref }}
-          overwrite: true
 
   iOS:
     name: ${{ matrix.name }}
@@ -306,23 +279,43 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: mavsdk_server.xcframework
-          path: ./cpp/build/mavsdk_server.xcframework
+          path: |
+            ./cpp/build/mavsdk_server.xcframework.zip
+            ./cpp/build/mavsdk_server.xcframework.zip.sha256
+          if-no-files-found: error
           retention-days: 2
-      - name: Publish xcframework
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: svenstaro/upload-release-action@v1-release
+
+  release:
+    name: Publish release
+    needs: [macOS, iOS-XCFramework]
+    # Publish what is there, even if one of the platforms failed.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: 'mavsdk_{wheel_macos_*,debug_symbols_macos_*,server_macos_x64,server_macos_arm64,server.xcframework}'
+          path: artifacts
+      - name: collect release files
+        run: |
+          shopt -s nullglob
+          mkdir release
+          for file in artifacts/*/*.{whl,tar.gz,zip,sha256}; do
+            cp "$file" release/
+          done
+          for file in artifacts/*/mavsdk_server; do
+            cp "$file" "release/$(basename "$(dirname "$file")")"
+          done
+          ls -l release
+      - uses: svenstaro/upload-release-action@v1-release
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: 'cpp/build/mavsdk_server.xcframework.zip'
-          asset_name: 'mavsdk_server.xcframework.zip'
-          tag: ${{ github.ref }}
-          overwrite: true
-      - name: Publish xcframework checksum
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: svenstaro/upload-release-action@v1-release
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: 'cpp/build/mavsdk_server.xcframework.zip.sha256'
-          asset_name: 'mavsdk_server.xcframework.zip.sha256'
+          file_glob: true
+          file: 'release/*'
           tag: ${{ github.ref }}
           overwrite: true
