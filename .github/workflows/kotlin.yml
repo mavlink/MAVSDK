@@ -142,9 +142,6 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: Free Disk Space
-        uses: jlumbroso/free-disk-space@v1.3.1
-        continue-on-error: true
       # Generated from the repository root, so /work inside the container maps
       # to the root and can reach cpp/, c/ and jni/ in one pass.
       - name: setup dockcross
