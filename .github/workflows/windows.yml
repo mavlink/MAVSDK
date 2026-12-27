@@ -79,6 +79,7 @@ jobs:
           -DCMAKE_INSTALL_PREFIX=install
           -DBUILD_MAVSDK_SERVER=ON
           -DBUILD_SHARED_LIBS=OFF
+          -DBUILD_TESTING=OFF
           -DWERROR=ON
           ${{ matrix.toolchain }}
           ${{ matrix.toolchain_file && format('-DCMAKE_TOOLCHAIN_FILE="{0}"', matrix.toolchain_file) || '' }}
