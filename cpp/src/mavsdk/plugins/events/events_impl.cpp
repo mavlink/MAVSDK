@@ -65,11 +65,15 @@ void EventsImpl::deinit()
     _system_impl->unregister_all_mavlink_message_handlers_blocking(&_current_mode_cookie);
     _system_impl->unregister_all_mavlink_message_handlers_blocking(&_heartbeat_mode_cookie);
 
-    // Clear all EventHandlers - their destructors will unregister message handlers
-    {
-        const std::lock_guard lg{_mutex};
-        _events.clear();
-    }
+    // Clear all EventHandlers. Their destructors unregister message handlers and wait for the
+    // io thread, whose callbacks take _mutex, so we must not wait while holding it. On the io
+    // thread itself there is nothing to wait for. See THREADING.md.
+    _system_impl->run_on_io_thread(
+        [this]() {
+            const std::lock_guard lg{_mutex};
+            _events.clear();
+        },
+        true);
 }
 
 void EventsImpl::enable() {}
