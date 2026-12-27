@@ -88,7 +88,8 @@ jobs:
     container:
       image: docker.io/mavsdk/mavsdk-ubuntu-26.04:${{ needs.check-docker-changes.outputs.docker_tag }}
       # TSan re-execs with ASLR disabled, which the default seccomp profile blocks.
-      options: --security-opt seccomp=unconfined
+      # The capabilities are for the network namespaces of the system tests.
+      options: --security-opt seccomp=unconfined --cap-add SYS_ADMIN --cap-add NET_ADMIN
     env:
       CC: ${{ matrix.cc }}
       CXX: ${{ matrix.cxx }}
@@ -116,7 +117,7 @@ jobs:
       - name: unit tests
         run: ./build/debug/src/unit_tests/unit_tests_runner
       - name: system tests
-        run: ./build/debug/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build/debug/src/system_tests/system_tests_runner
         timeout-minutes: 15
 
   ubuntu-superbuild:
@@ -187,7 +188,7 @@ jobs:
         env:
           MALLOC_PERTURB_: "165"
       - name: system tests
-        run: ./build/release/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build/release/src/system_tests/system_tests_runner
         timeout-minutes: 15
         env:
           MALLOC_PERTURB_: "165"
@@ -292,7 +293,7 @@ jobs:
       - name: unit tests
         run: ./build-release/src/unit_tests/unit_tests_runner
       - name: system tests
-        run: ./build-release/src/system_tests/system_tests_runner
+        run: sudo tools/run_system_tests.sh build-release/src/system_tests/system_tests_runner
         timeout-minutes: 15
 
   proto-submodule-on-main:
@@ -422,7 +423,7 @@ jobs:
         env:
           MALLOC_PERTURB_: "165"
       - name: system tests
-        run: ./build/release/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build/release/src/system_tests/system_tests_runner
         timeout-minutes: 15
         env:
           MALLOC_PERTURB_: "165"
@@ -535,7 +536,10 @@ jobs:
   alpine-linux:
     name: alpine 3.19.0 (musl)
     runs-on: ubuntu-26.04
-    container: alpine:3.19.0
+    container:
+      image: alpine:3.19.0
+      # For the network namespaces of the system tests.
+      options: --cap-add SYS_ADMIN --cap-add NET_ADMIN
     steps:
       - name: install tools
         working-directory: .
@@ -561,7 +565,7 @@ jobs:
       - name: unit tests
         run: ./build/release/src/unit_tests/unit_tests_runner
       - name: system tests
-        run: ./build/release/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build/release/src/system_tests/system_tests_runner
         timeout-minutes: 15
       - name: test (mavsdk_server)
         run: ./build/release/src/mavsdk_server/test/unit_tests_mavsdk_server
