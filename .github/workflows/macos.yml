@@ -63,6 +63,10 @@ jobs:
         with:
           name: macOS-${{ matrix.architecture }}
           path: ./cpp/build/macos/third_party/install
+      - uses: ./.github/actions/setup-ccache
+        id: ccache
+        with:
+          name: macOS-${{ matrix.architecture }}-framework-${{ matrix.build-framework }}
       - name: set SDKROOT value
         run: echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> $GITHUB_ENV
       - name: configure
@@ -76,6 +80,11 @@ jobs:
           key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/macos -j$(sysctl -n hw.ncpu) --target install
+      - uses: actions/cache/save@v5
+        if: ${{ github.ref == 'refs/heads/main' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: ./.ccache
+          key: ${{ steps.ccache.outputs.key }}
       - name: unit tests
         if: ${{ matrix.build-framework == 'OFF' }}
         run: ./build/macos/src/unit_tests/unit_tests_runner

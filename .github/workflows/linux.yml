@@ -165,6 +165,10 @@ jobs:
         with:
           name: ubuntu-superbuild-${{ matrix.ubuntu_version }}-${{ matrix.cc }}
           path: ./cpp/build/release/third_party/install
+      - uses: ./.github/actions/setup-ccache
+        id: ccache
+        with:
+          name: ubuntu-superbuild-${{ matrix.ubuntu_version }}-${{ matrix.cc }}
       - name: configure
         run: |
           export CC=${{ matrix.cc }}
@@ -177,6 +181,11 @@ jobs:
           key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/release -j$(nproc)
+      - uses: actions/cache/save@v5
+        if: ${{ github.ref == 'refs/heads/main' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: ./.ccache
+          key: ${{ steps.ccache.outputs.key }}
       - name: install
         run: cmake --build build/release --target install
       - name: configure examples
@@ -553,6 +562,10 @@ jobs:
         with:
           name: alpine-linux
           path: ./cpp/build/release/third_party/install
+      - uses: ./.github/actions/setup-ccache
+        id: ccache
+        with:
+          name: alpine-linux
       - name: configure
         run: cmake $superbuild -DCMAKE_BUILD_TYPE=Release -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_MAVSDK_SERVER=ON -DCMAKE_INSTALL_PREFIX=install -DWERROR=ON -Bbuild/release -H.
       - uses: actions/cache/save@v5
@@ -562,6 +575,11 @@ jobs:
           key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/release --target install -- -j$(nproc)
+      - uses: actions/cache/save@v5
+        if: ${{ github.ref == 'refs/heads/main' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: ./.ccache
+          key: ${{ steps.ccache.outputs.key }}
       - name: unit tests
         run: ./build/release/src/unit_tests/unit_tests_runner
       - name: system tests
