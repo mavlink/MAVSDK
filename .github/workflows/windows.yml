@@ -168,37 +168,35 @@ jobs:
 
   Windows-mavsdk-library-builds:
     name: Windows mavsdk library build (${{ matrix.arch }}-${{ matrix.config }})
-    runs-on: windows-2025
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: x64
+            runner: windows-2025
             arch: x64
             config: Debug
-            toolchain: ''
           - platform: x64
+            runner: windows-2025
             arch: x64
             config: RelWithDebInfo
-            toolchain: ''
           - platform: Win32
+            runner: windows-2025
             arch: x86
             config: Debug
-            toolchain: ''
           - platform: Win32
+            runner: windows-2025
             arch: x86
             config: RelWithDebInfo
-            toolchain: ''
           - platform: ARM64
+            runner: windows-11-arm
             arch: arm64
             config: Debug
-            toolchain: ''
-            toolchain_file: cmake\\win-arm64-toolchain.cmake
           - platform: ARM64
+            runner: windows-11-arm
             arch: arm64
             config: RelWithDebInfo
-            toolchain: ''
-            toolchain_file: cmake\\win-arm64-toolchain.cmake
     steps:
       - uses: actions/checkout@v6
         with:
@@ -230,8 +228,6 @@ jobs:
           -DBUILD_MAVSDK_SERVER=OFF
           -DBUILD_SHARED_LIBS=ON
           -DWERROR=ON
-          ${{ matrix.toolchain }}
-          ${{ matrix.toolchain_file && format('-DCMAKE_TOOLCHAIN_FILE="{0}"', matrix.toolchain_file) || '' }}
           -Bbuild
           -S.
       - uses: actions/cache/save@v5
@@ -242,13 +238,10 @@ jobs:
       - name: build
         run: cmake --build build -j4 --config ${{ matrix.config }} --target install
       - name: unit tests
-        # The arm64 build is cross-compiled, so we can't run it here.
-        if: matrix.arch != 'arm64'
         run: |
           $env:PATH = "$PWD\install\bin;$env:PATH"
           .\build\src\unit_tests\${{ matrix.config }}\unit_tests_runner.exe
       - name: system tests
-        if: matrix.arch != 'arm64'
         timeout-minutes: 10
         run: |
           $env:PATH = "$PWD\install\bin;$env:PATH"
@@ -270,60 +263,6 @@ jobs:
           asset_name: mavsdk-windows-${{ matrix.arch }}-${{ matrix.config }}.zip
           tag: ${{ github.ref }}
           overwrite: true
-
-  Windows-arm64-tests:
-    name: Windows arm64 tests (${{ matrix.config }})
-    runs-on: windows-11-arm
-    strategy:
-      fail-fast: false
-      matrix:
-        config: [Debug, RelWithDebInfo]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-          fetch-depth: 0
-      - name: git get version tags
-        run: git fetch --tags
-      - uses: actions/cache/restore@v5
-        id: cache
-        with:
-          path: ./cpp/build/third_party/install
-          key: ${{ github.job }}-arm64-${{ matrix.config }}-${{ hashFiles('./cpp/third_party/**') }}-1
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-            echo "superbuild=-DSUPERBUILD=OFF" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-            echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/third_party/install" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: configure
-        # The platform is what openssl uses to pick its target, so set it even though
-        # it is what we would build natively anyway.
-        run: cmake -A ARM64
-          $env:superbuild
-          $env:cmake_prefix_path
-          -DCMAKE_BUILD_TYPE=${{ matrix.config }}
-          -DCMAKE_INSTALL_PREFIX=install
-          -DBUILD_MAVSDK_SERVER=OFF
-          -DBUILD_SHARED_LIBS=ON
-          -DWERROR=ON
-          -Bbuild
-          -S.
-      - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
-        with:
-          path: ./cpp/build/third_party/install
-          key: ${{ github.job }}-arm64-${{ matrix.config }}-${{ hashFiles('./cpp/third_party/**') }}-1
-      - name: build
-        run: cmake --build build -j4 --config ${{ matrix.config }} --target install
-      - name: unit tests
-        run: |
-          $env:PATH = "$PWD\install\bin;$env:PATH"
-          .\build\src\unit_tests\${{ matrix.config }}\unit_tests_runner.exe
-      - name: system tests
-        timeout-minutes: 10
-        run: |
-          $env:PATH = "$PWD\install\bin;$env:PATH"
-          .\build\src\system_tests\${{ matrix.config }}\system_tests_runner.exe
 
   Windows-mavsdk-library-combine:
     name: Combine Windows mavsdk library artifacts
