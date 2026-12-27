@@ -258,6 +258,20 @@ TEST(Camera, SettingsAsync)
 
     ASSERT_EQ(camera.camera_list().cameras.size(), 1);
 
+    // Wait for the camera definition, otherwise the settings are still unavailable. It only
+    // arrives right away if a previous test has already put it in the cache.
+    auto possible_setting_options_result = Camera::Result::Unknown;
+    for (unsigned i = 0; i < 50; ++i) {
+        possible_setting_options_result =
+            camera.get_possible_setting_options(camera.camera_list().cameras[0].component_id).first;
+        if (possible_setting_options_result == Camera::Result::Success) {
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    }
+
+    ASSERT_EQ(possible_setting_options_result, Camera::Result::Success);
+
     auto prom_found_wb_temp = std::make_shared<std::promise<void>>();
     auto fut_found_wb_temp = prom_found_wb_temp->get_future();
     auto flag_found_wb_temp = std::make_shared<std::once_flag>();
