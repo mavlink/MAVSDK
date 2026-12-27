@@ -2,7 +2,7 @@ name: Set up build
 description: >
   Prepare the git checkout for the version lookup and restore the third party
   dependencies. Run the build with $superbuild on the cmake command line, so that
-  the dependencies are only built if they could not be restored.
+  only the dependencies that could not be restored are built.
 
   Saving the cache is up to the caller, right after the configure step, because
   that is what builds the dependencies.
@@ -40,8 +40,16 @@ runs:
       with:
         path: ${{ inputs.path }}
         key: deps-${{ inputs.name }}-${{ hashFiles('./cpp/third_party/**') }}
+        # A pull request that changes some dependencies starts from the ones of the
+        # main branch. The main branch itself always builds from scratch, so that
+        # nothing outdated piles up in the cache.
+        restore-keys: ${{ github.event_name == 'pull_request' && format('deps-{0}-', inputs.name) || '' }}
     # CMake finds the dependencies in the build directory by itself.
     - name: disable superbuild on cache hit
       if: steps.cache.outputs.cache-hit == 'true'
       shell: bash
       run: echo "superbuild=-DSUPERBUILD=OFF" >> "$GITHUB_ENV"
+    - name: only build changed dependencies on partial cache hit
+      if: steps.cache.outputs.cache-hit != 'true' && steps.cache.outputs.cache-matched-key != ''
+      shell: bash
+      run: echo "superbuild=-DSUPERBUILD_SKIP_UNCHANGED=ON" >> "$GITHUB_ENV"
