@@ -237,6 +237,10 @@ jobs:
           cd kt/examples/cli-jvm
           ./gradlew run --args="Telemetry" --console=plain 2>&1 | tee run.log
           grep -q "Loaded libmavsdk_jni from resources: /native/linux-x86_64/" run.log
+      # setup-gradle caches these separately on every change, which takes up several
+      # GB of the repository's cache space. Gradle recreates them quickly.
+      - name: keep Gradle transforms out of the cache
+        run: rm -rf ~/.gradle/caches/*/transforms ~/.gradle/caches/transforms-*
       - name: upload jvm jar
         uses: actions/upload-artifact@v4
         with:
@@ -279,6 +283,10 @@ jobs:
         run: |
           cd kt/mavsdk-kotlin
           ./gradlew assembleAndroidMain
+      # setup-gradle caches these separately on every change, which takes up several
+      # GB of the repository's cache space. Gradle recreates them quickly.
+      - name: keep Gradle transforms out of the cache
+        run: rm -rf ~/.gradle/caches/*/transforms ~/.gradle/caches/transforms-*
       - name: upload AAR
         uses: actions/upload-artifact@v4
         with:
@@ -355,3 +363,7 @@ jobs:
           echo "Publishing $VERSION_NAME"
           cd kt/mavsdk-kotlin
           ./gradlew publishAndReleaseToMavenCentral -PVERSION_NAME="$VERSION_NAME"
+      # setup-gradle caches these separately on every change, which takes up several
+      # GB of the repository's cache space. Gradle recreates them quickly.
+      - name: keep Gradle transforms out of the cache
+        run: rm -rf ~/.gradle/caches/*/transforms ~/.gradle/caches/transforms-*
