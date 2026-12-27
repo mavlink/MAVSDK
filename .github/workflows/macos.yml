@@ -58,27 +58,22 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: macOS-${{ matrix.architecture }}
           path: ./cpp/build/macos/third_party/install
-          key: ${{ github.job }}-${{ matrix.architecture }}-${{ hashFiles('./cpp/third_party/**') }}-3
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/macos/third_party/install" >> $GITHUB_ENV
       - name: set SDKROOT value
         run: echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> $GITHUB_ENV
       - name: configure
-        run: cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/macos/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DMACOS_FRAMEWORK=${{ matrix.build-framework }} -DBUILD_TESTING=${{ matrix.build-framework == 'ON' && 'OFF' || 'ON' }} -DWERROR=ON -DENABLE_CPPTRACE=On -Bbuild/macos -H.
+        run: cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/macos/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DMACOS_FRAMEWORK=${{ matrix.build-framework }} -DBUILD_TESTING=${{ matrix.build-framework == 'ON' && 'OFF' || 'ON' }} -DWERROR=ON -DENABLE_CPPTRACE=On -Bbuild/macos -H.
       # The framework jobs build without gtest, so only the others may save the
       # cache that they share.
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' && matrix.build-framework == 'OFF' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' && matrix.build-framework == 'OFF' }}
         with:
           path: ./cpp/build/macos/third_party/install
-          key: ${{ github.job }}-${{ matrix.architecture }}-${{ hashFiles('./cpp/third_party/**') }}-3
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/macos -j$(sysctl -n hw.ncpu) --target install
       - name: unit tests
@@ -208,16 +203,11 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: iOS-${{ matrix.name }}-${{ hashFiles('./cpp/cmake/ios.toolchain.cmake') }}
           path: ./cpp/build/${{ matrix.name }}/third_party/install
-          key: ${{ github.job }}-${{ matrix.name }}-${{ hashFiles('./cpp/third_party/**', './cpp/cmake/ios.toolchain.cmake') }}-3
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/${{ matrix.name }}/third_party/install" >> $GITHUB_ENV
       - name: set SDK-related environment variables (for non-cmake deps)
         run: |
           echo "SDKROOT=$(xcrun --sdk ${{ matrix.sdk }} --show-sdk-path)" >> $GITHUB_ENV
@@ -227,12 +217,12 @@ jobs:
           python3 -m pip install wheel
           python3 -m pip install future
       - name: configure
-        run: cmake $superbuild $cmake_prefix_path -DENABLE_STRICT_TRY_COMPILE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/ios.toolchain.cmake -DENABLE_BITCODE=Off -DPLATFORM=${{ matrix.platform }} -DDEPLOYMENT_TARGET=14.0 -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DWERROR=ON -Bbuild/${{ matrix.name }} -H.
+        run: cmake $superbuild -DENABLE_STRICT_TRY_COMPILE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_TOOLCHAIN_FILE=$(pwd)/cmake/ios.toolchain.cmake -DENABLE_BITCODE=Off -DPLATFORM=${{ matrix.platform }} -DDEPLOYMENT_TARGET=14.0 -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DWERROR=ON -Bbuild/${{ matrix.name }} -H.
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/${{ matrix.name }}/third_party/install
-          key: ${{ github.job }}-${{ matrix.name }}-${{ hashFiles('./cpp/third_party/**', './cpp/cmake/ios.toolchain.cmake') }}-3
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/${{ matrix.name }} -j$(sysctl -n hw.ncpu)
       - name: Generate framework dSYM
