@@ -30,7 +30,7 @@ public:
     std::pair<Events::Result, Events::HealthAndArmingCheckReport>
     get_health_and_arming_checks_report();
 
-    void set_metadata(uint8_t compid, const std::string& metadata_json);
+    void set_parser(uint8_t compid, std::shared_ptr<events::parser::Parser> parser);
 
 private:
     void handle_event(uint8_t compid, std::unique_ptr<events::parser::ParsedEvent> event);
