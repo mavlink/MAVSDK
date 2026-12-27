@@ -184,7 +184,7 @@ jobs:
 
   iOS:
     name: ${{ matrix.name }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
@@ -192,15 +192,12 @@ jobs:
           - name: ios
             platform: OS64
             sdk: iphoneos
-            runner: macos-15
           - name: ios_simulator_x64
             platform: SIMULATOR64
             sdk: iphonesimulator
-            runner: macos-15-intel
           - name: ios_simulator_arm64
             platform: SIMULATORARM64
             sdk: iphonesimulator
-            runner: macos-15
     steps:
       - name: Install Python
         uses: actions/setup-python@v6
