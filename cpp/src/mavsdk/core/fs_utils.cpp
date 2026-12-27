@@ -8,6 +8,7 @@
 #include <random>
 #include <sstream>
 #include <string>
+#include <string_view>
 
 #if defined(LINUX) || defined(APPLE)
 #include <pwd.h>
@@ -141,6 +142,25 @@ std::string replace_non_ascii_and_whitespace(const std::string& input)
         }
         return static_cast<char>(ch);
     });
+    return result;
+}
+
+std::string sanitize_filename(const std::string& input)
+{
+    std::string result = replace_non_ascii_and_whitespace(input);
+    std::transform(result.begin(), result.end(), result.begin(), [](unsigned char ch) {
+        const bool is_control = ch < 0x20 || ch == 0x7F;
+        if (is_control ||
+            std::string_view{"/\\:*?\"<>|"}.find(static_cast<char>(ch)) != std::string_view::npos) {
+            return '_';
+        }
+        return static_cast<char>(ch);
+    });
+
+    // Only dots, so it would be the directory itself or its parent.
+    if (result.find_first_not_of('.') == std::string::npos) {
+        result.assign(std::max<std::size_t>(result.size(), 1), '_');
+    }
     return result;
 }
 

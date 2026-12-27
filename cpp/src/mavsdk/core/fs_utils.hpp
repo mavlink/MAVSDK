@@ -22,6 +22,17 @@ create_tmp_directory(const std::string& prefix);
 MAVSDK_TEST_EXPORT std::string replace_non_ascii_and_whitespace(const std::string& input);
 
 /**
+ * Turn a string which came from the outside, e.g. from a vehicle, into the name of a file which
+ * stays in the directory it is added to.
+ *
+ * On top of replace_non_ascii_and_whitespace() this replaces everything which is, or could be,
+ * special in a file name on any platform: path separators ('/' and '\\'), the ':' of drives and
+ * alternate data streams, wildcards and control characters. The same rules apply on all
+ * platforms, so the result does not depend on where MAVSDK runs.
+ */
+MAVSDK_TEST_EXPORT std::string sanitize_filename(const std::string& input);
+
+/**
  * Convert a UTF-8 string to a filesystem path without going through the native narrow
  * encoding (which is the ANSI codepage on Windows, not UTF-8).
  */

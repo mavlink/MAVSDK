@@ -1545,7 +1545,8 @@ void CameraImpl::check_camera_definition_with_lock(PotentialCamera& potential_ca
     }
 
     const auto& info = potential_camera.maybe_information.value();
-    auto file_cache_tag = replace_non_ascii_and_whitespace(
+    // The names come from the camera and must not lead out of the cache or download directory.
+    auto file_cache_tag = sanitize_filename(
         std::string("camera_definition-") + info.model_name + "_" + info.vendor_name + "-" +
         std::to_string(potential_camera.camera_definition_version) + ".xml");
 
