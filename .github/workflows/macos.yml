@@ -71,22 +71,28 @@ jobs:
       - name: set SDKROOT value
         run: echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> $GITHUB_ENV
       - name: configure
-        run: cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/macos/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DMACOS_FRAMEWORK=${{ matrix.build-framework }} -DWERROR=ON -DENABLE_CPPTRACE=On -Bbuild/macos -H.
+        run: cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/macos/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DMACOS_FRAMEWORK=${{ matrix.build-framework }} -DBUILD_TESTING=${{ matrix.build-framework == 'ON' && 'OFF' || 'ON' }} -DWERROR=ON -DENABLE_CPPTRACE=On -Bbuild/macos -H.
+      # The framework jobs build without gtest, so only the others may save the
+      # cache that they share.
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' && matrix.build-framework == 'OFF' }}
         with:
           path: ./cpp/build/macos/third_party/install
           key: ${{ github.job }}-${{ matrix.architecture }}-${{ hashFiles('./cpp/third_party/**') }}-3
       - name: build
         run: cmake --build build/macos -j$(sysctl -n hw.ncpu) --target install
       - name: unit tests
+        if: ${{ matrix.build-framework == 'OFF' }}
         run: ./build/macos/src/unit_tests/unit_tests_runner
       - name: system tests
+        if: ${{ matrix.build-framework == 'OFF' }}
         run: ./build/macos/src/system_tests/system_tests_runner
         timeout-minutes: 10
       - name: test (mavsdk_server)
+        if: ${{ matrix.build-framework == 'OFF' }}
         run: ./build/macos/src/mavsdk_server/test/unit_tests_mavsdk_server
       - name: build C wrapper
+        if: ${{ matrix.build-framework == 'OFF' }}
         working-directory: ./c
         run: |
           cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/install -DCMAKE_PREFIX_PATH="$(pwd)/../cpp/build/macos/install;$(pwd)/../cpp/build/macos/third_party/install" -DBUILD_SHARED_LIBS=ON -Bbuild -S.
