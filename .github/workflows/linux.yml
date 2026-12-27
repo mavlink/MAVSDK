@@ -375,7 +375,7 @@ jobs:
         with:
           name: test-binaries-${{ matrix.description }}-${{ github.run_id }}
           path: |
-            ./cpp/build/src/unit_tests/unit_tests_runner
+            ./cpp/build/release/src/unit_tests/unit_tests_runner
             ./cpp/build/release/src/system_tests/system_tests_runner
             ./cpp/build/release/src/mavsdk_server/test/unit_tests_mavsdk_server
             ./cpp/build/release/src/mavsdk/libmavsdk.so*
