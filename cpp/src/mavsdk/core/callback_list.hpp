@@ -34,6 +34,11 @@ public:
     [[nodiscard]] bool empty();
     void clear();
     void queue(Args... args, const std::function<void(const std::function<void()>&)>& queue_func);
+    // Like queue(), but only for the callback of one subscription.
+    void queue_for(
+        Handle<Args...> handle,
+        Args... args,
+        const std::function<void(const std::function<void()>&)>& queue_func);
 
 private:
     std::unique_ptr<CallbackListImpl<Args...>> _impl;

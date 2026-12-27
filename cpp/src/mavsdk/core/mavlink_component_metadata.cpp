@@ -505,23 +505,22 @@ MavlinkComponentMetadata::subscribe_metadata_available(const MetadataAvailableCa
     const std::lock_guard lg_components{_mavlink_components_mutex}; // Take this mutex first
     const auto handle = _notification_callbacks.subscribe(callback);
 
-    // Immediately call the callback for all already existing metadata (with the mutexes locked)
+    // Immediately queue the callback for all already existing metadata (with the mutexes locked).
+    // This goes through the subscription, so that unsubscribing stops it.
+    const auto queue_func = [this](const auto& func) { _system_impl.call_user_callback(func); };
     for (const auto& [compid, component] : _mavlink_components) {
         for (const auto& [type, metadata] : component.components) {
             auto metadata_type = get_metadata_type(type);
             if (metadata.is_completed() && metadata.json_metadata() && metadata_type) {
-                _system_impl.call_user_callback([temp_callback = callback,
-                                                 metadata_type = metadata_type.value(),
-                                                 temp_compid = compid,
-                                                 json_metadata = metadata.json_metadata().value()] {
-                    temp_callback(MetadataUpdate{temp_compid, metadata_type, json_metadata});
-                });
+                _notification_callbacks.queue_for(
+                    handle,
+                    MetadataUpdate{compid, metadata_type.value(), metadata.json_metadata().value()},
+                    queue_func);
             }
         }
         if (component.result) {
-            _system_impl.call_user_callback([temp_callback = callback, temp_compid = compid] {
-                temp_callback(MetadataUpdate{temp_compid, MetadataType::AllCompleted, ""});
-            });
+            _notification_callbacks.queue_for(
+                handle, MetadataUpdate{compid, MetadataType::AllCompleted, ""}, queue_func);
         }
     }
     return handle;

@@ -53,4 +53,13 @@ void CallbackList<Args...>::queue(
     _impl->queue(args..., queue_func);
 }
 
+template<typename... Args>
+void CallbackList<Args...>::queue_for(
+    Handle<Args...> handle,
+    Args... args,
+    const std::function<void(const std::function<void()>&)>& queue_func)
+{
+    _impl->queue_for(handle, args..., queue_func);
+}
+
 } // namespace mavsdk
