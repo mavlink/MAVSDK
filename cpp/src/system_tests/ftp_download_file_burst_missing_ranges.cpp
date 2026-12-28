@@ -1,4 +1,5 @@
 #include "mavsdk.hpp"
+#include "port_helpers.hpp"
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -239,6 +240,8 @@ private:
 
 void download_from_scattering_server(ScatteringFtpServer::Pattern pattern)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_TRUE(reset_directories(temp_dir_downloaded));
 
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
@@ -248,10 +251,11 @@ void download_from_scattering_server(ScatteringFtpServer::Pattern pattern)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     ScatteringFtpServer fake_server{mavsdk_autopilot.server_component(), pattern};
 
@@ -292,6 +296,8 @@ void download_from_scattering_server(ScatteringFtpServer::Pattern pattern)
 // packets with the given indices, counting every burst packet that arrives.
 void download_dropping_burst_packets(size_t file_size, std::set<unsigned> dropped)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_file, file_size));
     ASSERT_TRUE(reset_directories(temp_dir_downloaded));
 
@@ -322,10 +328,11 @@ void download_dropping_burst_packets(size_t file_size, std::set<unsigned> droppe
     auto drop_handle = mavsdk_groundstation.subscribe_incoming_messages_json(drop);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
     ftp_server.set_root_dir(temp_dir_provided.string());

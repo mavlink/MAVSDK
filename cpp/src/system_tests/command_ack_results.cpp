@@ -292,14 +292,17 @@ TEST(CommandAckResults, InProgressThenTerminalOrUnknownResult)
 // also when the first one is retransmitted.
 TEST(CommandAckResults, RetransmitDoesNotSendQueuedCommand)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17034"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17034"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
 

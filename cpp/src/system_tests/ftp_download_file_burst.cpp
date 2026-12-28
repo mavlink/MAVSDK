@@ -844,6 +844,8 @@ TEST(Ftp, BurstInterleavedRead)
 
 TEST(Ftp, BurstReadZeroSizeRejected)
 {
+    const auto port = std::to_string(unused_port());
+
     constexpr size_t file_size = 2000;
     constexpr uint8_t ftp_err_invalid_data_size = 3;
 
@@ -853,10 +855,11 @@ TEST(Ftp, BurstReadZeroSizeRejected)
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
     ftp_server.set_root_dir(temp_dir_provided.string());
