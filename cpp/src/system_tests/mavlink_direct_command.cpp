@@ -1,6 +1,7 @@
 #include "mavsdk.hpp"
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
 #include "plugins/mavlink_direct_server/mavlink_direct_server.hpp"
+#include "port_helpers.hpp"
 #include <atomic>
 #include <chrono>
 #include <future>
@@ -23,14 +24,12 @@ namespace {
 // A ground station sending commands with MavlinkDirect to an autopilot that handles them
 // with MavlinkDirectServer.
 struct CommandSetup {
-    explicit CommandSetup(int port)
+    CommandSetup()
     {
         EXPECT_EQ(
-            groundstation.add_any_connection("udpin://0.0.0.0:" + std::to_string(port)),
-            ConnectionResult::Success);
+            groundstation.add_any_connection("udpin://0.0.0.0:" + port), ConnectionResult::Success);
         EXPECT_EQ(
-            autopilot.add_any_connection("udpout://127.0.0.1:" + std::to_string(port)),
-            ConnectionResult::Success);
+            autopilot.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
         server = std::make_unique<MavlinkDirectServer>(autopilot.server_component());
 
         auto maybe_system = groundstation.first_autopilot(10.0);
@@ -40,6 +39,7 @@ struct CommandSetup {
         }
     }
 
+    const std::string port{std::to_string(unused_port())};
     Mavsdk groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
     std::unique_ptr<MavlinkDirectServer> server;
@@ -83,7 +83,7 @@ MavlinkDirectServer::MavlinkMessage make_ack(
 
 TEST(MavlinkDirectCommand, CommandLongAccepted)
 {
-    CommandSetup setup{17040};
+    CommandSetup setup;
     ASSERT_TRUE(setup.client);
 
     auto received = std::make_shared<std::promise<MavlinkDirectServer::MavlinkMessage>>();
@@ -123,7 +123,7 @@ TEST(MavlinkDirectCommand, CommandLongAccepted)
 
 TEST(MavlinkDirectCommand, CommandIntDenied)
 {
-    CommandSetup setup{17041};
+    CommandSetup setup;
     ASSERT_TRUE(setup.client);
 
     auto received = std::make_shared<std::promise<MavlinkDirectServer::MavlinkMessage>>();
@@ -171,7 +171,7 @@ TEST(MavlinkDirectCommand, CommandIntDenied)
 
 TEST(MavlinkDirectCommand, InProgressThenAccepted)
 {
-    CommandSetup setup{17042};
+    CommandSetup setup;
     ASSERT_TRUE(setup.client);
 
     auto received_count = std::make_shared<std::atomic<int>>(0);
@@ -215,7 +215,7 @@ TEST(MavlinkDirectCommand, InProgressThenAccepted)
 
 TEST(MavlinkDirectCommand, NoSubscriberTimesOut)
 {
-    CommandSetup setup{17043};
+    CommandSetup setup;
     ASSERT_TRUE(setup.client);
 
     auto [result, ack] = setup.client->send_command(make_command_long({{"param1", 1}}));
@@ -225,7 +225,7 @@ TEST(MavlinkDirectCommand, NoSubscriberTimesOut)
 
 TEST(MavlinkDirectCommand, OnlyCommandMessagesAccepted)
 {
-    CommandSetup setup{17044};
+    CommandSetup setup;
     ASSERT_TRUE(setup.client);
 
     MavlinkDirect::MavlinkMessage heartbeat;
@@ -238,7 +238,7 @@ TEST(MavlinkDirectCommand, OnlyCommandMessagesAccepted)
 
 TEST(MavlinkDirectCommand, SubscriptionsForSameCommand)
 {
-    CommandSetup setup{17045};
+    CommandSetup setup;
     ASSERT_TRUE(setup.client);
 
     auto* server = setup.server.get();
@@ -279,7 +279,7 @@ TEST(MavlinkDirectCommand, SubscriptionsForSameCommand)
 
 TEST(MavlinkDirectCommand, CommandsForOtherSystemsIgnored)
 {
-    CommandSetup setup{17046};
+    CommandSetup setup;
     ASSERT_TRUE(setup.client);
 
     // A second autopilot as system 2 on the same link, so the ground station
@@ -288,7 +288,8 @@ TEST(MavlinkDirectCommand, CommandsForOtherSystemsIgnored)
     config.set_system_id(2);
     Mavsdk other_autopilot{config};
     ASSERT_EQ(
-        other_autopilot.add_any_connection("udpout://127.0.0.1:17046"), ConnectionResult::Success);
+        other_autopilot.add_any_connection("udpout://127.0.0.1:" + setup.port),
+        ConnectionResult::Success);
     MavlinkDirectServer other_server{other_autopilot.server_component()};
 
     for (int i = 0; i < 100 && setup.groundstation.systems().size() < 2; ++i) {
@@ -328,7 +329,7 @@ TEST(MavlinkDirectCommand, CommandsForOtherSystemsIgnored)
 
 TEST(MavlinkDirectCommand, TerminalAndUnknownAckResultsDelivered)
 {
-    CommandSetup setup{17047};
+    CommandSetup setup;
     ASSERT_TRUE(setup.client);
 
     setup.groundstation.set_timeout_s(0.2);

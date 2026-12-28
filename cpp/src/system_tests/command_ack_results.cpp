@@ -1,6 +1,7 @@
 #include "mavsdk.hpp"
 #include "plugins/action/action.hpp"
 #include "plugins/mavlink_direct_server/mavlink_direct_server.hpp"
+#include "port_helpers.hpp"
 #include <atomic>
 #include <chrono>
 #include <future>
@@ -51,14 +52,17 @@ make_ack(const MavlinkDirectServer::MavlinkMessage& command, int result, int pro
 // retransmitting or invoking the completion callback again on timeout.
 TEST(CommandAckResults, TerminalAndUnknownResultsCompleteOnceWithoutRetransmit)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17031"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17031"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
 
@@ -138,14 +142,17 @@ TEST(CommandAckResults, TerminalAndUnknownResultsCompleteOnceWithoutRetransmit)
 // receiving standard or unknown terminal MAV_RESULT codes.
 TEST(CommandAckResults, SyncCommandSurvivesTerminalAndUnknownResults)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17032"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17032"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
 
@@ -205,14 +212,17 @@ TEST(CommandAckResults, SyncCommandSurvivesTerminalAndUnknownResults)
 // must also terminate cleanly once.
 TEST(CommandAckResults, InProgressThenTerminalOrUnknownResult)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17033"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17033"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
 

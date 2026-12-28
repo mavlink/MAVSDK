@@ -26,11 +26,20 @@ if(SUPERBUILD)
         CACHE STRING "URL for the libmavlike Repository")
 
     build_target(asio)
-    build_target(mavlink)
+    build_target(mavlink ARGS
+        "-DMAVLINK_DIALECT=${MAVLINK_DIALECT}"
+        "-DMAVLINK_URL=${MAVLINK_URL}"
+        "-DMAVLINK_HASH=${MAVLINK_HASH}"
+    )
     build_target(libevents)
     build_target(picosha2)
     build_target(tinyxml2)
-    build_target(libmavlike)
+    build_target(libmavlike
+        ARGS
+            "-DLIBMAVLIKE_URL=${LIBMAVLIKE_URL}"
+            "-DLIBMAVLIKE_HASH=${LIBMAVLIKE_HASH}"
+        DEPENDS tinyxml2
+    )
     build_target(nlohmann_json)
     build_target(liblzma)
 
@@ -45,7 +54,7 @@ if(SUPERBUILD)
             build_target(zlib-ng)
         endif()
 
-        build_target(curl)
+        build_target(curl DEPENDS openssl boringssl)
     endif()
 
     if(BUILD_MAVSDK_SERVER)
@@ -59,9 +68,9 @@ if(SUPERBUILD)
 
         build_target(cares)
         build_target(absl)
-        build_target(protobuf)
-        build_target(re2)
-        build_target(grpc)
+        build_target(protobuf DEPENDS absl zlib-ng)
+        build_target(re2 DEPENDS absl)
+        build_target(grpc DEPENDS absl boringssl cares openssl protobuf re2 zlib-ng)
     endif()
 
     if(BUILD_TESTING)
@@ -71,5 +80,5 @@ if(SUPERBUILD)
 endif()
 
 if(ENABLE_CPPTRACE)
-    build_target(cpptrace)
+    build_target(cpptrace DEPENDS liblzma zlib-ng)
 endif()

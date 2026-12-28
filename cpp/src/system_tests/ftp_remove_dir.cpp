@@ -3,6 +3,7 @@
 #include "plugins/ftp/ftp.hpp"
 #include "plugins/ftp_server/ftp_server.hpp"
 #include "fs_helpers.hpp"
+#include "port_helpers.hpp"
 
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -20,6 +21,8 @@ static const fs::path temp_file = "file.bin";
 
 TEST(Ftp, RemoveDir)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
 
@@ -27,10 +30,11 @@ TEST(Ftp, RemoveDir)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
 
@@ -60,6 +64,8 @@ TEST(Ftp, RemoveDir)
 
 TEST(Ftp, RemoveDirNotEmpty)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_TRUE(reset_directories(temp_dir_provided / temp_dir));
     ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_dir / temp_file, 100));
 
@@ -70,10 +76,11 @@ TEST(Ftp, RemoveDirNotEmpty)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
 

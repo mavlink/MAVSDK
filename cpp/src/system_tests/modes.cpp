@@ -3,6 +3,7 @@
 #include "plugins/action_server/action_server.hpp"
 #include "plugins/modes/modes.hpp"
 #include "plugins/modes_server/modes_server.hpp"
+#include "port_helpers.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -92,6 +93,8 @@ TEST(SystemTest, ModesServerInvalidModes)
 
 TEST(SystemTest, ModesServerAvailableModes)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{px4_autopilot_configuration()};
 
@@ -99,10 +102,11 @@ TEST(SystemTest, ModesServerAvailableModes)
     ASSERT_EQ(modes_server.set_available_modes(px4_server_modes), ModesServer::Result::Success);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17085"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17085"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -156,6 +160,8 @@ TEST(SystemTest, ModesServerAvailableModes)
 
 TEST(SystemTest, ModesServerCurrentMode)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{px4_autopilot_configuration()};
 
@@ -169,10 +175,11 @@ TEST(SystemTest, ModesServerCurrentMode)
     });
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17080"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17080"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -233,7 +240,7 @@ class ModesDownloadTest : public testing::TestWithParam<bool> {};
 TEST_P(ModesDownloadTest, MonitorWhileFirstReplyIsOutstanding)
 {
     const bool omit_sequence = GetParam();
-    const auto port = std::to_string(17180 + omit_sequence);
+    const auto port = std::to_string(unused_port());
     std::atomic<bool> reply_withheld{false};
     std::atomic<bool> monitor_received{false};
     Mavsdk groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
@@ -292,6 +299,8 @@ INSTANTIATE_TEST_SUITE_P(SequencedAndUnsequencedReplies, ModesDownloadTest, test
 
 TEST(SystemTest, ModesServerChangesModes)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{px4_autopilot_configuration()};
 
@@ -337,10 +346,11 @@ TEST(SystemTest, ModesServerChangesModes)
     });
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17086"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17086"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -384,6 +394,8 @@ TEST(SystemTest, ModesServerChangesModes)
 // and mode changes go to ActionServer.
 TEST(SystemTest, ModesFallback)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{px4_autopilot_configuration()};
 
@@ -405,10 +417,11 @@ TEST(SystemTest, ModesFallback)
         });
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17084"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17084"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -444,6 +457,8 @@ TEST(SystemTest, ModesFallback)
 
 TEST(SystemTest, ModesServerGenericAutopilot)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
@@ -466,10 +481,11 @@ TEST(SystemTest, ModesServerGenericAutopilot)
     });
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17087"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17087"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);

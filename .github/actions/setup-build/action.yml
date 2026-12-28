@@ -1,0 +1,55 @@
+name: Set up build
+description: >
+  Prepare the git checkout for the version lookup and restore the third party
+  dependencies. Run the build with $superbuild on the cmake command line, so that
+  only the dependencies that could not be restored are built.
+
+  Saving the cache is up to the caller, right after the configure step, because
+  that is what builds the dependencies.
+
+inputs:
+  name:
+    description: Cache name, unique for each platform, compiler and configuration
+    required: true
+  path:
+    description: Install path of the third party dependencies
+    required: true
+
+outputs:
+  cache-hit:
+    description: Whether the dependencies were restored
+    value: ${{ steps.cache.outputs.cache-hit }}
+  key:
+    description: Key to save the dependencies with
+    value: ${{ steps.cache.outputs.cache-primary-key }}
+
+runs:
+  using: composite
+  steps:
+    # In a container, the checkout belongs to a different user.
+    - name: git permission workaround
+      shell: bash
+      run: |
+        git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        git config --global --add safe.directory /github/workspace
+    - name: git get version tags
+      shell: bash
+      run: git fetch --tags
+    - uses: actions/cache/restore@v5
+      id: cache
+      with:
+        path: ${{ inputs.path }}
+        key: deps-${{ inputs.name }}-${{ hashFiles('./cpp/third_party/**') }}
+        # A pull request that changes some dependencies starts from the ones of the
+        # main branch. The main branch itself always builds from scratch, so that
+        # nothing outdated piles up in the cache.
+        restore-keys: ${{ github.event_name == 'pull_request' && format('deps-{0}-', inputs.name) || '' }}
+    # CMake finds the dependencies in the build directory by itself.
+    - name: disable superbuild on cache hit
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: echo "superbuild=-DSUPERBUILD=OFF" >> "$GITHUB_ENV"
+    - name: only build changed dependencies on partial cache hit
+      if: steps.cache.outputs.cache-hit != 'true' && steps.cache.outputs.cache-matched-key != ''
+      shell: bash
+      run: echo "superbuild=-DSUPERBUILD_SKIP_UNCHANGED=ON" >> "$GITHUB_ENV"

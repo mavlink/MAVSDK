@@ -4,6 +4,7 @@
 #include "plugins/modes/modes.hpp"
 #include "plugins/offboard/offboard.hpp"
 #include "plugins/telemetry/telemetry.hpp"
+#include "port_helpers.hpp"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -96,7 +97,6 @@ make_ack(const MavlinkDirectServer::MavlinkMessage& command, int cmd_id, int res
 class SimulatedVehicle {
 public:
     SimulatedVehicle(
-        uint16_t port,
         uint8_t mav_type,
         uint8_t mav_autopilot,
         uint32_t initial_custom_mode,
@@ -117,12 +117,12 @@ public:
         _mav_type(mav_type),
         _mav_autopilot(mav_autopilot)
     {
+        const auto port = std::to_string(unused_port());
         EXPECT_EQ(
-            groundstation.add_any_connection("udpin://127.0.0.1:" + std::to_string(port)),
+            groundstation.add_any_connection("udpin://127.0.0.1:" + port),
             ConnectionResult::Success);
         EXPECT_EQ(
-            vehicle.add_any_connection("udpout://127.0.0.1:" + std::to_string(port)),
-            ConnectionResult::Success);
+            vehicle.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
         direct_server = std::make_unique<MavlinkDirectServer>(vehicle.server_component());
 
@@ -259,8 +259,7 @@ private:
 
 TEST(ArduPilotFlightMode, PlaneGuidedKeepsOffboardActiveAndReportsOffboardTelemetry)
 {
-    SimulatedVehicle sim{
-        17190, mav_type_fixed_wing, mav_autopilot_ardupilotmega, plane_mode_loiter};
+    SimulatedVehicle sim{mav_type_fixed_wing, mav_autopilot_ardupilotmega, plane_mode_loiter};
     ASSERT_TRUE(sim.system);
 
     Telemetry telemetry{sim.system};
@@ -301,8 +300,7 @@ TEST(ArduPilotFlightMode, PlaneGuidedKeepsOffboardActiveAndReportsOffboardTeleme
 
 TEST(ArduPilotFlightMode, VtolGuidedReportsOffboardTelemetry)
 {
-    SimulatedVehicle sim{
-        17191, mav_type_vtol_tiltrotor, mav_autopilot_ardupilotmega, plane_mode_guided};
+    SimulatedVehicle sim{mav_type_vtol_tiltrotor, mav_autopilot_ardupilotmega, plane_mode_guided};
     ASSERT_TRUE(sim.system);
 
     Telemetry telemetry{sim.system};
@@ -319,7 +317,6 @@ TEST(ArduPilotFlightMode, VtolGuidedReportsOffboardTelemetry)
 TEST(ArduPilotFlightMode, CompatibilityModeArduPilotOverridesGenericAutopilot)
 {
     SimulatedVehicle sim{
-        17192,
         mav_type_quadrotor,
         mav_autopilot_generic,
         copter_mode_guided,
@@ -344,7 +341,6 @@ TEST(ArduPilotFlightMode, CompatibilityModeArduPilotOverridesGenericAutopilot)
 TEST(ArduPilotFlightMode, CompatibilityModePx4SplitsSetCustomMode)
 {
     SimulatedVehicle sim{
-        17193,
         mav_type_quadrotor,
         mav_autopilot_generic,
         px4_custom_mode_offboard,
@@ -372,8 +368,7 @@ TEST(ArduPilotFlightMode, CompatibilityModePx4SplitsSetCustomMode)
 
 TEST(ArduPilotFlightMode, NonAutopilotHeartbeatDoesNotOverwriteFlightMode)
 {
-    SimulatedVehicle sim{
-        17194, mav_type_fixed_wing, mav_autopilot_ardupilotmega, plane_mode_guided};
+    SimulatedVehicle sim{mav_type_fixed_wing, mav_autopilot_ardupilotmega, plane_mode_guided};
     ASSERT_TRUE(sim.system);
 
     Telemetry telemetry{sim.system};

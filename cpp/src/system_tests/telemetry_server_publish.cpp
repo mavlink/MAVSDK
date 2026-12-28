@@ -3,6 +3,7 @@
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
 #include "plugins/telemetry/telemetry.hpp"
 #include "plugins/telemetry_server/telemetry_server.hpp"
+#include "port_helpers.hpp"
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -43,14 +44,13 @@ struct TelemetryTestSetup {
     std::unique_ptr<MavlinkDirect> mavlink_direct;
     std::unique_ptr<MavlinkDirect> autopilot_direct;
 
-    explicit TelemetryTestSetup(int port)
+    TelemetryTestSetup()
     {
+        const auto port = std::to_string(unused_port());
         EXPECT_EQ(
-            groundstation.add_any_connection("udpin://0.0.0.0:" + std::to_string(port)),
-            ConnectionResult::Success);
+            groundstation.add_any_connection("udpin://0.0.0.0:" + port), ConnectionResult::Success);
         EXPECT_EQ(
-            autopilot.add_any_connection("udpout://127.0.0.1:" + std::to_string(port)),
-            ConnectionResult::Success);
+            autopilot.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
         auto maybe_system = groundstation.first_autopilot(10.0);
         EXPECT_TRUE(maybe_system);
@@ -74,7 +74,7 @@ struct TelemetryTestSetup {
 
 TEST(TelemetryServerPublish, OdometryFullFramesAndBootTimestamp)
 {
-    TelemetryTestSetup setup{15225};
+    TelemetryTestSetup setup;
 
     struct State {
         std::mutex mtx;
@@ -193,7 +193,7 @@ TEST(TelemetryServerPublish, OdometryFullFramesAndBootTimestamp)
 
 TEST(TelemetryServerPublish, OdometryCovarianceAndNonFiniteSanitization)
 {
-    TelemetryTestSetup setup{15226};
+    TelemetryTestSetup setup;
 
     struct State {
         std::mutex mtx;
@@ -279,7 +279,7 @@ TEST(TelemetryServerPublish, OdometryCovarianceAndNonFiniteSanitization)
 
 TEST(TelemetryServerPublish, ImuHighresUpdatedFlagsAndInfSanitization)
 {
-    TelemetryTestSetup setup{15227};
+    TelemetryTestSetup setup;
 
     struct State {
         std::mutex mtx;
@@ -399,7 +399,7 @@ TEST(TelemetryServerPublish, ImuHighresUpdatedFlagsAndInfSanitization)
 
 TEST(TelemetryServerPublish, ScaledImuRoundTripSentinelsAndClamping)
 {
-    TelemetryTestSetup setup{15228};
+    TelemetryTestSetup setup;
 
     struct State {
         std::mutex mtx;
@@ -535,7 +535,7 @@ TEST(TelemetryServerPublish, ScaledImuRoundTripSentinelsAndClamping)
 
 TEST(TelemetryServerPublish, RawImuRoundTripSentinelsAndClamping)
 {
-    TelemetryTestSetup setup{15229};
+    TelemetryTestSetup setup;
 
     struct State {
         std::mutex mtx;
@@ -650,7 +650,7 @@ TEST(TelemetryServerPublish, RawImuRoundTripSentinelsAndClamping)
 
 TEST(TelemetryServerPublish, GroundTruthValidAndInvalidCoordinates)
 {
-    TelemetryTestSetup setup{15231};
+    TelemetryTestSetup setup;
 
     struct State {
         std::mutex mtx;
@@ -794,7 +794,7 @@ TEST(TelemetryServerPublish, GroundTruthValidAndInvalidCoordinates)
 
 TEST(TelemetryServerPublish, ImuZeroTemperatureSentinelDecodesAsNan)
 {
-    TelemetryTestSetup setup{15232};
+    TelemetryTestSetup setup;
 
     auto scaled_prom = std::make_shared<std::promise<Telemetry::Imu>>();
     auto scaled_fut = scaled_prom->get_future();
@@ -846,7 +846,7 @@ TEST(TelemetryServerPublish, ImuZeroTemperatureSentinelDecodesAsNan)
 
 TEST(TelemetryServerPublish, RawGpsUnknownValues)
 {
-    TelemetryTestSetup setup{15233};
+    TelemetryTestSetup setup;
 
     struct State {
         std::mutex mtx;
@@ -910,7 +910,7 @@ TEST(TelemetryServerPublish, RawGpsUnknownValues)
 
 TEST(TelemetryServerPublish, PositionHeadingUnknownValue)
 {
-    TelemetryTestSetup setup{15236};
+    TelemetryTestSetup setup;
 
     struct State {
         std::mutex mtx;
@@ -969,7 +969,7 @@ TEST(TelemetryServerPublish, PositionHeadingUnknownValue)
 
 TEST(TelemetryServerPublish, DistanceSensorRounding)
 {
-    TelemetryTestSetup setup{15237};
+    TelemetryTestSetup setup;
 
     struct State {
         std::mutex mtx;

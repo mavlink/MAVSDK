@@ -2,6 +2,7 @@
 #include "plugins/action/action.hpp"
 #include "plugins/action_server/action_server.hpp"
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
+#include "port_helpers.hpp"
 #include <chrono>
 #include <future>
 #include <memory>
@@ -44,14 +45,13 @@ struct ActionServerSetup {
     std::unique_ptr<MavlinkDirect> mavlink_direct;
     std::unique_ptr<ActionServer> action_server;
 
-    explicit ActionServerSetup(int port, bool create_action_server = true)
+    explicit ActionServerSetup(bool create_action_server = true)
     {
+        const auto port = std::to_string(unused_port());
         EXPECT_EQ(
-            groundstation.add_any_connection("udpin://0.0.0.0:" + std::to_string(port)),
-            ConnectionResult::Success);
+            groundstation.add_any_connection("udpin://0.0.0.0:" + port), ConnectionResult::Success);
         EXPECT_EQ(
-            autopilot.add_any_connection("udpout://127.0.0.1:" + std::to_string(port)),
-            ConnectionResult::Success);
+            autopilot.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
         groundstation.set_timeout_s(0.2);
 
@@ -94,7 +94,7 @@ struct BoolEvent {
 
 TEST(ActionServerCommands, LandCommandLongAndCommandInt)
 {
-    ActionServerSetup setup{17160};
+    ActionServerSetup setup;
     ASSERT_TRUE(setup.action);
     ASSERT_TRUE(setup.mavlink_direct);
     ASSERT_TRUE(setup.action_server);
@@ -163,7 +163,7 @@ TEST(ActionServerCommands, LandCommandLongAndCommandInt)
 
 TEST(ActionServerCommands, RebootAndShutdownDisarmedAndArmedInterlock)
 {
-    ActionServerSetup setup{17161};
+    ActionServerSetup setup;
     ASSERT_TRUE(setup.action);
     ASSERT_TRUE(setup.mavlink_direct);
     ASSERT_TRUE(setup.action_server);
@@ -291,7 +291,7 @@ TEST(ActionServerCommands, RebootAndShutdownDisarmedAndArmedInterlock)
 
 TEST(ActionServerCommands, RebootShutdownInvalidAndNonAutopilotParams)
 {
-    ActionServerSetup setup{17162};
+    ActionServerSetup setup;
     ASSERT_TRUE(setup.action);
     ASSERT_TRUE(setup.mavlink_direct);
     ASSERT_TRUE(setup.action_server);
@@ -392,7 +392,7 @@ TEST(ActionServerCommands, RebootShutdownInvalidAndNonAutopilotParams)
 
 TEST(ActionServerCommands, TerminateActivationProbeAndUnsubscribed)
 {
-    ActionServerSetup setup{17163};
+    ActionServerSetup setup;
     ASSERT_TRUE(setup.action);
     ASSERT_TRUE(setup.mavlink_direct);
     ASSERT_TRUE(setup.action_server);
@@ -467,7 +467,7 @@ TEST(ActionServerCommands, TerminateActivationProbeAndUnsubscribed)
 
 TEST(ActionServerCommands, DeinitUnregistersSetModeHandler)
 {
-    ActionServerSetup setup{17164, false};
+    ActionServerSetup setup{false};
     ASSERT_TRUE(setup.mavlink_direct);
 
     struct State {

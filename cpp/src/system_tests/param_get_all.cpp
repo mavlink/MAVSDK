@@ -2,6 +2,7 @@
 #include "mavsdk.hpp"
 #include "plugins/param/param.hpp"
 #include "plugins/param_server/param_server.hpp"
+#include "port_helpers.hpp"
 #include <gtest/gtest.h>
 #include <atomic>
 #include <chrono>
@@ -62,6 +63,8 @@ static void assert_equal(const std::map<std::string, T1>& values, const std::vec
 
 TEST(Param, GetAll)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
 
@@ -69,10 +72,11 @@ TEST(Param, GetAll)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto param_server = ParamServer{mavsdk_autopilot.server_component()};
 
@@ -129,6 +133,8 @@ TEST(Param, GetAll)
 
 TEST(Param, GetAllLossy)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
 
@@ -143,10 +149,11 @@ TEST(Param, GetAllLossy)
     auto drop_some_out_handle = mavsdk_groundstation.subscribe_outgoing_messages_json(drop_some);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto param_server = ParamServer{mavsdk_autopilot.server_component()};
 

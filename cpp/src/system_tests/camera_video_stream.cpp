@@ -2,6 +2,7 @@
 #include "plugins/camera/camera.hpp"
 #include "plugins/camera_server/camera_server.hpp"
 #include "log.hpp"
+#include "port_helpers.hpp"
 #include <atomic>
 #include <future>
 #include <memory>
@@ -13,6 +14,8 @@ using namespace mavsdk;
 
 TEST(Camera, VideoStreamSettings)
 {
+    const auto port = std::to_string(unused_port());
+
     constexpr auto example_rtsp_url = "rtsp://127.0.0.1:8554/live";
 
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
@@ -20,10 +23,10 @@ TEST(Camera, VideoStreamSettings)
     Mavsdk mavsdk_camera{Mavsdk::Configuration{ComponentType::Camera}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_camera.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_camera.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     auto camera_server = CameraServer{mavsdk_camera.server_component()};
 
@@ -76,15 +79,17 @@ TEST(Camera, VideoStreamSettings)
 
 TEST(Camera, StartStopVideoStreamingAsync)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
 
     Mavsdk mavsdk_camera{Mavsdk::Configuration{ComponentType::Camera}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17424"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_camera.add_any_connection("udpout://127.0.0.1:17424"), ConnectionResult::Success);
+        mavsdk_camera.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     auto camera_server = CameraServer{mavsdk_camera.server_component()};
 

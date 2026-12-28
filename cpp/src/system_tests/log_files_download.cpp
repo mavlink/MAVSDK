@@ -1,6 +1,7 @@
 #include "mavsdk.hpp"
 #include "plugins/log_files/log_files.hpp"
 #include "fake_log_autopilot.hpp"
+#include "port_helpers.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -70,15 +71,15 @@ static bool wait_until(Predicate predicate, std::chrono::seconds timeout)
 
 // Ground station + fake autopilot connected over localhost, with the log list fetched.
 struct LogFilesFixture {
-    explicit LogFilesFixture(int port, std::vector<size_t> log_sizes = {MOCK_LOG_SIZE}) :
+    explicit LogFilesFixture(std::vector<size_t> log_sizes = {MOCK_LOG_SIZE}) :
         fake(mavsdk_autopilot, log_sizes)
     {
-        const auto port_str = std::to_string(port);
+        const auto port = std::to_string(unused_port());
         EXPECT_EQ(
-            mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port_str),
+            mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
             ConnectionResult::Success);
         EXPECT_EQ(
-            mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port_str),
+            mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
             ConnectionResult::Success);
 
         auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
@@ -162,7 +163,7 @@ struct DownloadObserver {
 
 TEST(LogFiles, DownloadMockLog)
 {
-    LogFilesFixture fixture{17060};
+    LogFilesFixture fixture;
     ASSERT_TRUE(fixture.log_files);
     EXPECT_EQ(fixture.entry.size_bytes, fixture.fake.log().size());
 
@@ -177,7 +178,7 @@ TEST(LogFiles, DownloadMockLog)
 
 TEST(LogFiles, CancelDuringDownload)
 {
-    LogFilesFixture fixture{17061};
+    LogFilesFixture fixture;
     ASSERT_TRUE(fixture.log_files);
     // Slow enough that cancel lands mid-transfer. The fake ignores LOG_REQUEST_END and keeps
     // streaming, so late LOG_DATA is guaranteed to arrive after the cancel.
@@ -211,7 +212,7 @@ TEST(LogFiles, CancelDuringDownload)
 
 TEST(LogFiles, CancelStalledDownload)
 {
-    LogFilesFixture fixture{17062};
+    LogFilesFixture fixture;
     ASSERT_TRUE(fixture.log_files);
     fixture.fake.stop_after_bytes = 100 * 1024;
 
@@ -242,7 +243,7 @@ TEST(LogFiles, CancelStalledDownload)
 
 TEST(LogFiles, CancelWhenIdle)
 {
-    LogFilesFixture fixture{17063};
+    LogFilesFixture fixture;
     ASSERT_TRUE(fixture.log_files);
 
     EXPECT_EQ(fixture.log_files->cancel_download_log_file(), LogFiles::Result::Success);
@@ -252,7 +253,7 @@ TEST(LogFiles, CancelWhenIdle)
 
 TEST(LogFiles, DownloadAfterCancel)
 {
-    LogFilesFixture fixture{17064};
+    LogFilesFixture fixture;
     ASSERT_TRUE(fixture.log_files);
     fixture.fake.packet_delay = std::chrono::microseconds(500);
 
@@ -280,7 +281,7 @@ TEST(LogFiles, DownloadAfterCancel)
 TEST(LogFiles, DownloadAfterCancelWhileStreaming)
 {
     // Log 0 is cancelled and keeps streaming; log 1 has a different id, size and content.
-    LogFilesFixture fixture{17066, {MOCK_LOG_SIZE, 200 * 1024}};
+    LogFilesFixture fixture{{MOCK_LOG_SIZE, 200 * 1024}};
     ASSERT_TRUE(fixture.log_files);
     ASSERT_EQ(fixture.entries.size(), 2u);
     const auto& first_entry = fixture.entries[0];
@@ -336,7 +337,7 @@ TEST(LogFiles, DownloadAfterCancelWhileStreaming)
 
 TEST(LogFiles, SecondDownloadWhileActiveIsRejected)
 {
-    LogFilesFixture fixture{17065};
+    LogFilesFixture fixture;
     ASSERT_TRUE(fixture.log_files);
     fixture.fake.packet_delay = std::chrono::microseconds(500);
 

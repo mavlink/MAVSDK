@@ -1,3 +1,4 @@
+#include "port_helpers.hpp"
 #include "log.hpp"
 #include "mavsdk.hpp"
 #include <algorithm>
@@ -19,11 +20,9 @@ using namespace mavsdk;
 
 static constexpr double reduced_timeout_s = 0.1;
 
-// TODO: make this compatible for Windows using GetTempPath2
-
-static const fs::path temp_dir_provided = "/tmp/mavsdk_systemtest_temp_data/provided";
-static const fs::path temp_dir_to_upload = "/tmp/mavsdk_systemtest_temp_data/to_upload";
-static const fs::path temp_dir_downloaded = "/tmp/mavsdk_systemtest_temp_data/downloaded";
+static const fs::path temp_dir_provided = test_data_dir() / "provided";
+static const fs::path temp_dir_to_upload = test_data_dir() / "to_upload";
+static const fs::path temp_dir_downloaded = test_data_dir() / "downloaded";
 
 // All of these are valid UTF-8 filenames: emojis (including one made up of
 // several code points), non-Latin scripts, and combining accents.
@@ -46,12 +45,13 @@ public:
         _mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
         _mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
-        if (_mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000") !=
+        const auto port = std::to_string(unused_port());
+        if (_mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port) !=
             ConnectionResult::Success) {
             return false;
         }
 
-        if (_mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000") !=
+        if (_mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port) !=
             ConnectionResult::Success) {
             return false;
         }

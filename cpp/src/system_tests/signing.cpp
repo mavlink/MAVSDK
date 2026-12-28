@@ -5,6 +5,7 @@
 #include "plugins/action_server/action_server.hpp"
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
 #include "plugins/mavlink_direct_server/mavlink_direct_server.hpp"
+#include "port_helpers.hpp"
 #include <asio/io_context.hpp>
 #include <asio/ip/udp.hpp>
 #include <array>
@@ -84,6 +85,8 @@ int send_custom_message(MavlinkDirectServer& sender, std::atomic<int>& received)
 
 TEST(Signing, CommandRoundtrip)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
     mavsdk_groundstation.enable_signing(make_key(1));
@@ -91,26 +94,30 @@ TEST(Signing, CommandRoundtrip)
     EXPECT_TRUE(mavsdk_groundstation.is_signing_enabled());
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17100"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17100"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     EXPECT_EQ(arm_and_disarm(mavsdk_groundstation, mavsdk_autopilot), Action::Result::Success);
 }
 
 TEST(Signing, WrongKeyRejected)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
     mavsdk_groundstation.enable_signing(make_key(1));
     mavsdk_autopilot.enable_signing(make_key(2));
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17101"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17101"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     // Not even the heartbeats get through.
     EXPECT_FALSE(mavsdk_groundstation.first_autopilot(3.0));
@@ -118,6 +125,8 @@ TEST(Signing, WrongKeyRejected)
 
 TEST(Signing, UnsignedRejected)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
     mavsdk_autopilot.enable_signing(make_key(1));
@@ -125,16 +134,19 @@ TEST(Signing, UnsignedRejected)
     // The ground station takes the signed messages, so it discovers the autopilot,
     // but the autopilot drops its unsigned commands.
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17102"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17102"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     EXPECT_EQ(arm_and_disarm(mavsdk_groundstation, mavsdk_autopilot), Action::Result::Timeout);
 }
 
 TEST(Signing, DisableAgain)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
     mavsdk_groundstation.enable_signing(make_key(1));
@@ -142,16 +154,19 @@ TEST(Signing, DisableAgain)
     EXPECT_FALSE(mavsdk_groundstation.is_signing_enabled());
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17103"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17103"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     EXPECT_EQ(arm_and_disarm(mavsdk_groundstation, mavsdk_autopilot), Action::Result::Success);
 }
 
 TEST(Signing, Sysid32CommandRoundtrip)
 {
+    const auto port = std::to_string(unused_port());
+
     // 10.0.0.1 and 10.0.0.2
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{0x0A000002, MAV_COMP_ID_MISSIONPLANNER, false}};
@@ -160,10 +175,11 @@ TEST(Signing, Sysid32CommandRoundtrip)
     mavsdk_autopilot.enable_signing(make_key(1));
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17104"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17104"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     EXPECT_EQ(arm_and_disarm(mavsdk_groundstation, mavsdk_autopilot), Action::Result::Success);
 }
@@ -205,16 +221,19 @@ TEST(Signing, OutgoingBytesSigned)
 // MavlinkDirect gets its messages from a second parser, it must not see what signing rejected.
 TEST(Signing, MavlinkDirectOnlyGetsAccepted)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
     mavsdk_groundstation.enable_signing(make_key(1));
     mavsdk_autopilot.enable_signing(make_key(1));
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17105"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17105"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -250,6 +269,8 @@ TEST(Signing, MavlinkDirectOnlyGetsAccepted)
 
 TEST(Signing, CustomMessageOnlyGetsAccepted)
 {
+    const auto port = std::to_string(unused_port());
+
     // The C parser can't check the CRC of a message it doesn't know, but it can check the
     // signature, which doesn't depend on the dialect.
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
@@ -258,10 +279,11 @@ TEST(Signing, CustomMessageOnlyGetsAccepted)
     mavsdk_autopilot.enable_signing(make_key(1));
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17118"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17118"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -301,21 +323,23 @@ struct RoutedSetup {
     Mavsdk router{Mavsdk::Configuration{ComponentType::CompanionComputer}};
     Mavsdk autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
-    void connect(int port)
+    void connect()
     {
+        const auto groundstation_port = std::to_string(unused_port());
+        const auto router_port = std::to_string(unused_port());
         ASSERT_EQ(
-            groundstation.add_any_connection("udpin://0.0.0.0:" + std::to_string(port)),
+            groundstation.add_any_connection("udpin://0.0.0.0:" + groundstation_port),
             ConnectionResult::Success);
         ASSERT_EQ(
             router.add_any_connection(
-                "udpout://127.0.0.1:" + std::to_string(port), ForwardingOption::ForwardingOn),
+                "udpout://127.0.0.1:" + groundstation_port, ForwardingOption::ForwardingOn),
             ConnectionResult::Success);
         ASSERT_EQ(
             router.add_any_connection(
-                "udpin://0.0.0.0:" + std::to_string(port + 1), ForwardingOption::ForwardingOn),
+                "udpin://0.0.0.0:" + router_port, ForwardingOption::ForwardingOn),
             ConnectionResult::Success);
         ASSERT_EQ(
-            autopilot.add_any_connection("udpout://127.0.0.1:" + std::to_string(port + 1)),
+            autopilot.add_any_connection("udpout://127.0.0.1:" + router_port),
             ConnectionResult::Success);
     }
 };
@@ -328,7 +352,7 @@ TEST(Signing, RouterForwardsSigned)
     setup.groundstation.enable_signing(make_key(1));
     setup.router.enable_signing(make_key(1));
     setup.autopilot.enable_signing(make_key(1));
-    setup.connect(17110);
+    setup.connect();
 
     EXPECT_EQ(arm_and_disarm(setup.groundstation, setup.autopilot), Action::Result::Success);
 }
@@ -339,7 +363,7 @@ TEST(Signing, RouterWithoutSigningForwardsSigned)
     RoutedSetup setup;
     setup.groundstation.enable_signing(make_key(1));
     setup.autopilot.enable_signing(make_key(1));
-    setup.connect(17112);
+    setup.connect();
 
     EXPECT_EQ(arm_and_disarm(setup.groundstation, setup.autopilot), Action::Result::Success);
 }
@@ -350,7 +374,7 @@ TEST(Signing, RouterDropsRejected)
     RoutedSetup setup;
     setup.router.enable_signing(make_key(1));
     setup.autopilot.enable_signing(make_key(2));
-    setup.connect(17114);
+    setup.connect();
 
     EXPECT_FALSE(setup.groundstation.first_autopilot(3.0));
 }
@@ -362,14 +386,18 @@ TEST(Signing, RouterDropsUnsignedBadCrc)
 
     asio::io_context io_context;
     const auto localhost = asio::ip::make_address("127.0.0.1");
-    asio::ip::udp::socket receiver(io_context, asio::ip::udp::endpoint(localhost, 17122));
+    asio::ip::udp::socket receiver(io_context, asio::ip::udp::endpoint(localhost, 0));
     asio::ip::udp::socket sender(io_context, asio::ip::udp::endpoint(localhost, 0));
+    const auto receiver_port = receiver.local_endpoint().port();
+    const int router_port = unused_port();
 
     ASSERT_EQ(
-        router.add_any_connection("udpin://127.0.0.1:17123", ForwardingOption::ForwardingOn),
+        router.add_any_connection(
+            "udpin://127.0.0.1:" + std::to_string(router_port), ForwardingOption::ForwardingOn),
         ConnectionResult::Success);
     ASSERT_EQ(
-        router.add_any_connection("udpout://127.0.0.1:17122", ForwardingOption::ForwardingOn),
+        router.add_any_connection(
+            "udpout://127.0.0.1:" + std::to_string(receiver_port), ForwardingOption::ForwardingOn),
         ConnectionResult::Success);
 
     // On a channel that the router doesn't use.
@@ -429,7 +457,8 @@ TEST(Signing, RouterDropsUnsignedBadCrc)
     };
     receive();
 
-    const asio::ip::udp::endpoint router_endpoint(localhost, 17123);
+    const asio::ip::udp::endpoint router_endpoint(
+        localhost, static_cast<unsigned short>(router_port));
     for (const auto& bytes : {unsigned_command, other_dialect, followed_by_bad_crc, bad_crc}) {
         sender.send_to(asio::buffer(bytes), router_endpoint);
     }
@@ -447,7 +476,7 @@ TEST(Signing, RouterForwardsSignedCustomMessage)
     setup.groundstation.enable_signing(make_key(1));
     setup.router.enable_signing(make_key(1));
     setup.autopilot.enable_signing(make_key(1));
-    setup.connect(17120);
+    setup.connect();
 
     auto maybe_system = setup.groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -480,9 +509,10 @@ TEST(Signing, OldTimestampOnlyGetsHeartbeatBack)
     // a second, so that a vehicle with its clock behind can catch up.
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     const auto key = make_key(1);
+    const int port = unused_port();
     mavsdk_groundstation.enable_signing(key);
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://127.0.0.1:17116"),
+        mavsdk_groundstation.add_any_connection("udpin://127.0.0.1:" + std::to_string(port)),
         ConnectionResult::Success);
 
     // Signed with the right key, two minutes ago.
@@ -509,7 +539,8 @@ TEST(Signing, OldTimestampOnlyGetsHeartbeatBack)
     asio::io_context io_context;
     asio::ip::udp::socket socket(
         io_context, asio::ip::udp::endpoint(asio::ip::make_address("127.0.0.1"), 0));
-    const asio::ip::udp::endpoint groundstation(asio::ip::make_address("127.0.0.1"), 17116);
+    const asio::ip::udp::endpoint groundstation(
+        asio::ip::make_address("127.0.0.1"), static_cast<unsigned short>(port));
 
     std::array<uint8_t, 2048> receive_buffer{};
     asio::ip::udp::endpoint sender;

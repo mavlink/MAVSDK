@@ -1,6 +1,7 @@
 #include "log.hpp"
 #include "mavsdk.hpp"
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
+#include "port_helpers.hpp"
 #include <chrono>
 #include <thread>
 #include <future>
@@ -14,6 +15,9 @@ using namespace mavsdk;
 
 TEST(MavlinkDirect, ForwardingKnownMessage)
 {
+    const auto first_port = std::to_string(unused_port());
+    const auto second_port = std::to_string(unused_port());
+
     // Test 3-instance message forwarding with a known standard message
     // Instance 1 (Sender) -> Instance 2 (Forwarder) -> Instance 3 (Receiver)
 
@@ -28,17 +32,19 @@ TEST(MavlinkDirect, ForwardingKnownMessage)
 
     // Set up connections: Sender -> Forwarder -> Receiver
     ASSERT_EQ(
-        mavsdk_sender.add_any_connection("udpout://127.0.0.1:17010"), ConnectionResult::Success);
-    ASSERT_EQ(
-        mavsdk_forwarder.add_any_connection(
-            "udpin://0.0.0.0:17010", ForwardingOption::ForwardingOn),
+        mavsdk_sender.add_any_connection("udpout://127.0.0.1:" + first_port),
         ConnectionResult::Success);
     ASSERT_EQ(
         mavsdk_forwarder.add_any_connection(
-            "udpout://127.0.0.1:17011", ForwardingOption::ForwardingOn),
+            "udpin://0.0.0.0:" + first_port, ForwardingOption::ForwardingOn),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_receiver.add_any_connection("udpin://0.0.0.0:17011"), ConnectionResult::Success);
+        mavsdk_forwarder.add_any_connection(
+            "udpout://127.0.0.1:" + second_port, ForwardingOption::ForwardingOn),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        mavsdk_receiver.add_any_connection("udpin://0.0.0.0:" + second_port),
+        ConnectionResult::Success);
 
     LogInfo("Waiting for connections to establish...");
     std::this_thread::sleep_for(std::chrono::seconds(2));
@@ -117,6 +123,9 @@ TEST(MavlinkDirect, ForwardingKnownMessage)
 
 TEST(MavlinkDirect, ForwardingUnknownMessage)
 {
+    const auto first_port = std::to_string(unused_port());
+    const auto second_port = std::to_string(unused_port());
+
     // Test 3-instance message forwarding where intermediate instance doesn't know the custom
     // message Instance 1 (Sender) -> Instance 2 (Forwarder) -> Instance 3 (Receiver) Only Instance
     // 1 and 3 have the custom XML loaded, Instance 2 must forward blindly
@@ -132,17 +141,19 @@ TEST(MavlinkDirect, ForwardingUnknownMessage)
 
     // Set up connections: Sender -> Forwarder -> Receiver
     ASSERT_EQ(
-        mavsdk_sender.add_any_connection("udpout://127.0.0.1:17006"), ConnectionResult::Success);
-    ASSERT_EQ(
-        mavsdk_forwarder.add_any_connection(
-            "udpin://0.0.0.0:17006", ForwardingOption::ForwardingOn),
+        mavsdk_sender.add_any_connection("udpout://127.0.0.1:" + first_port),
         ConnectionResult::Success);
     ASSERT_EQ(
         mavsdk_forwarder.add_any_connection(
-            "udpout://127.0.0.1:17007", ForwardingOption::ForwardingOn),
+            "udpin://0.0.0.0:" + first_port, ForwardingOption::ForwardingOn),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_receiver.add_any_connection("udpin://0.0.0.0:17007"), ConnectionResult::Success);
+        mavsdk_forwarder.add_any_connection(
+            "udpout://127.0.0.1:" + second_port, ForwardingOption::ForwardingOn),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        mavsdk_receiver.add_any_connection("udpin://0.0.0.0:" + second_port),
+        ConnectionResult::Success);
 
     // Define custom message that only sender and receiver will know about
     // The ID is from the 43000-49999 range, which no mavlink dialect claims.

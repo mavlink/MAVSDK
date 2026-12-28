@@ -61,187 +61,104 @@ jobs:
     secrets: inherit
 
   ubuntu-debug:
-    name: Ubuntu 26.04 (Debug Build)
+    name: Ubuntu 26.04 (${{ matrix.description }})
     needs: [check-docker-changes, update-docker-images]
     if: always() && needs.check-docker-changes.result == 'success'
     runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - description: Debug Build
+            cc: gcc
+            cxx: g++
+            cmake_args: ''
+          - description: AddressSanitizer
+            cc: clang-21
+            cxx: clang++-21
+            cmake_args: -DASAN=ON
+          - description: ThreadSanitizer
+            cc: clang-21
+            cxx: clang++-21
+            cmake_args: -DTSAN=ON
+          - description: UndefinedBehaviour
+            cc: clang-21
+            cxx: clang++-21
+            cmake_args: -DUBSAN=ON
     container:
       image: docker.io/mavsdk/mavsdk-ubuntu-26.04:${{ needs.check-docker-changes.outputs.docker_tag }}
+      # TSan re-execs with ASLR disabled, which the default seccomp profile blocks.
+      options: --security-opt seccomp=unconfined
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
     steps:
       - uses: actions/checkout@v6
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: git permission workaround
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config --global --add safe.directory /github/workspace
-      - name: git get version tags
-        run: git fetch --tags
-      - uses: actions/cache/restore@v5
-        id: cache
+      # The sanitizers are not applied to the dependencies, so the jobs with the
+      # same compiler share them.
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: ubuntu-debug-${{ matrix.cc }}
           path: ./cpp/build/debug/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/debug/third_party/install" >> $GITHUB_ENV
       - name: configure
-        run: cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=Debug -DWERROR=ON -Bbuild/debug -H.
+        run: cmake $superbuild ${{ matrix.cmake_args }} -DCMAKE_BUILD_TYPE=Debug -DWERROR=ON -Bbuild/debug -H.
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/debug/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/debug -j$(nproc)
       - name: unit tests
         run: ./build/debug/src/unit_tests/unit_tests_runner
       - name: system tests
-        run: ./build/debug/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build/debug/src/system_tests/system_tests_runner
         timeout-minutes: 15
 
-  ubuntu-asan:
-    name: Ubuntu 26.04 (AddressSanitizer)
+  coverage:
+    name: Ubuntu 26.04 (Coverage)
     needs: [check-docker-changes, update-docker-images]
     if: always() && needs.check-docker-changes.result == 'success'
     runs-on: ubuntu-26.04
-    container:
-      image: docker.io/mavsdk/mavsdk-ubuntu-26.04:${{ needs.check-docker-changes.outputs.docker_tag }}
+    container: docker.io/mavsdk/mavsdk-ubuntu-26.04:${{ needs.check-docker-changes.outputs.docker_tag }}
     steps:
       - uses: actions/checkout@v6
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: git permission workaround
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config --global --add safe.directory /github/workspace
-      - name: git get version tags
-        run: git fetch --tags
-      - uses: actions/cache/restore@v5
-        id: cache
+      - name: install gcovr
+        run: sudo apt-get update && sudo apt-get install -y curl gcovr
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
-          path: ./cpp/build/asan/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/asan/third_party/install" >> $GITHUB_ENV
+          name: ubuntu-coverage
+          path: ./cpp/build/coverage/third_party/install
       - name: configure
-        run: |
-          export CC=clang-21
-          export CXX=clang++-21
-          cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=Debug -DASAN=ON -DWERROR=ON -Bbuild/asan -H.
+        run: cmake $superbuild -DCMAKE_BUILD_TYPE=Coverage -DBUILD_MAVSDK_SERVER=OFF -DWERROR=ON -Bbuild/coverage -H.
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
-          path: ./cpp/build/asan/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
+          path: ./cpp/build/coverage/third_party/install
+          key: ${{ steps.deps.outputs.key }}
       - name: build
-        run: cmake --build build/asan -j$(nproc)
+        run: cmake --build build/coverage -j$(nproc)
       - name: unit tests
-        run: ./build/asan/src/unit_tests/unit_tests_runner
+        run: ./build/coverage/src/unit_tests/unit_tests_runner
       - name: system tests
-        run: ./build/asan/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build/coverage/src/system_tests/system_tests_runner
         timeout-minutes: 15
-
-  ubuntu-tsan:
-    name: Ubuntu 26.04 (ThreadSanitizer)
-    needs: [check-docker-changes, update-docker-images]
-    if: always() && needs.check-docker-changes.result == 'success'
-    runs-on: ubuntu-26.04
-    container:
-      image: docker.io/mavsdk/mavsdk-ubuntu-26.04:${{ needs.check-docker-changes.outputs.docker_tag }}
-      # TSan re-execs with ASLR disabled, which the default seccomp profile blocks.
-      options: --security-opt seccomp=unconfined
-    steps:
-      - uses: actions/checkout@v6
+      - name: create report
+        run: gcovr -r .. --filter src/mavsdk/ -j $(nproc) --lcov lcov.info --print-summary build/coverage
+      - uses: coverallsapp/github-action@v2
         with:
-          submodules: recursive
-          fetch-depth: 0
-      - name: git permission workaround
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config --global --add safe.directory /github/workspace
-      - name: git get version tags
-        run: git fetch --tags
-      - uses: actions/cache/restore@v5
-        id: cache
-        with:
-          path: ./cpp/build/tsan/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/tsan/third_party/install" >> $GITHUB_ENV
-      - name: configure
-        run: |
-          export CC=clang-21
-          export CXX=clang++-21
-          cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=Debug -DTSAN=ON -DWERROR=ON -Bbuild/tsan -H.
-      - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
-        with:
-          path: ./cpp/build/tsan/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
-      - name: build
-        run: cmake --build build/tsan -j$(nproc)
-      - name: unit tests
-        run: ./build/tsan/src/unit_tests/unit_tests_runner
-      - name: system tests
-        run: ./build/tsan/src/system_tests/system_tests_runner
-        timeout-minutes: 15
-
-  ubuntu-ubsan:
-    name: Ubuntu 26.04 (UndefinedBehaviour)
-    needs: [check-docker-changes, update-docker-images]
-    if: always() && needs.check-docker-changes.result == 'success'
-    runs-on: ubuntu-26.04
-    container:
-      image: docker.io/mavsdk/mavsdk-ubuntu-26.04:${{ needs.check-docker-changes.outputs.docker_tag }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: recursive
-          fetch-depth: 0
-      - name: git permission workaround
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config --global --add safe.directory /github/workspace
-      - name: git get version tags
-        run: git fetch --tags
-      - uses: actions/cache/restore@v5
-        id: cache
-        with:
-          path: ./cpp/build/ubsan/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/ubsan/third_party/install" >> $GITHUB_ENV
-      - name: configure
-        run: |
-          export CC=clang-21
-          export CXX=clang++-21
-          cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=Debug -DUBSAN=ON -DWERROR=ON -Bbuild/ubsan -H.
-      - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
-        with:
-          path: ./cpp/build/ubsan/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
-      - name: build
-        run: cmake --build build/ubsan -j$(nproc)
-      - name: unit tests
-        run: ./build/ubsan/src/unit_tests/unit_tests_runner
-      - name: system tests
-        run: ./build/ubsan/src/system_tests/system_tests_runner
-        timeout-minutes: 15
+          file: cpp/lcov.info
+          format: lcov
+          # An outage of Coveralls should not fail the build.
+          fail-on-error: false
 
   ubuntu-superbuild:
     name: ${{ matrix.description }}
@@ -272,12 +189,6 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: git permission workaround
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config --global --add safe.directory /github/workspace
-      - name: git get version tags
-        run: git fetch --tags
       - name: configure core dumps
         run: |
           ulimit -c unlimited
@@ -289,28 +200,32 @@ jobs:
           sudo apt-get update && sudo apt-get install -y \
             libsdl2-dev \
             nlohmann-json3-dev
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: ubuntu-superbuild-${{ matrix.ubuntu_version }}-${{ matrix.cc }}
           path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ matrix.ubuntu_version }}-${{ matrix.cc }}-${{ hashFiles('./cpp/third_party/**') }}-3
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/release/third_party/install" >> $GITHUB_ENV
+      - uses: ./.github/actions/setup-ccache
+        id: ccache
+        with:
+          name: ubuntu-superbuild-${{ matrix.ubuntu_version }}-${{ matrix.cc }}
       - name: configure
         run: |
           export CC=${{ matrix.cc }}
           export CXX=${{ matrix.cxx }}
-          cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_MAVSDK_SERVER=ON -DWERROR=ON -DCMAKE_INSTALL_PREFIX=install -Bbuild/release -H.
+          cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_MAVSDK_SERVER=ON -DWERROR=ON -DCMAKE_INSTALL_PREFIX=install -Bbuild/release -H.
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ matrix.ubuntu_version }}-${{ matrix.cc }}-${{ hashFiles('./cpp/third_party/**') }}-3
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/release -j$(nproc)
+      - uses: actions/cache/save@v5
+        if: ${{ github.ref == 'refs/heads/main' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: ./.ccache
+          key: ${{ steps.ccache.outputs.key }}
       - name: install
         run: cmake --build build/release --target install
       - name: configure examples
@@ -322,7 +237,7 @@ jobs:
         env:
           MALLOC_PERTURB_: "165"
       - name: system tests
-        run: ./build/release/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build/release/src/system_tests/system_tests_runner
         timeout-minutes: 15
         env:
           MALLOC_PERTURB_: "165"
@@ -375,7 +290,7 @@ jobs:
         with:
           name: test-binaries-${{ matrix.description }}-${{ github.run_id }}
           path: |
-            ./cpp/build/src/unit_tests/unit_tests_runner
+            ./cpp/build/release/src/unit_tests/unit_tests_runner
             ./cpp/build/release/src/system_tests/system_tests_runner
             ./cpp/build/release/src/mavsdk_server/test/unit_tests_mavsdk_server
             ./cpp/build/release/src/mavsdk/libmavsdk.so*
@@ -394,24 +309,19 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: ubuntu-no-curl
           path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/release/third_party/install" >> $GITHUB_ENV
       - name: configure
         run: |
-          cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_MAVSDK_SERVER=OFF -DBUILD_WITHOUT_CURL=ON -DWERROR=ON -DCMAKE_INSTALL_PREFIX=install -Bbuild/release -H.
+          cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_MAVSDK_SERVER=OFF -DBUILD_WITHOUT_CURL=ON -DWERROR=ON -DCMAKE_INSTALL_PREFIX=install -Bbuild/release -H.
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/release -j$(nproc)
 
@@ -432,7 +342,7 @@ jobs:
       - name: unit tests
         run: ./build-release/src/unit_tests/unit_tests_runner
       - name: system tests
-        run: ./build-release/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build-release/src/system_tests/system_tests_runner
         timeout-minutes: 15
 
   proto-submodule-on-main:
@@ -455,7 +365,7 @@ jobs:
             exit 1
           fi
 
-  ubuntu24-style-and-proto-check:
+  style-and-proto-check:
     name: ubuntu-26.04 (style and proto check)
     needs: [check-docker-changes, update-docker-images]
     if: always() && needs.check-docker-changes.result == 'success'
@@ -467,32 +377,18 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: git permission workaround
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config --global --add safe.directory /github/workspace
-      - name: git get version tags
-        run: git fetch --tags
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: ubuntu-superbuild-26.04-gcc-15
           path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
-          restore-keys: |
-            ubuntu-superbuild-26.04-gcc-15-${{ hashFiles('./cpp/third_party/**') }}-
-            ubuntu-superbuild-
       - name: regenerate code and fix style
         working-directory: .
         run: tools/regenerate_all.bash --no-container --skip-docs --build-dir cpp/build/release
-      - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
-        with:
-          path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
       - name: check for diff
         run: git diff --exit-code
 
-  ubuntu24-docs-check:
+  docs-check:
     name: ubuntu-26.04 (docs check)
     needs: [check-docker-changes, update-docker-images]
     if: always() && needs.check-docker-changes.result == 'success'
@@ -548,38 +444,27 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: git permission workaround
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config --global --add safe.directory /github/workspace
-      - name: git get version tags
-        run: git fetch --tags
       - name: configure core dumps
         run: |
           ulimit -c unlimited
           echo '/tmp/core.%h.%e.%t' | sudo tee /proc/sys/kernel/core_pattern
           echo 'Core dump pattern set to:'
           cat /proc/sys/kernel/core_pattern
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: deb-package-${{ matrix.os_type }}-${{ matrix.os_version }}
           path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ matrix.os_type }}-${{ matrix.os_version }}-${{ hashFiles('./cpp/third_party/**') }}-1
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/release/third_party/install" >> $GITHUB_ENV
       - name: install asio (non-superbuild fallback)
-        if: steps.cache.outputs.cache-hit == 'true'
+        if: steps.deps.outputs.cache-hit == 'true'
         run: sudo apt-get update && sudo apt-get install -y libasio-dev
       - name: configure
-        run: cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_MAVSDK_SERVER=OFF -DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_PREFIX=install -DWERROR=ON -Bbuild/release -H.
+        run: cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_MAVSDK_SERVER=OFF -DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_PREFIX=install -DWERROR=ON -Bbuild/release -H.
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ matrix.os_type }}-${{ matrix.os_version }}-${{ hashFiles('./cpp/third_party/**') }}-1
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/release -- -j$(nproc)
       - name: unit tests
@@ -587,7 +472,7 @@ jobs:
         env:
           MALLOC_PERTURB_: "165"
       - name: system tests
-        run: ./build/release/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build/release/src/system_tests/system_tests_runner
         timeout-minutes: 15
         env:
           MALLOC_PERTURB_: "165"
@@ -660,9 +545,6 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: Free Disk Space
-        uses: jlumbroso/free-disk-space@v1.3.1
-        continue-on-error: true
       - name: setup dockcross
         run: |
           for i in 1 2 3 4 5; do
@@ -672,23 +554,18 @@ jobs:
           done
           chmod +x ./dockcross-linux-${{ matrix.docker_name }}-custom
           test -s ./dockcross-linux-${{ matrix.docker_name }}-custom
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: dockcross-linux-${{ matrix.docker_name }}
           path: ./cpp/build/linux-${{ matrix.docker_name }}/third_party/install
-          key: ${{ github.job }}-linux-${{ matrix.docker_name }}-${{ hashFiles('./cpp/third_party/**') }}-3
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/linux-${{ matrix.docker_name }}/third_party/install" >> $GITHUB_ENV
       - name: configure
-        run: ./dockcross-linux-${{ matrix.docker_name }}-custom /bin/bash -c "cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=build/linux-${{ matrix.docker_name }}/install -DBUILD_MAVSDK_SERVER=OFF -DBUILD_SHARED_LIBS=ON -DWERROR=ON -Bbuild/linux-${{ matrix.docker_name }} -H."
+        run: ./dockcross-linux-${{ matrix.docker_name }}-custom /bin/bash -c "cmake $superbuild -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=build/linux-${{ matrix.docker_name }}/install -DBUILD_MAVSDK_SERVER=OFF -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=OFF -DWERROR=ON -Bbuild/linux-${{ matrix.docker_name }} -H."
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/linux-${{ matrix.docker_name }}/third_party/install
-          key: ${{ github.job }}-linux-${{ matrix.docker_name }}-${{ hashFiles('./cpp/third_party/**') }}-3
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: ./dockcross-linux-${{ matrix.docker_name }}-custom cmake --build build/linux-${{ matrix.docker_name }} -j$(nproc) --target install
       - name: create deb packages
@@ -712,40 +589,38 @@ jobs:
     steps:
       - name: install tools
         working-directory: .
-        run: apk update && apk add build-base cmake git linux-headers perl tar python3 py3-pip rust cargo
+        run: apk update && apk add bash build-base cmake git linux-headers perl tar python3 py3-pip rust cargo
       - uses: actions/checkout@v6
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: git permission workaround
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config --global --add safe.directory /github/workspace
-      - name: git get version tags
-        run: git fetch --tags
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: alpine-linux
           path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/release/third_party/install" >> $GITHUB_ENV
+      - uses: ./.github/actions/setup-ccache
+        id: ccache
+        with:
+          name: alpine-linux
       - name: configure
-        run: cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=Release -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_MAVSDK_SERVER=ON -DCMAKE_INSTALL_PREFIX=install -DWERROR=ON -Bbuild/release -H.
+        run: cmake $superbuild -DCMAKE_BUILD_TYPE=Release -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_MAVSDK_SERVER=ON -DCMAKE_INSTALL_PREFIX=install -DWERROR=ON -Bbuild/release -H.
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/release/third_party/install
-          key: ${{ github.job }}-${{ hashFiles('./cpp/third_party/**') }}-5
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: cmake --build build/release --target install -- -j$(nproc)
+      - uses: actions/cache/save@v5
+        if: ${{ github.ref == 'refs/heads/main' && steps.ccache.outputs.cache-hit != 'true' }}
+        with:
+          path: ./.ccache
+          key: ${{ steps.ccache.outputs.key }}
       - name: unit tests
         run: ./build/release/src/unit_tests/unit_tests_runner
       - name: system tests
-        run: ./build/release/src/system_tests/system_tests_runner
+        run: tools/run_system_tests.sh build/release/src/system_tests/system_tests_runner
         timeout-minutes: 15
       - name: test (mavsdk_server)
         run: ./build/release/src/mavsdk_server/test/unit_tests_mavsdk_server
@@ -799,23 +674,18 @@ jobs:
           done
           chmod +x ./dockcross-${{ matrix.arch_name }}
           test -s ./dockcross-${{ matrix.arch_name }}
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: dockcross-linux-musl-${{ matrix.arch_name }}
           path: ./cpp/build/${{ matrix.arch_name }}/third_party/install
-          key: ${{ github.job }}-${{ matrix.arch_name }}-${{ hashFiles('./cpp/third_party/**') }}-3
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/${{ matrix.arch_name }}/third_party/install" >> $GITHUB_ENV
       - name: configure
-        run: ./dockcross-${{ matrix.arch_name }} /bin/bash -c "cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=build/${{ matrix.arch_name }}/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_MAVSDK_SERVER=ON -DWERROR=ON -Bbuild/${{ matrix.arch_name }} -H."
+        run: ./dockcross-${{ matrix.arch_name }} /bin/bash -c "cmake $superbuild -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=build/${{ matrix.arch_name }}/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_MAVSDK_SERVER=ON -DBUILD_TESTING=OFF -DWERROR=ON -Bbuild/${{ matrix.arch_name }} -H."
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/${{ matrix.arch_name }}/third_party/install
-          key: ${{ github.job }}-${{ matrix.arch_name }}-${{ hashFiles('./cpp/third_party/**') }}-3
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: ./dockcross-${{ matrix.arch_name }} cmake --build build/${{ matrix.arch_name }} -j$(nproc) --target install
       - name: Upload as artifact
@@ -872,24 +742,19 @@ jobs:
           done
           chmod +x ./dockcross-${{ matrix.arch_name }}
           test -s ./dockcross-${{ matrix.arch_name }}
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: dockcross-manylinux-${{ matrix.arch_name }}
           path: ./build/manylinux/cpp/third_party/install
-          key: ${{ github.job }}-${{ matrix.arch_name }}-${{ hashFiles('./cpp/third_party/**') }}-2
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=/work/build/manylinux/cpp/third_party/install" >> $GITHUB_ENV
       - name: configure cpp
         working-directory: .
-        run: ./dockcross-${{ matrix.arch_name }} /bin/bash -c "sudo yum install -y perl-core && cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX=build/manylinux/cpp/install -DBUILD_MAVSDK_SERVER=OFF -Bbuild/manylinux/cpp -Scpp"
+        run: ./dockcross-${{ matrix.arch_name }} /bin/bash -c "sudo yum install -y perl-core && cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_INSTALL_PREFIX=build/manylinux/cpp/install -DBUILD_MAVSDK_SERVER=OFF -Bbuild/manylinux/cpp -Scpp"
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./build/manylinux/cpp/third_party/install
-          key: ${{ github.job }}-${{ matrix.arch_name }}-${{ hashFiles('./cpp/third_party/**') }}-2
+          key: ${{ steps.deps.outputs.key }}
       - name: build cpp
         working-directory: .
         run: ./dockcross-${{ matrix.arch_name }} cmake --build build/manylinux/cpp -j$(nproc) --target install
@@ -991,9 +856,6 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: Free Disk Space
-        uses: jlumbroso/free-disk-space@v1.3.1
-        continue-on-error: true
       - name: setup dockcross
         run: |
           for i in 1 2 3 4 5; do
@@ -1003,23 +865,18 @@ jobs:
           done
           chmod +x ./dockcross-${{ matrix.name }}
           test -s ./dockcross-${{ matrix.name }}
-      - uses: actions/cache/restore@v5
-        id: cache
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: dockcross-android-${{ matrix.name }}
           path: ./cpp/build/${{ matrix.name }}/third_party/install
-          key: ${{ github.job }}-${{ matrix.name }}-${{ hashFiles('./cpp/third_party/**') }}-3
-      - name: disable superbuild on cache hit
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/${{ matrix.name }}/third_party/install" >> $GITHUB_ENV
       - name: configure
-        run: ./dockcross-${{ matrix.name }} /bin/bash -c "cmake $superbuild $cmake_prefix_path -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/${{ matrix.name }}/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DWERROR=ON -Bbuild/${{ matrix.name }} -H."
+        run: ./dockcross-${{ matrix.name }} /bin/bash -c "cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/${{ matrix.name }}/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DWERROR=ON -Bbuild/${{ matrix.name }} -H."
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/${{ matrix.name }}/third_party/install
-          key: ${{ github.job }}-${{ matrix.name }}-${{ hashFiles('./cpp/third_party/**') }}-3
+          key: ${{ steps.deps.outputs.key }}
       - name: build
         run: ./dockcross-${{ matrix.name }} cmake --build build/${{ matrix.name }} -j$(nproc) --target install
       - name: create tar with header and library

@@ -2,6 +2,7 @@
 #include "plugins/camera/camera.hpp"
 #include "plugins/camera_server/camera_server.hpp"
 #include "plugins/ftp_server/ftp_server.hpp"
+#include "port_helpers.hpp"
 #include <future>
 #include <memory>
 #include <mutex>
@@ -13,14 +14,16 @@ using namespace mavsdk;
 
 TEST(Camera, Settings)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_camera{Mavsdk::Configuration{ComponentType::Camera}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_camera.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_camera.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_camera.server_component()};
 
@@ -187,14 +190,16 @@ TEST(Camera, Settings)
 
 TEST(Camera, SettingsAsync)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_camera{Mavsdk::Configuration{ComponentType::Camera}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_camera.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_camera.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_camera.server_component()};
 
@@ -257,6 +262,20 @@ TEST(Camera, SettingsAsync)
     }
 
     ASSERT_EQ(camera.camera_list().cameras.size(), 1);
+
+    // Wait for the camera definition, otherwise the settings are still unavailable. It only
+    // arrives right away if a previous test has already put it in the cache.
+    auto possible_setting_options_result = Camera::Result::Unknown;
+    for (unsigned i = 0; i < 50; ++i) {
+        possible_setting_options_result =
+            camera.get_possible_setting_options(camera.camera_list().cameras[0].component_id).first;
+        if (possible_setting_options_result == Camera::Result::Success) {
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    }
+
+    ASSERT_EQ(possible_setting_options_result, Camera::Result::Success);
 
     auto prom_found_wb_temp = std::make_shared<std::promise<void>>();
     auto fut_found_wb_temp = prom_found_wb_temp->get_future();

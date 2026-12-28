@@ -16,6 +16,12 @@ if(MSVC)
     # Enable UTF-8 support (required by fmtlib Unicode features)
     add_compile_options(/utf-8)
 
+    # MSBuild only parallelizes across projects, so without this the files of
+    # one library are compiled one after the other.
+    if(CMAKE_GENERATOR MATCHES "Visual Studio")
+        add_compile_options(/MP)
+    endif()
+
     if(NOT BUILD_SHARED_LIBS)
         add_definitions(-DCURL_STATICLIB)
     endif()
@@ -108,6 +114,7 @@ if(TSAN)
     set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -fsanitize=thread")
 endif()
 
-set(CMAKE_CXX_FLAGS_COVERAGE "${CMAKE_CXX_FLAGS_COVERAGE} --coverage")
+# Without atomic counters, the threads corrupt them, and they can even end up negative.
+set(CMAKE_CXX_FLAGS_COVERAGE "${CMAKE_CXX_FLAGS_COVERAGE} --coverage -fprofile-update=atomic")
 set(CMAKE_EXE_LINKER_FLAGS_COVERAGE "${CMAKE_EXE_LINKER_FLAGS_COVERAGE} --coverage")
 set(CMAKE_LINKER_FLAGS_COVERAGE "${CMAKE_LINKER_FLAGS_COVERAGE} --coverage")

@@ -35,24 +35,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang ninja-build
 
-      - name: Cache third party dependencies
-        uses: actions/cache/restore@v5
-        id: cache-deps
+      - uses: ./.github/actions/setup-build
+        id: deps
         with:
+          name: fuzzing
           path: ./cpp/build/fuzz/third_party/install
-          key: fuzz-deps-${{ hashFiles('./cpp/third_party/**') }}-3
-
-      - name: Disable superbuild on cache hit
-        if: steps.cache-deps.outputs.cache-hit == 'true'
-        run: |
-          echo "superbuild=-DSUPERBUILD=OFF" >> $GITHUB_ENV
-          echo "cmake_prefix_path=-DCMAKE_PREFIX_PATH=$(pwd)/build/fuzz/third_party/install" >> $GITHUB_ENV
 
       - name: Configure
         run: |
           export CC=clang
           export CXX=clang++
-          cmake $superbuild $cmake_prefix_path \
+          cmake $superbuild \
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_FUZZ_TESTS=ON \
             -GNinja \
@@ -60,10 +53,10 @@ jobs:
 
       - name: Save third party dependencies
         uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.cache-deps.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
         with:
           path: ./cpp/build/fuzz/third_party/install
-          key: fuzz-deps-${{ hashFiles('./cpp/third_party/**') }}-3
+          key: ${{ steps.deps.outputs.key }}
 
       - name: Build
         run: cmake --build build/fuzz -j$(nproc)

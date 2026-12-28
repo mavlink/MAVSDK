@@ -1,3 +1,4 @@
+#include "port_helpers.hpp"
 #include "log.hpp"
 #include "mavsdk.hpp"
 #include <atomic>
@@ -94,10 +95,12 @@ protected:
         _groundstation.set_timeout_s(reduced_timeout_s);
         _autopilot.set_timeout_s(reduced_timeout_s);
 
+        const auto port = std::to_string(unused_port());
         ASSERT_EQ(
-            _groundstation.add_any_connection("udpin://0.0.0.0:17000"), ConnectionResult::Success);
+            _groundstation.add_any_connection("udpin://0.0.0.0:" + port),
+            ConnectionResult::Success);
         ASSERT_EQ(
-            _autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+            _autopilot.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
         _ftp_server = std::make_unique<FtpServer>(_autopilot.server_component());
         _ftp_server->set_root_dir(temp_dir_provided.string());

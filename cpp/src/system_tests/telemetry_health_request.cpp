@@ -1,5 +1,6 @@
 #include "mavsdk.hpp"
 #include "plugins/telemetry/telemetry.hpp"
+#include "port_helpers.hpp"
 #include <atomic>
 #include <chrono>
 #include <functional>
@@ -58,6 +59,8 @@ bool wait_for(const std::function<bool()>& condition, std::chrono::milliseconds 
 // the health would never be known.
 TEST(Telemetry, HealthRequestedFromArduPilot)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk::Configuration vehicle_config{ComponentType::Autopilot};
     vehicle_config.set_autopilot(Autopilot::ArduPilot);
@@ -67,8 +70,8 @@ TEST(Telemetry, HealthRequestedFromArduPilot)
     auto handle = count_health_requests(vehicle, counter);
 
     ASSERT_EQ(
-        groundstation.add_any_connection("udpin://127.0.0.1:15234"), ConnectionResult::Success);
-    ASSERT_EQ(vehicle.add_any_connection("udpout://127.0.0.1:15234"), ConnectionResult::Success);
+        groundstation.add_any_connection("udpin://127.0.0.1:" + port), ConnectionResult::Success);
+    ASSERT_EQ(vehicle.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     const auto system = groundstation.first_autopilot(10.0);
     ASSERT_TRUE(system);
@@ -93,6 +96,8 @@ TEST(Telemetry, HealthRequestedFromArduPilot)
 // PX4 sends SYS_STATUS by default and rates are left to the user.
 TEST(Telemetry, HealthNotRequestedFromPx4)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk::Configuration vehicle_config{ComponentType::Autopilot};
     vehicle_config.set_autopilot(Autopilot::Px4);
@@ -102,8 +107,8 @@ TEST(Telemetry, HealthNotRequestedFromPx4)
     auto handle = count_health_requests(vehicle, counter);
 
     ASSERT_EQ(
-        groundstation.add_any_connection("udpin://127.0.0.1:15235"), ConnectionResult::Success);
-    ASSERT_EQ(vehicle.add_any_connection("udpout://127.0.0.1:15235"), ConnectionResult::Success);
+        groundstation.add_any_connection("udpin://127.0.0.1:" + port), ConnectionResult::Success);
+    ASSERT_EQ(vehicle.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     const auto system = groundstation.first_autopilot(10.0);
     ASSERT_TRUE(system);

@@ -1,0 +1,49 @@
+name: Set up ccache
+description: >
+  Install ccache, which the build picks up by itself, and restore the latest
+  compiler cache of the main branch. Releases are always compiled from scratch.
+
+  Saving the cache is up to the caller, after the build. The key contains the
+  date, so each job saves its cache once a day at most, to not push the other
+  caches out of the size limit of the repository.
+
+inputs:
+  name:
+    description: Cache name, unique for each platform, compiler and configuration
+    required: true
+
+outputs:
+  cache-hit:
+    description: Whether today's cache was restored
+    value: ${{ steps.cache.outputs.cache-hit }}
+  key:
+    description: Key to save the cache with
+    value: ${{ steps.cache.outputs.cache-primary-key }}
+
+runs:
+  using: composite
+  steps:
+    - name: install ccache
+      if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      id: install
+      shell: bash
+      run: |
+        if command -v brew > /dev/null; then
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache
+        elif command -v apk > /dev/null; then
+          apk add ccache
+        else
+          sudo apt-get update && sudo apt-get install -y ccache
+        fi
+        echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+        echo "CCACHE_MAXSIZE=300M" >> "$GITHUB_ENV"
+        # The modification time of the compiler changes with every image.
+        echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+        echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@v5
+      if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      id: cache
+      with:
+        path: ./.ccache
+        key: ccache-${{ inputs.name }}-${{ steps.install.outputs.date }}
+        restore-keys: ccache-${{ inputs.name }}-

@@ -13,6 +13,7 @@
 #include "plugins/telemetry/telemetry.hpp"
 #include "plugins/transponder/transponder.hpp"
 #include "plugins/winch/winch.hpp"
+#include "port_helpers.hpp"
 #include <atomic>
 #include <chrono>
 #include <functional>
@@ -113,14 +114,17 @@ template<typename T> static void wait_for_result(std::future<T>& fut, T& value)
 // ack takes longer than the normal retransmit timeout.
 TEST(Command, InProgressIsNotRetransmitted)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17030"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17030"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto mavlink_direct_server = MavlinkDirectServer{mavsdk_autopilot.server_component()};
 
@@ -175,6 +179,8 @@ TEST(Command, InProgressIsNotRetransmitted)
 // ack that cancel() waits for. So cancel() must not hold that mutex while it waits.
 TEST(Command, CalibrationCancelReturnsWhenStatustextArrives)
 {
+    const auto port = std::to_string(unused_port());
+
     // Calibration is only supported for PX4.
     Mavsdk::Configuration autopilot_configuration{ComponentType::Autopilot};
     autopilot_configuration.set_autopilot(Autopilot::Px4);
@@ -183,10 +189,11 @@ TEST(Command, CalibrationCancelReturnsWhenStatustextArrives)
     Mavsdk mavsdk_autopilot{autopilot_configuration};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17096"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17096"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto mavlink_direct_server = MavlinkDirectServer{mavsdk_autopilot.server_component()};
 
@@ -259,7 +266,6 @@ struct Responder {
 // final ack.
 template<typename Plugin, typename Result>
 static void expect_call_waits_for_final_ack(
-    const std::string& port,
     const std::string& message_name,
     int command_id,
     const std::function<Result(Plugin&)>& call,
@@ -267,6 +273,8 @@ static void expect_call_waits_for_final_ack(
     const std::optional<VehicleSetup>& vehicle = std::nullopt,
     const Responder& responder = Responder{})
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk::Configuration autopilot_configuration{ComponentType::Autopilot};
     if (vehicle) {
         autopilot_configuration.set_autopilot(vehicle->autopilot);
@@ -380,7 +388,6 @@ static void expect_call_waits_for_final_ack(
 TEST(Command, InProgressGripperGrabWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<Gripper, Gripper::Result>(
-        "17070",
         "COMMAND_LONG",
         cmd_do_gripper,
         [](Gripper& gripper) { return gripper.grab(0); },
@@ -391,7 +398,6 @@ TEST(Command, InProgressGripperGrabWaitsForFinalAck)
 TEST(Command, InProgressGimbalTakeControlWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<Gimbal, Gimbal::Result>(
-        "17097",
         "COMMAND_LONG",
         cmd_do_gimbal_manager_configure,
         [](Gimbal& gimbal) { return gimbal.take_control(0, Gimbal::ControlMode::Primary); },
@@ -404,7 +410,6 @@ TEST(Command, InProgressGimbalTakeControlWaitsForFinalAck)
 TEST(Command, InProgressWinchRelaxWaitsForDeniedFinalAck)
 {
     expect_call_waits_for_final_ack<Winch, Winch::Result>(
-        "17098",
         "COMMAND_LONG",
         cmd_do_winch,
         [](Winch& winch) { return winch.relax(0); },
@@ -416,7 +421,6 @@ TEST(Command, InProgressWinchRelaxWaitsForDeniedFinalAck)
 TEST(Command, InProgressMissionStartWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<Mission, Mission::Result>(
-        "17071",
         "COMMAND_LONG",
         cmd_do_set_mode,
         [](Mission& mission) { return mission.start_mission(); },
@@ -426,7 +430,6 @@ TEST(Command, InProgressMissionStartWaitsForFinalAck)
 TEST(Command, InProgressMissionStartWaitsForDeniedFinalAck)
 {
     expect_call_waits_for_final_ack<Mission, Mission::Result>(
-        "17099",
         "COMMAND_LONG",
         cmd_do_set_mode,
         [](Mission& mission) { return mission.start_mission(); },
@@ -438,7 +441,6 @@ TEST(Command, InProgressMissionStartWaitsForDeniedFinalAck)
 TEST(Command, InProgressMissionPauseWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<Mission, Mission::Result>(
-        "17072",
         "COMMAND_LONG",
         cmd_do_set_mode,
         [](Mission& mission) { return mission.pause_mission(); },
@@ -448,7 +450,6 @@ TEST(Command, InProgressMissionPauseWaitsForFinalAck)
 TEST(Command, InProgressMissionRawStartWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<MissionRaw, MissionRaw::Result>(
-        "17073",
         "COMMAND_LONG",
         cmd_do_set_mode,
         [](MissionRaw& mission_raw) { return mission_raw.start_mission(); },
@@ -458,7 +459,6 @@ TEST(Command, InProgressMissionRawStartWaitsForFinalAck)
 TEST(Command, InProgressMissionRawPauseWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<MissionRaw, MissionRaw::Result>(
-        "17074",
         "COMMAND_LONG",
         cmd_do_set_mode,
         [](MissionRaw& mission_raw) { return mission_raw.pause_mission(); },
@@ -468,7 +468,6 @@ TEST(Command, InProgressMissionRawPauseWaitsForFinalAck)
 TEST(Command, InProgressManualControlStartWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<ManualControl, ManualControl::Result>(
-        "17075",
         "COMMAND_LONG",
         cmd_do_set_mode,
         [](ManualControl& manual_control) {
@@ -483,7 +482,6 @@ TEST(Command, InProgressManualControlStartWaitsForFinalAck)
 TEST(Command, InProgressActionSetHomeWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<Action, Action::Result>(
-        "17076",
         "COMMAND_INT",
         cmd_do_set_home,
         [](Action& action) { return action.set_home(true, 0.0, 0.0, 0.f); },
@@ -495,7 +493,6 @@ TEST(Command, InProgressActionSetHomeWaitsForFinalAck)
 TEST(Command, InProgressActionArmWaitsForHoldModeAck)
 {
     expect_call_waits_for_final_ack<Action, Action::Result>(
-        "17090",
         "COMMAND_LONG",
         cmd_do_set_mode,
         [](Action& action) { return action.arm(); },
@@ -514,7 +511,6 @@ TEST(Command, InProgressActionArmWaitsForHoldModeAck)
 TEST(Command, InProgressActionTakeoffWaitsForGuidedModeAck)
 {
     expect_call_waits_for_final_ack<Action, Action::Result>(
-        "17091",
         "COMMAND_LONG",
         cmd_do_set_mode,
         [](Action& action) { return action.takeoff(); },
@@ -538,7 +534,6 @@ TEST(Command, InProgressActionTakeoffWaitsForGuidedModeAck)
 TEST(Command, InProgressCalibrationCancelWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<Calibration, Calibration::Result>(
-        "17094",
         "COMMAND_LONG",
         cmd_preflight_calibration,
         [](Calibration& calibration) {
@@ -560,7 +555,6 @@ TEST(Command, InProgressCalibrationCancelWaitsForFinalAck)
 TEST(Command, InProgressCameraFormatStorageWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<Camera, Camera::Result>(
-        "17092",
         "COMMAND_LONG",
         cmd_storage_format,
         [](Camera& camera) { return camera.format_storage(mav_comp_id_autopilot1, 1); },
@@ -570,7 +564,6 @@ TEST(Command, InProgressCameraFormatStorageWaitsForFinalAck)
 TEST(Command, InProgressCameraResetSettingsWaitsForFinalAck)
 {
     expect_call_waits_for_final_ack<Camera, Camera::Result>(
-        "17093",
         "COMMAND_LONG",
         cmd_reset_camera_settings,
         [](Camera& camera) { return camera.reset_settings(mav_comp_id_autopilot1); },
@@ -580,7 +573,6 @@ TEST(Command, InProgressCameraResetSettingsWaitsForFinalAck)
 TEST(Command, InProgressCameraFormatStorageAsyncReportsProgress)
 {
     expect_call_waits_for_final_ack<Camera, Camera::Result>(
-        "17095",
         "COMMAND_LONG",
         cmd_storage_format,
         [](Camera& camera) {
@@ -642,7 +634,6 @@ first_result(const std::function<void(const std::function<void(Result)>&)>& call
 TEST(Command, InProgressOffboardStopAsyncReportsOnce)
 {
     expect_call_waits_for_final_ack<Offboard, Offboard::Result>(
-        "17077",
         "COMMAND_LONG",
         cmd_do_set_mode,
         [](Offboard& offboard) {
@@ -657,7 +648,6 @@ TEST(Command, InProgressOffboardStopAsyncReportsOnce)
 TEST(Command, InProgressTelemetrySetRateAsyncReportsOnce)
 {
     expect_call_waits_for_final_ack<Telemetry, Telemetry::Result>(
-        "17078",
         "COMMAND_LONG",
         cmd_set_message_interval,
         [](Telemetry& telemetry) {
@@ -672,7 +662,6 @@ TEST(Command, InProgressTelemetrySetRateAsyncReportsOnce)
 TEST(Command, InProgressTransponderSetRateAsyncReportsOnce)
 {
     expect_call_waits_for_final_ack<Transponder, Transponder::Result>(
-        "17079",
         "COMMAND_LONG",
         cmd_set_message_interval,
         [](Transponder& transponder) {
