@@ -112,6 +112,15 @@ jobs:
           name: mavsdk_wheel_windows_${{ matrix.arch }}
           path: py/mavsdk/wheelhouse/*.whl
           retention-days: 2
+      - name: Publish mavsdk wheel to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: svenstaro/upload-release-action@v1-release
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file_glob: true
+          file: py/mavsdk/wheelhouse/*.whl
+          tag: ${{ github.ref }}
+          overwrite: true
       - name: collect debug symbols
         working-directory: .
         shell: bash
@@ -124,12 +133,30 @@ jobs:
           name: mavsdk_debug_symbols_windows_${{ matrix.arch }}
           path: mavsdk-debug-symbols-${{ matrix.python_plat_name }}.tar.gz
           retention-days: 2
+      - name: Publish debug symbols to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: svenstaro/upload-release-action@v1-release
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: mavsdk-debug-symbols-${{ matrix.python_plat_name }}.tar.gz
+          asset_name: mavsdk-debug-symbols-${{ matrix.python_plat_name }}.tar.gz
+          tag: ${{ github.ref }}
+          overwrite: true
       - name: Upload mavsdk_server binary as artifact
         uses: actions/upload-artifact@v7
         with:
           name: mavsdk_server-windows-${{ matrix.arch }}-release
           path: 'cpp/install/bin/mavsdk_server_bin.exe'
           retention-days: 2
+      - name: Publish mavsdk_server binary to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: svenstaro/upload-release-action@v1-release
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: 'cpp/install/bin/mavsdk_server_bin.exe'
+          asset_name: mavsdk_server_win_${{ matrix.arch }}.exe
+          tag: ${{ github.ref }}
+          overwrite: true
 
   Windows-mavsdk-library-builds:
     name: Windows mavsdk library build (${{ matrix.arch }}-${{ matrix.config }})
@@ -203,12 +230,23 @@ jobs:
         run: |
           $env:PATH = "$PWD\install\bin;$env:PATH"
           .\build\src\system_tests\${{ matrix.config }}\system_tests_runner.exe
+      - name: Create zip file from mavsdk libraries
+        run: (cd install && 7z.exe a -tzip ../mavsdk-windows-${{ matrix.arch }}-${{ matrix.config }}.zip .)
       - name: Upload mavsdk library as artifact
         uses: actions/upload-artifact@v7
         with:
           name: mavsdk-windows-${{ matrix.arch }}-${{ matrix.config }}
           path: 'cpp/install/'
           retention-days: 2
+      - name: Publish mavsdk library to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: svenstaro/upload-release-action@v1-release
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: cpp/mavsdk-windows-${{ matrix.arch }}-${{ matrix.config }}.zip
+          asset_name: mavsdk-windows-${{ matrix.arch }}-${{ matrix.config }}.zip
+          tag: ${{ github.ref }}
+          overwrite: true
 
   Windows-mavsdk-library-combine:
     name: Combine Windows mavsdk library artifacts
@@ -287,43 +325,12 @@ jobs:
           path: cpp/mavsdk-windows-${{ matrix.arch }}.zip
           if-no-files-found: error
           retention-days: 2
-
-  release:
-    name: Publish release
-    needs: [Windows-mavsdk_server, Windows-mavsdk-library-builds, Windows-mavsdk-library-combine]
-    # Publish what is there, even if one of the platforms failed.
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: write
-    defaults:
-      run:
-        working-directory: .
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: 'mavsdk*'
-          path: artifacts
-      - name: collect release files
-        run: |
-          shopt -s nullglob
-          mkdir release
-          for file in artifacts/*/*.{whl,tar.gz,zip}; do
-            cp "$file" release/
-          done
-          for arch in x86 x64 arm64; do
-            for file in artifacts/mavsdk_server-windows-$arch-release/*.exe; do
-              cp "$file" release/mavsdk_server_win_$arch.exe
-            done
-          done
-          for dir in artifacts/mavsdk-windows-*-{Debug,RelWithDebInfo}; do
-            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/release/$(basename "$dir").zip" .)
-          done
-          ls -l release
-      - uses: svenstaro/upload-release-action@v1-release
+      - name: Publish combined library to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: svenstaro/upload-release-action@v1-release
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file_glob: true
-          file: 'release/*'
+          file: cpp/mavsdk-windows-${{ matrix.arch }}.zip
+          asset_name: mavsdk-windows-${{ matrix.arch }}.zip
           tag: ${{ github.ref }}
           overwrite: true
