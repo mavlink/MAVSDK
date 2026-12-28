@@ -86,7 +86,8 @@ private:
         const tinyxml2::XMLElement* options_handle,
         const std::string& param_name,
         std::unordered_map<std::string, std::string>& type_map);
-    std::tuple<bool, std::vector<std::shared_ptr<Option>>, Option> parse_range_options(
+    enum class RangeResult { Ok, Missing, Invalid };
+    std::tuple<RangeResult, std::vector<std::shared_ptr<Option>>, Option> parse_range_options(
         const tinyxml2::XMLElement* param_handle,
         const std::string& param_name,
         std::unordered_map<std::string, std::string>& type_map);

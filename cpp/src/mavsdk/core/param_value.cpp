@@ -1,9 +1,67 @@
 #include "param_value.hpp"
 
 #include <cassert>
+#include <cerrno>
+#include <charconv>
+#include <cmath>
+#include <cstdlib>
 #include <sstream>
+#include <type_traits>
 
 namespace mavsdk {
+
+namespace {
+
+// Parses the whole string as a T and rejects anything that is not a number or does not fit
+// into T. The strings come from camera definitions sent by the vehicle. std::stoi and the
+// like throw on bad input, which ends the process as MAVSDK is built without exceptions.
+template<typename T> bool parse_number(const std::string& str, T& result)
+{
+    if constexpr (std::is_integral_v<T>) {
+        const char* const end = str.data() + str.size();
+        T value{};
+        const auto [ptr, ec] = std::from_chars(str.data(), end, value);
+        if (ec != std::errc{} || ptr != end) {
+            return false;
+        }
+        result = value;
+        return true;
+    } else {
+        static_assert(std::is_same_v<T, float> || std::is_same_v<T, double>);
+        const char* const begin = str.c_str();
+        char* end = nullptr;
+        errno = 0;
+        T value{};
+        if constexpr (std::is_same_v<T, float>) {
+            value = std::strtof(begin, &end);
+        } else {
+            value = std::strtod(begin, &end);
+        }
+        if (end == begin || end != begin + str.size() || errno == ERANGE || !std::isfinite(value)) {
+            return false;
+        }
+        result = value;
+        return true;
+    }
+}
+
+template<typename T, typename Variant> bool set_parsed(Variant& variant, const std::string& str)
+{
+    T value{};
+    if (!parse_number(str, value)) {
+        return false;
+    }
+    variant = value;
+    return true;
+}
+
+template<typename T> bool equals_parsed(T value, const std::string& str)
+{
+    T parsed{};
+    return parse_number(str, parsed) && parsed == value;
+}
+
+} // namespace
 
 // std::to_string doesn't work for std::string, so we need this workaround.
 template<typename T> std::string to_string(T&& value)
@@ -205,34 +263,39 @@ bool ParamValue::set_from_mavlink_param_ext_value(
 
 bool ParamValue::set_from_xml(const std::string& type_str, const std::string& value_str)
 {
+    bool parsed = false;
     if (type_str == "bool") {
         // bool is internally handled as uint8_t
-        _value = static_cast<uint8_t>(std::stoi(value_str));
+        parsed = set_parsed<uint8_t>(_value, value_str);
     } else if (type_str == "uint8") {
-        _value = static_cast<uint8_t>(std::stoi(value_str));
+        parsed = set_parsed<uint8_t>(_value, value_str);
     } else if (type_str == "int8") {
-        _value = static_cast<int8_t>(std::stoi(value_str));
+        parsed = set_parsed<int8_t>(_value, value_str);
     } else if (type_str == "uint16") {
-        _value = static_cast<uint16_t>(std::stoi(value_str));
+        parsed = set_parsed<uint16_t>(_value, value_str);
     } else if (type_str == "int16") {
-        _value = static_cast<int16_t>(std::stoi(value_str));
+        parsed = set_parsed<int16_t>(_value, value_str);
     } else if (type_str == "uint32") {
-        _value = static_cast<uint32_t>(std::stoi(value_str));
+        parsed = set_parsed<uint32_t>(_value, value_str);
     } else if (type_str == "int32") {
-        _value = static_cast<int32_t>(std::stoi(value_str));
+        parsed = set_parsed<int32_t>(_value, value_str);
     } else if (type_str == "uint64") {
-        _value = static_cast<uint64_t>(std::stoll(value_str));
+        parsed = set_parsed<uint64_t>(_value, value_str);
     } else if (type_str == "int64") {
-        _value = static_cast<int64_t>(std::stoll(value_str));
+        parsed = set_parsed<int64_t>(_value, value_str);
     } else if (type_str == "float") {
-        _value = static_cast<float>(std::stof(value_str));
+        parsed = set_parsed<float>(_value, value_str);
     } else if (type_str == "double") {
-        _value = static_cast<double>(std::stod(value_str));
+        parsed = set_parsed<double>(_value, value_str);
     } else {
         LogErr("Unknown type: {}", type_str);
         return false;
     }
-    return true;
+
+    if (!parsed) {
+        LogErr("Invalid value for type {}: '{}'", type_str, value_str);
+    }
+    return parsed;
 }
 
 bool ParamValue::set_empty_type_from_xml(const std::string& type_str)
@@ -328,31 +391,36 @@ bool ParamValue::set_empty_type_from_xml(const std::string& type_str)
 
 bool ParamValue::set_as_same_type(const std::string& value_str)
 {
+    bool parsed = false;
     if (std::get_if<uint8_t>(&_value)) {
-        _value = uint8_t(std::stoi(value_str));
+        parsed = set_parsed<uint8_t>(_value, value_str);
     } else if (std::get_if<int8_t>(&_value)) {
-        _value = int8_t(std::stoi(value_str));
+        parsed = set_parsed<int8_t>(_value, value_str);
     } else if (std::get_if<uint16_t>(&_value)) {
-        _value = uint16_t(std::stoi(value_str));
+        parsed = set_parsed<uint16_t>(_value, value_str);
     } else if (std::get_if<int16_t>(&_value)) {
-        _value = int16_t(std::stoi(value_str));
+        parsed = set_parsed<int16_t>(_value, value_str);
     } else if (std::get_if<uint32_t>(&_value)) {
-        _value = uint32_t(std::stoi(value_str));
+        parsed = set_parsed<uint32_t>(_value, value_str);
     } else if (std::get_if<int32_t>(&_value)) {
-        _value = int32_t(std::stoi(value_str));
+        parsed = set_parsed<int32_t>(_value, value_str);
     } else if (std::get_if<uint64_t>(&_value)) {
-        _value = uint64_t(std::stoll(value_str));
+        parsed = set_parsed<uint64_t>(_value, value_str);
     } else if (std::get_if<int64_t>(&_value)) {
-        _value = int64_t(std::stoll(value_str));
+        parsed = set_parsed<int64_t>(_value, value_str);
     } else if (std::get_if<float>(&_value)) {
-        _value = float(std::stof(value_str));
+        parsed = set_parsed<float>(_value, value_str);
     } else if (std::get_if<double>(&_value)) {
-        _value = double(std::stod(value_str));
+        parsed = set_parsed<double>(_value, value_str);
     } else {
         LogErr("Unknown type");
         return false;
     }
-    return true;
+
+    if (!parsed) {
+        LogErr("Invalid value for type {}: '{}'", typestr(), value_str);
+    }
+    return parsed;
 }
 
 [[nodiscard]] float ParamValue::get_4_float_bytes_bytewise() const
@@ -548,25 +616,25 @@ std::array<char, 128> ParamValue::get_128_bytes() const
 bool ParamValue::operator==(const std::string& value_str) const
 {
     if (std::get_if<uint8_t>(&_value)) {
-        return std::get<uint8_t>(_value) == std::stoi(value_str);
+        return equals_parsed(std::get<uint8_t>(_value), value_str);
     } else if (std::get_if<int8_t>(&_value)) {
-        return std::get<int8_t>(_value) == std::stoi(value_str);
+        return equals_parsed(std::get<int8_t>(_value), value_str);
     } else if (std::get_if<uint16_t>(&_value)) {
-        return std::get<uint16_t>(_value) == std::stoi(value_str);
+        return equals_parsed(std::get<uint16_t>(_value), value_str);
     } else if (std::get_if<int16_t>(&_value)) {
-        return std::get<int16_t>(_value) == std::stoi(value_str);
+        return equals_parsed(std::get<int16_t>(_value), value_str);
     } else if (std::get_if<uint32_t>(&_value)) {
-        return std::get<uint32_t>(_value) == std::stoul(value_str);
+        return equals_parsed(std::get<uint32_t>(_value), value_str);
     } else if (std::get_if<int32_t>(&_value)) {
-        return std::get<int32_t>(_value) == std::stol(value_str);
+        return equals_parsed(std::get<int32_t>(_value), value_str);
     } else if (std::get_if<uint64_t>(&_value)) {
-        return std::get<uint64_t>(_value) == std::stoull(value_str);
+        return equals_parsed(std::get<uint64_t>(_value), value_str);
     } else if (std::get_if<int64_t>(&_value)) {
-        return std::get<int64_t>(_value) == std::stoll(value_str);
+        return equals_parsed(std::get<int64_t>(_value), value_str);
     } else if (std::get_if<float>(&_value)) {
-        return std::get<float>(_value) == std::stof(value_str);
+        return equals_parsed(std::get<float>(_value), value_str);
     } else if (std::get_if<double>(&_value)) {
-        return std::get<double>(_value) == std::stod(value_str);
+        return equals_parsed(std::get<double>(_value), value_str);
     } else {
         // This also covers custom_type_t
         return false;
