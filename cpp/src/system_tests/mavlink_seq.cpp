@@ -1,5 +1,6 @@
 #include "log.hpp"
 #include "mavsdk.hpp"
+#include "port_helpers.hpp"
 #include <chrono>
 #include <thread>
 #include <mutex>
@@ -10,14 +11,17 @@ using namespace mavsdk;
 
 TEST(MavlinkSeq, Sequential)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("tcpin://0.0.0.0:17012"),
+        mavsdk_groundstation.add_any_connection("tcpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("tcpout://127.0.0.1:17012"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("tcpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);

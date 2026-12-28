@@ -2,6 +2,7 @@
 #include "mavsdk.hpp"
 #include "plugins/telemetry/telemetry.hpp"
 #include "plugins/telemetry_server/telemetry_server.hpp"
+#include "port_helpers.hpp"
 #include <atomic>
 #include <chrono>
 #include <memory>
@@ -15,23 +16,28 @@ using namespace mavsdk;
 
 TEST(Intercept, IncomingDrop)
 {
+    const auto first_port = std::to_string(unused_port());
+    const auto second_port = std::to_string(unused_port());
+
     // Create 3 MAVSDK instances: Sender -> Interceptor/Forwarder -> Receiver
     Mavsdk mavsdk_sender{Mavsdk::Configuration{ComponentType::Autopilot}};
     Mavsdk mavsdk_interceptor{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_receiver{Mavsdk::Configuration{ComponentType::GroundStation}};
 
     ASSERT_EQ(
-        mavsdk_sender.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
-    ASSERT_EQ(
-        mavsdk_interceptor.add_any_connection(
-            "udpin://0.0.0.0:17000", ForwardingOption::ForwardingOn),
+        mavsdk_sender.add_any_connection("udpout://127.0.0.1:" + first_port),
         ConnectionResult::Success);
     ASSERT_EQ(
         mavsdk_interceptor.add_any_connection(
-            "udpout://127.0.0.1:17001", ForwardingOption::ForwardingOn),
+            "udpin://0.0.0.0:" + first_port, ForwardingOption::ForwardingOn),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_receiver.add_any_connection("udpin://0.0.0.0:17001"), ConnectionResult::Success);
+        mavsdk_interceptor.add_any_connection(
+            "udpout://127.0.0.1:" + second_port, ForwardingOption::ForwardingOn),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        mavsdk_receiver.add_any_connection("udpin://0.0.0.0:" + second_port),
+        ConnectionResult::Success);
 
     LogInfo("Waiting for connections to establish...");
 
@@ -90,14 +96,17 @@ TEST(Intercept, IncomingDrop)
 
 TEST(Intercept, JsonIncoming)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -182,14 +191,17 @@ TEST(Intercept, JsonIncoming)
 
 TEST(Intercept, JsonOutgoing)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);

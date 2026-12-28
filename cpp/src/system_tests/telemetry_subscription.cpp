@@ -2,6 +2,7 @@
 #include "mavsdk.hpp"
 #include "plugins/telemetry/telemetry.hpp"
 #include "plugins/telemetry_server/telemetry_server.hpp"
+#include "port_helpers.hpp"
 #include <atomic>
 #include <future>
 #include <memory>
@@ -15,15 +16,18 @@ using namespace mavsdk;
 
 TEST(Telemetry, Subscription)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
 
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("tcpin://0.0.0.0:13000"),
+        mavsdk_groundstation.add_any_connection("tcpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("tcpout://127.0.0.1:13000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("tcpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto telemetry_server = TelemetryServer{mavsdk_autopilot.server_component()};
 
@@ -84,14 +88,17 @@ TEST(Telemetry, Subscription)
 
 TEST(Telemetry, LongStatusText)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17800"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17800"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto telemetry_server = TelemetryServer{mavsdk_autopilot.server_component()};
 

@@ -2,6 +2,7 @@
 #include "plugins/mission/mission.hpp"
 #include "plugins/mission_raw/mission_raw.hpp"
 #include "plugins/mission_raw_server/mission_raw_server.hpp"
+#include "port_helpers.hpp"
 #include <cmath>
 #include <gtest/gtest.h>
 
@@ -9,6 +10,8 @@ using namespace mavsdk;
 
 TEST(Mission, UploadReturnToLaunchParameters)
 {
+    const auto port = std::to_string(unused_port());
+
     for (const auto autopilot : {Autopilot::ArduPilot, Autopilot::Px4}) {
         SCOPED_TRACE(autopilot);
         Mavsdk groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
@@ -18,9 +21,10 @@ TEST(Mission, UploadReturnToLaunchParameters)
         MissionRawServer mission_server{vehicle.server_component()};
 
         ASSERT_EQ(
-            groundstation.add_any_connection("udpin://127.0.0.1:17000"), ConnectionResult::Success);
+            groundstation.add_any_connection("udpin://127.0.0.1:" + port),
+            ConnectionResult::Success);
         ASSERT_EQ(
-            vehicle.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+            vehicle.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
         const auto system = groundstation.first_autopilot(10.0);
         ASSERT_TRUE(system);

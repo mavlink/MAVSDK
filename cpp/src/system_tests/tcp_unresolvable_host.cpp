@@ -1,6 +1,7 @@
 #include "log.hpp"
 #include "mavsdk.hpp"
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
+#include "port_helpers.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -26,7 +27,7 @@ using namespace std::chrono_literals;
 // thread" property is argued in the commit message rather than asserted here.
 TEST(Connections, UnresolvableTcpHostDoesNotDisturbOtherConnections)
 {
-    const int udp_port = 17422;
+    const int udp_port = unused_port();
 
     Mavsdk autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 

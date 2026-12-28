@@ -1,5 +1,6 @@
 #include "log.hpp"
 #include "mavsdk.hpp"
+#include "port_helpers.hpp"
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <chrono>
@@ -22,6 +23,8 @@ static const fs::path temp_file_different = "rhubarb.bin";
 
 TEST(Ftp, CompareFiles)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_TRUE(reset_directories(temp_dir_provided));
     ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_file, 1000));
     ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_file_same, 1000));
@@ -34,10 +37,11 @@ TEST(Ftp, CompareFiles)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
 

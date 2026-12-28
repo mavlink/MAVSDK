@@ -1,5 +1,6 @@
 #include "log.hpp"
 #include "mavsdk.hpp"
+#include "port_helpers.hpp"
 #include <array>
 #include <atomic>
 #include <cstring>
@@ -32,6 +33,8 @@ static const fs::path temp_file = "data.bin";
 
 TEST(Ftp, DownloadBurstFile)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_file, 50));
     ASSERT_TRUE(reset_directories(temp_dir_downloaded));
 
@@ -42,10 +45,11 @@ TEST(Ftp, DownloadBurstFile)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
 
@@ -114,6 +118,8 @@ TEST(Ftp, DownloadBurstFile)
 // as "this part has no more data" rather than as a failure.
 TEST(Ftp, DownloadBurstEmptyFile)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_file, 0));
     ASSERT_TRUE(reset_directories(temp_dir_downloaded));
 
@@ -124,10 +130,11 @@ TEST(Ftp, DownloadBurstEmptyFile)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
     ftp_server.set_root_dir(temp_dir_provided.string());
@@ -163,6 +170,8 @@ TEST(Ftp, DownloadBurstEmptyFile)
 
 TEST(Ftp, DownloadBurstBigFile)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_file, 50000));
     ASSERT_TRUE(reset_directories(temp_dir_downloaded));
 
@@ -173,10 +182,11 @@ TEST(Ftp, DownloadBurstBigFile)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
 
@@ -222,6 +232,8 @@ TEST(Ftp, DownloadBurstBigFile)
 
 TEST(Ftp, DownloadBurstBigFileLossy)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_file, 10000));
     ASSERT_TRUE(reset_directories(temp_dir_downloaded));
 
@@ -238,10 +250,11 @@ TEST(Ftp, DownloadBurstBigFileLossy)
     auto drop_some_out_handle = mavsdk_groundstation.subscribe_outgoing_messages_json(drop_some);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
 
@@ -290,6 +303,8 @@ TEST(Ftp, DownloadBurstBigFileLossy)
 
 TEST(Ftp, DownloadBurstStopAndTryAgain)
 {
+    const auto port = std::to_string(unused_port());
+
     constexpr int file_size = 1000;
     constexpr int msg_count = file_size / 255 + 6; // 6 messages for transfer initialization
 
@@ -327,10 +342,11 @@ TEST(Ftp, DownloadBurstStopAndTryAgain)
         mavsdk_groundstation.subscribe_outgoing_messages_json(drop_at_some_point_out);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
 
@@ -404,6 +420,8 @@ TEST(Ftp, DownloadBurstStopAndTryAgain)
 // caller hears about it, so that the caller can look at what arrived.
 TEST(Ftp, DownloadBurstFailureLeavesReceivedBytesOnDisk)
 {
+    const auto port = std::to_string(unused_port());
+
     constexpr int file_size = 1000;
     constexpr int msg_count = file_size / 255 + 6; // 6 messages for transfer initialization
 
@@ -427,10 +445,11 @@ TEST(Ftp, DownloadBurstFailureLeavesReceivedBytesOnDisk)
         });
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
     ftp_server.set_root_dir(temp_dir_provided.string());
@@ -482,6 +501,8 @@ TEST(Ftp, DownloadBurstFailureLeavesReceivedBytesOnDisk)
 
 TEST(Ftp, DownloadBurstFileOutsideOfRoot)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_TRUE(create_temp_file(temp_dir_provided / temp_file, 50));
     ASSERT_TRUE(reset_directories(temp_dir_downloaded));
 
@@ -492,10 +513,11 @@ TEST(Ftp, DownloadBurstFileOutsideOfRoot)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
 
@@ -648,6 +670,8 @@ void send_raw_ftp(
 // wherever the read had left the stream, labelled with the offset the burst was at.
 TEST(Ftp, BurstInterleavedRead)
 {
+    const auto port = std::to_string(unused_port());
+
     constexpr size_t file_size = 20000;
     // The read is aimed far away from where the burst will be when it goes out, so that
     // data from the wrong place is unmistakable.
@@ -661,10 +685,11 @@ TEST(Ftp, BurstInterleavedRead)
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
     ftp_server.set_root_dir(temp_dir_provided.string());
@@ -821,6 +846,8 @@ TEST(Ftp, BurstInterleavedRead)
 // down in several bursts, with the client asking for the next part each time.
 TEST(Ftp, DownloadBurstFileInParts)
 {
+    const auto port = std::to_string(unused_port());
+
     // The server sends parts of 35 KB, so this is a handful of them.
     constexpr size_t file_size = 100000;
 
@@ -834,10 +861,11 @@ TEST(Ftp, DownloadBurstFileInParts)
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
     ftp_server.set_root_dir(temp_dir_provided.string());
@@ -892,6 +920,8 @@ TEST(Ftp, DownloadBurstFileInParts)
 // by counting how many reads it takes.
 TEST(Ftp, DownloadBurstStallResumesAsBurst)
 {
+    const auto port = std::to_string(unused_port());
+
     constexpr size_t file_size = 100000;
     // Stop all FTP traffic for a while once this many messages have arrived, which is
     // early enough that most of the file is still to come.
@@ -950,10 +980,11 @@ TEST(Ftp, DownloadBurstStallResumesAsBurst)
     auto drop_out_handle = mavsdk_groundstation.subscribe_outgoing_messages_json(drop_outgoing);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_autopilot.server_component()};
     ftp_server.set_root_dir(temp_dir_provided.string());

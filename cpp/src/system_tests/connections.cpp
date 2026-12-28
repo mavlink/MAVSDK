@@ -1,6 +1,7 @@
 #include "log.hpp"
 #include "mavsdk.hpp"
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
+#include "port_helpers.hpp"
 #include <chrono>
 #include <thread>
 #include <atomic>
@@ -13,7 +14,7 @@ TEST(Connections, TcpConnectionReconnectionFromServerSide)
 {
     // Test that TCP client properly reconnects when server closes the connection
 
-    const std::string tcp_port = "17400";
+    const std::string tcp_port = std::to_string(unused_port());
     const std::string server_url = "tcpin://0.0.0.0:" + tcp_port;
     const std::string client_url = "tcpout://127.0.0.1:" + tcp_port;
 
@@ -109,7 +110,7 @@ TEST(Connections, TcpConnectionReconnectionFromClientSide)
 {
     // Test that TCP client properly reconnects when it closes and reopens its own connection
 
-    const std::string tcp_port = "17500";
+    const std::string tcp_port = std::to_string(unused_port());
     const std::string server_url = "tcpin://0.0.0.0:" + tcp_port;
     const std::string client_url = "tcpout://127.0.0.1:" + tcp_port;
 
@@ -209,7 +210,7 @@ TEST(Connections, UdpConnectionReconnectionFromClientSide)
     // Test that UDP client (udpout) can be removed and re-added properly
     // UDP is connectionless, so this tests the connection management APIs
 
-    const std::string udp_port = "17600";
+    const std::string udp_port = std::to_string(unused_port());
     const std::string server_url = "udpin://0.0.0.0:" + udp_port;
     const std::string client_url = "udpout://127.0.0.1:" + udp_port;
 
@@ -307,7 +308,7 @@ TEST(Connections, UdpConnectionReconnectionFromServerSide)
     // Test that UDP server (udpin) can be removed and re-added properly
     // UDP is connectionless, so this tests the connection management APIs
 
-    const std::string udp_port = "17700";
+    const std::string udp_port = std::to_string(unused_port());
     const std::string server_url = "udpin://0.0.0.0:" + udp_port;
     const std::string client_url = "udpout://127.0.0.1:" + udp_port;
 

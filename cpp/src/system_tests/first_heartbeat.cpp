@@ -1,5 +1,6 @@
 #include "mavsdk.hpp"
 #include "mavlink_include.hpp"
+#include "port_helpers.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -56,6 +57,8 @@ TEST(FirstHeartbeat, SingleHeartbeatConnectsSystem)
 
 TEST(FirstHeartbeat, NoErrorBeforeUdpRemoteIsKnown)
 {
+    const auto port = std::to_string(unused_port());
+
     // A companion computer sends heartbeats right away, before the udpin connection has
     // heard from anyone and therefore has nowhere to send them to.
     Mavsdk mavsdk{Mavsdk::Configuration{ComponentType::CompanionComputer}};
@@ -64,7 +67,7 @@ TEST(FirstHeartbeat, NoErrorBeforeUdpRemoteIsKnown)
     auto handle = mavsdk.subscribe_connection_errors(
         [error_count](const Mavsdk::ConnectionError&) { ++(*error_count); });
 
-    ASSERT_EQ(mavsdk.add_any_connection("udpin://127.0.0.1:17030"), ConnectionResult::Success);
+    ASSERT_EQ(mavsdk.add_any_connection("udpin://127.0.0.1:" + port), ConnectionResult::Success);
 
     // Long enough for the immediate heartbeat and the next one.
     std::this_thread::sleep_for(std::chrono::milliseconds(1500));

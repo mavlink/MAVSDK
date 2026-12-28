@@ -11,6 +11,7 @@
 #include "log.hpp"
 #include "plugins/component_metadata/component_metadata.hpp"
 #include "plugins/component_metadata_server/component_metadata_server.hpp"
+#include "port_helpers.hpp"
 #include <gtest/gtest.h>
 
 using namespace mavsdk;
@@ -162,6 +163,8 @@ static constexpr const char* events_json_metadata = R"JSON({
 
 TEST(ComponentMetadata, InformationConnect)
 {
+    const auto port = std::to_string(unused_port());
+
     // Enable more debug output
 #ifndef WINDOWS // setenv is not available on Windows
     setenv("MAVSDK_COMPONENT_METADATA_DEBUGGING", "1", 1);
@@ -169,12 +172,13 @@ TEST(ComponentMetadata, InformationConnect)
 
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
 
     Mavsdk mavsdk_companion{Mavsdk::Configuration{ComponentType::CompanionComputer}};
     ASSERT_EQ(
-        mavsdk_companion.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_companion.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     // Wait for companion system to connect
     auto prom = std::make_shared<std::promise<std::shared_ptr<System>>>();

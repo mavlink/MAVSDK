@@ -1,6 +1,7 @@
 #include "mavsdk.hpp"
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
 #include "plugins/param_server/param_server.hpp"
+#include "port_helpers.hpp"
 #include <chrono>
 #include <memory>
 #include <mutex>
@@ -84,14 +85,17 @@ void request_read(MavlinkDirect& mavlink_direct, bool extended)
 // otherwise the non-extended client misses the update.
 TEST(ParamChangeNotification, NonExtendedClient)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17010"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17010"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto param_server = ParamServer{mavsdk_autopilot.server_component()};
     ASSERT_EQ(
@@ -143,14 +147,17 @@ TEST(ParamChangeNotification, NonExtendedClient)
 // PARAM_EXT_VALUE, and must not go out as PARAM_VALUE.
 TEST(ParamChangeNotification, ExtendedClient)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17011"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17011"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto param_server = ParamServer{mavsdk_autopilot.server_component()};
     ASSERT_EQ(
@@ -215,14 +222,17 @@ TEST(ParamChangeNotification, ExtendedClient)
 // the update.
 TEST(ParamChangeNotification, BothProtocolsSeen)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17012"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17012"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto param_server = ParamServer{mavsdk_autopilot.server_component()};
     ASSERT_EQ(

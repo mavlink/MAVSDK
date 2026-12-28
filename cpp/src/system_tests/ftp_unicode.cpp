@@ -1,3 +1,4 @@
+#include "port_helpers.hpp"
 #include "log.hpp"
 #include "mavsdk.hpp"
 #include <algorithm>
@@ -44,12 +45,13 @@ public:
         _mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
         _mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
-        if (_mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000") !=
+        const auto port = std::to_string(unused_port());
+        if (_mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port) !=
             ConnectionResult::Success) {
             return false;
         }
 
-        if (_mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000") !=
+        if (_mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port) !=
             ConnectionResult::Success) {
             return false;
         }

@@ -2,6 +2,7 @@
 #include "plugins/camera/camera.hpp"
 #include "plugins/camera_server/camera_server.hpp"
 #include "plugins/ftp_server/ftp_server.hpp"
+#include "port_helpers.hpp"
 #include <future>
 #include <memory>
 #include <mutex>
@@ -68,14 +69,16 @@ wait_for_camera_system(Mavsdk& mavsdk_groundstation, std::chrono::seconds timeou
 
 TEST(Camera, DefinitionUncompressed)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_camera{Mavsdk::Configuration{ComponentType::Camera}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_camera.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_camera.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_camera.server_component()};
     EXPECT_EQ(ftp_server.set_root_dir("src/mavsdk/plugins/camera/"), FtpServer::Result::Success);
@@ -101,14 +104,16 @@ TEST(Camera, DefinitionUncompressed)
 
 TEST(Camera, DefinitionCompressedXz)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_camera{Mavsdk::Configuration{ComponentType::Camera}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17001"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_camera.add_any_connection("udpout://127.0.0.1:17001"), ConnectionResult::Success);
+        mavsdk_camera.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_camera.server_component()};
     EXPECT_EQ(ftp_server.set_root_dir("src/mavsdk/plugins/camera/"), FtpServer::Result::Success);

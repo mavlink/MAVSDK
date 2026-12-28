@@ -2,6 +2,7 @@
 #include "mavsdk.hpp"
 #include "plugins/calibration/calibration.hpp"
 #include "plugins/mavlink_direct_server/mavlink_direct_server.hpp"
+#include "port_helpers.hpp"
 #include <atomic>
 #include <chrono>
 #include <functional>
@@ -38,8 +39,9 @@ struct Update {
 
 class FakeArduPilot {
 public:
-    explicit FakeArduPilot(const std::string& port)
+    FakeArduPilot()
     {
+        const auto port = std::to_string(unused_port());
         Mavsdk::Configuration configuration{ComponentType::Autopilot};
         configuration.set_autopilot(Autopilot::ArduPilot);
         _mavsdk_autopilot = std::make_unique<Mavsdk>(configuration);
@@ -239,7 +241,7 @@ struct Collector {
 
 TEST(CalibrationArduPilot, Gyro)
 {
-    FakeArduPilot vehicle{"17160"};
+    FakeArduPilot vehicle;
     vehicle.on_command([&](const MavlinkDirectServer::MavlinkMessage& message, int command) {
         if (command == cmd_preflight_calibration) {
             const auto fields = nlohmann::json::parse(message.fields_json);
@@ -262,7 +264,7 @@ TEST(CalibrationArduPilot, LevelWaitsForSlowAck)
 {
     // ArduPilot calibrates before it acks and rejects the command while it is busy, so
     // sending again too early turns a good calibration into a rejected one.
-    FakeArduPilot vehicle{"17159"};
+    FakeArduPilot vehicle;
     std::atomic<int> received{0};
     BackgroundThread delayed_ack;
     vehicle.on_command([&](const MavlinkDirectServer::MavlinkMessage& message, int command) {
@@ -293,7 +295,7 @@ TEST(CalibrationArduPilot, LevelWaitsForSlowAck)
 
 TEST(CalibrationArduPilot, AccelerometerWaitsForEachPosition)
 {
-    FakeArduPilot vehicle{"17161"};
+    FakeArduPilot vehicle;
 
     std::atomic<int> confirmed_position{0};
     std::atomic<bool> stop{false};
@@ -373,7 +375,7 @@ TEST(CalibrationArduPilot, AccelerometerWaitsForEachPosition)
 
 TEST(CalibrationArduPilot, MagnetometerTwoCompasses)
 {
-    FakeArduPilot vehicle{"17162"};
+    FakeArduPilot vehicle;
     std::atomic<int> cancels{0};
 
     BackgroundThread sender;
@@ -427,7 +429,7 @@ TEST(CalibrationArduPilot, MagnetometerTwoCompasses)
 
 TEST(CalibrationArduPilot, MagnetometerFailureCancels)
 {
-    FakeArduPilot vehicle{"17163"};
+    FakeArduPilot vehicle;
     std::atomic<int> cancels{0};
 
     BackgroundThread sender;

@@ -2,6 +2,7 @@
 #include "mavsdk.hpp"
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
 #include "plugins/mavlink_direct_server/mavlink_direct_server.hpp"
+#include "port_helpers.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -86,7 +87,7 @@ private:
 // backs up its own queue and the UDP side keeps running.
 TEST(Connections, StalledLinkDoesNotStallOtherConnections)
 {
-    const int udp_port = 17421;
+    const int udp_port = unused_port();
 
     UndrainedPty pty;
     ASSERT_TRUE(pty.open()) << "Could not create a pseudo-terminal";

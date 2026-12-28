@@ -1,4 +1,5 @@
 #include "mavsdk.hpp"
+#include "port_helpers.hpp"
 #include <array>
 #include <cstring>
 #include <future>
@@ -216,6 +217,8 @@ private:
 
 void download_with_size_estimate(size_t actual_size, uint32_t reported_size, bool use_burst)
 {
+    const auto port = std::to_string(unused_port());
+
     const fs::path remote_file = "estimated.bin";
 
     std::vector<uint8_t> content(actual_size);
@@ -232,10 +235,11 @@ void download_with_size_estimate(size_t actual_size, uint32_t reported_size, boo
     mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17000"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17000"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     FakeFtpServer fake_server{mavsdk_autopilot.server_component(), content, reported_size};
 

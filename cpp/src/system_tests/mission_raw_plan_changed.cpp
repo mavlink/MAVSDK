@@ -2,6 +2,7 @@
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
 #include "plugins/mission_raw/mission_raw.hpp"
 #include "plugins/mission_raw_server/mission_raw_server.hpp"
+#include "port_helpers.hpp"
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -95,14 +96,17 @@ MissionRaw::MissionItem plan_item(uint32_t seq, uint32_t command, uint32_t missi
 // as changed when its own id changes.
 TEST(MissionRaw, PlanChangedFromMissionCurrentIds)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17140"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17140"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -151,16 +155,19 @@ TEST(MissionRaw, PlanChangedFromMissionCurrentIds)
 // An autopilot without opaque ids (all 0): fall back to the ACCEPTED ack of each plan type.
 TEST(MissionRaw, PlanChangedFromUploadAck)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     auto mission_raw_server = MissionRawServer{mavsdk_autopilot.server_component()};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17141"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17141"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);

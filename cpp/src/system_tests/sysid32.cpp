@@ -13,6 +13,7 @@
 #include "plugins/mission_raw_server/mission_raw_server.hpp"
 #include "plugins/param/param.hpp"
 #include "plugins/param_server/param_server.hpp"
+#include "port_helpers.hpp"
 #include <algorithm>
 #include <chrono>
 #include <future>
@@ -34,15 +35,18 @@ static constexpr uint8_t target_system_sentinel = 255;
 
 TEST(Sysid32, Discovery)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_AUTOPILOT1, true}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17010"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17010"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -52,15 +56,18 @@ TEST(Sysid32, Discovery)
 
 TEST(Sysid32, CommandRoundtrip)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_AUTOPILOT1, true}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17011"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17011"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto action_server = ActionServer{mavsdk_autopilot.server_component()};
     action_server.set_armable(true, true);
@@ -77,14 +84,17 @@ TEST(Sysid32, CommandRoundtrip)
 // 8 bit ground station, 32 bit autopilot
 TEST(Sysid32, CommandRoundtripEightBitGroundStation)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_AUTOPILOT1, true}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17012"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17012"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto action_server = ActionServer{mavsdk_autopilot.server_component()};
     action_server.set_armable(true, true);
@@ -102,15 +112,18 @@ TEST(Sysid32, CommandRoundtripEightBitGroundStation)
 // 32 bit ground station, 8 bit autopilot
 TEST(Sysid32, CommandRoundtripEightBitAutopilot)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17013"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17013"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto action_server = ActionServer{mavsdk_autopilot.server_component()};
     action_server.set_armable(true, true);
@@ -126,15 +139,18 @@ TEST(Sysid32, CommandRoundtripEightBitAutopilot)
 
 TEST(Sysid32, Params)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_AUTOPILOT1, true}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17014"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17014"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto param_server = ParamServer{mavsdk_autopilot.server_component()};
     ASSERT_EQ(param_server.provide_param_int("TEST_INT", 42), ParamServer::Result::Success);
@@ -160,6 +176,8 @@ TEST(Sysid32, Params)
 
 TEST(Sysid32, MissionUploadDownload)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_AUTOPILOT1, true}};
@@ -168,10 +186,11 @@ TEST(Sysid32, MissionUploadDownload)
     auto mission_raw_server = MissionRawServer{mavsdk_autopilot.server_component()};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17015"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17015"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -197,15 +216,18 @@ TEST(Sysid32, MissionUploadDownload)
 
 TEST(Sysid32, Ftp)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_AUTOPILOT1, true}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17016"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17016"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     const auto root_dir = test_data_dir() / "sysid32";
     ASSERT_TRUE(reset_directories(root_dir));
@@ -231,15 +253,17 @@ TEST(Sysid32, Ftp)
 
 TEST(Sysid32, CameraTakePhoto)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_camera{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_CAMERA, true}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17017"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_camera.add_any_connection("udpout://127.0.0.1:17017"), ConnectionResult::Success);
+        mavsdk_camera.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     auto camera_server = std::make_shared<CameraServer>(mavsdk_camera.server_component());
     std::weak_ptr<CameraServer> camera_server_weak = camera_server;
@@ -295,15 +319,18 @@ TEST(Sysid32, CameraTakePhoto)
 
 TEST(Sysid32, MavlinkDirectRoundtrip)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_AUTOPILOT1, true}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17018"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17018"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -340,15 +367,18 @@ TEST(Sysid32, MavlinkDirectRoundtrip)
 
 TEST(Sysid32, TargetAboveEightBits)
 {
+    const auto port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_AUTOPILOT1, true}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17019"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17019"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);
@@ -424,23 +454,27 @@ TEST(Sysid32, TargetAboveEightBits)
 // An 8 bit instance in the middle has to route on the header target.
 TEST(Sysid32, Forwarding)
 {
+    const auto first_port = std::to_string(unused_port());
+    const auto second_port = std::to_string(unused_port());
+
     Mavsdk mavsdk_groundstation{
         Mavsdk::Configuration{groundstation_sysid, MAV_COMP_ID_MISSIONPLANNER, false}};
     Mavsdk mavsdk_forwarder{Mavsdk::Configuration{ComponentType::CompanionComputer}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{autopilot_sysid, MAV_COMP_ID_AUTOPILOT1, true}};
 
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17020"), ConnectionResult::Success);
-    ASSERT_EQ(
-        mavsdk_forwarder.add_any_connection(
-            "udpin://0.0.0.0:17020", ForwardingOption::ForwardingOn),
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + first_port),
         ConnectionResult::Success);
     ASSERT_EQ(
         mavsdk_forwarder.add_any_connection(
-            "udpout://127.0.0.1:17021", ForwardingOption::ForwardingOn),
+            "udpin://0.0.0.0:" + first_port, ForwardingOption::ForwardingOn),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17021"),
+        mavsdk_forwarder.add_any_connection(
+            "udpout://127.0.0.1:" + second_port, ForwardingOption::ForwardingOn),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + second_port),
         ConnectionResult::Success);
 
     auto action_server = ActionServer{mavsdk_autopilot.server_component()};
@@ -458,15 +492,18 @@ TEST(Sysid32, Forwarding)
 
 TEST(Sysid32, EightBitPeerStillWorks)
 {
+    const auto port = std::to_string(unused_port());
+
     // 8 bit system IDs must not set any of the new incompat flags.
     Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{42, MAV_COMP_ID_AUTOPILOT1, true}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17022"),
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17022"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
     ASSERT_TRUE(maybe_system);

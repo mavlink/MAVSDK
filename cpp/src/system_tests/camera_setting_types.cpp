@@ -6,6 +6,7 @@
 #include "plugins/ftp_server/ftp_server.hpp"
 #include "plugins/mavlink_direct/mavlink_direct.hpp"
 #include "plugins/mavlink_direct_server/mavlink_direct_server.hpp"
+#include "port_helpers.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -138,6 +139,8 @@ void send_value(
 // to end up in the settings of the camera plugin, whatever the type of the setting is.
 TEST(Camera, SettingTypesChangedByCamera)
 {
+    const auto port = std::to_string(unused_port());
+
     const std::vector<TestSetting> settings{
         make_setting<uint8_t>("TYPE_U8", MAV_PARAM_EXT_TYPE_UINT8, 1U, 200U),
         make_setting<int8_t>("TYPE_I8", MAV_PARAM_EXT_TYPE_INT8, 1, -100),
@@ -162,10 +165,10 @@ TEST(Camera, SettingTypesChangedByCamera)
     Mavsdk mavsdk_camera{Mavsdk::Configuration{ComponentType::Camera}};
 
     ASSERT_EQ(
-        mavsdk_groundstation.add_any_connection("udpin://127.0.0.1:17050"),
+        mavsdk_groundstation.add_any_connection("udpin://127.0.0.1:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_camera.add_any_connection("udpout://127.0.0.1:17050"), ConnectionResult::Success);
+        mavsdk_camera.add_any_connection("udpout://127.0.0.1:" + port), ConnectionResult::Success);
 
     auto ftp_server = FtpServer{mavsdk_camera.server_component()};
     ASSERT_EQ(ftp_server.set_root_dir(root_dir.string()), FtpServer::Result::Success);

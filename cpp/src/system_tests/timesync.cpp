@@ -1,6 +1,7 @@
 #include "mavsdk.hpp"
 #include "plugins/action/action.hpp"
 #include "mavlink_include.hpp"
+#include "port_helpers.hpp"
 #include <asio/io_context.hpp>
 #include <asio/ip/udp.hpp>
 #include <asio/steady_timer.hpp>
@@ -24,9 +25,10 @@ namespace {
 // command.
 class FakeAutopilot {
 public:
-    explicit FakeAutopilot(unsigned short groundstation_port) :
+    explicit FakeAutopilot(int groundstation_port) :
         _socket(_io_context, asio::ip::udp::endpoint(asio::ip::make_address("127.0.0.1"), 0)),
-        _groundstation(asio::ip::make_address("127.0.0.1"), groundstation_port)
+        _groundstation(
+            asio::ip::make_address("127.0.0.1"), static_cast<unsigned short>(groundstation_port))
     {
         receive();
         send_heartbeat();
@@ -186,8 +188,11 @@ constexpr int64_t loopback_slack_ns = 500'000'000;
 TEST(Timesync, StatusReportsOffset)
 {
     Mavsdk mavsdk{Mavsdk::Configuration{ComponentType::GroundStation}};
-    ASSERT_EQ(mavsdk.add_any_connection("udpin://127.0.0.1:17130"), ConnectionResult::Success);
-    FakeAutopilot autopilot{17130};
+    const int port = unused_port();
+    ASSERT_EQ(
+        mavsdk.add_any_connection("udpin://127.0.0.1:" + std::to_string(port)),
+        ConnectionResult::Success);
+    FakeAutopilot autopilot{port};
 
     auto system = mavsdk.first_autopilot(5.0);
     ASSERT_TRUE(system);
@@ -221,8 +226,11 @@ TEST(Timesync, StatusReportsOffset)
 TEST(Timesync, IgnoresRepliesForOtherComponents)
 {
     Mavsdk mavsdk{Mavsdk::Configuration{ComponentType::GroundStation}};
-    ASSERT_EQ(mavsdk.add_any_connection("udpin://127.0.0.1:17131"), ConnectionResult::Success);
-    FakeAutopilot autopilot{17131};
+    const int port = unused_port();
+    ASSERT_EQ(
+        mavsdk.add_any_connection("udpin://127.0.0.1:" + std::to_string(port)),
+        ConnectionResult::Success);
+    FakeAutopilot autopilot{port};
     // Another component on our system ID asked.
     autopilot.reply_target_component = 99;
 
@@ -254,8 +262,11 @@ TEST(Timesync, IgnoresRepliesForOtherComponents)
 TEST(Timesync, SlowLinkStretchesTimeout)
 {
     Mavsdk mavsdk{Mavsdk::Configuration{ComponentType::GroundStation}};
-    ASSERT_EQ(mavsdk.add_any_connection("udpin://127.0.0.1:17132"), ConnectionResult::Success);
-    FakeAutopilot autopilot{17132};
+    const int port = unused_port();
+    ASSERT_EQ(
+        mavsdk.add_any_connection("udpin://127.0.0.1:" + std::to_string(port)),
+        ConnectionResult::Success);
+    FakeAutopilot autopilot{port};
     // Longer than a command takes to time out with the default 0.5 s: four attempts.
     autopilot.reply_delay_ms = 3000;
 
@@ -279,8 +290,11 @@ TEST(Timesync, SlowLinkStretchesTimeout)
 TEST(Timesync, AnswerFromBeforeOffsetIsIgnored)
 {
     Mavsdk mavsdk{Mavsdk::Configuration{ComponentType::GroundStation}};
-    ASSERT_EQ(mavsdk.add_any_connection("udpin://127.0.0.1:17133"), ConnectionResult::Success);
-    FakeAutopilot autopilot{17133};
+    const int port = unused_port();
+    ASSERT_EQ(
+        mavsdk.add_any_connection("udpin://127.0.0.1:" + std::to_string(port)),
+        ConnectionResult::Success);
+    FakeAutopilot autopilot{port};
     // The second copy arrives after the first one applied the offset, with ts1 still on the
     // clock from before it. Two requests in flight across the first sync look the same.
     autopilot.duplicate_replies = true;

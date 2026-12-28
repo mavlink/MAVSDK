@@ -1,5 +1,6 @@
 #include "mavsdk.hpp"
 #include "plugins/tune/tune.hpp"
+#include "port_helpers.hpp"
 
 #include <chrono>
 #include <cstring>
@@ -24,13 +25,15 @@ struct TuneTestSetup {
     std::shared_ptr<System> groundstation_system;
 };
 
-void connect(TuneTestSetup& setup, int port)
+void connect(TuneTestSetup& setup)
 {
+    const auto port = std::to_string(unused_port());
+
     ASSERT_EQ(
-        setup.groundstation.add_any_connection("udpin://0.0.0.0:" + std::to_string(port)),
+        setup.groundstation.add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(
-        setup.autopilot.add_any_connection("udpout://127.0.0.1:" + std::to_string(port)),
+        setup.autopilot.add_any_connection("udpout://127.0.0.1:" + port),
         ConnectionResult::Success);
 
     auto maybe_system = setup.groundstation.first_autopilot(10.0);
@@ -44,10 +47,10 @@ void connect(TuneTestSetup& setup, int port)
     setup.groundstation_system = setup.autopilot.systems().at(0);
 }
 
-std::string play_and_receive(int port, const Tune::TuneDescription& description)
+std::string play_and_receive(const Tune::TuneDescription& description)
 {
     TuneTestSetup setup;
-    connect(setup, port);
+    connect(setup);
     if (::testing::Test::HasFatalFailure()) {
         return {};
     }
@@ -94,7 +97,7 @@ TEST(Tune, ShortTuneUsesPlayTune)
         Tune::SongElement::NoteB,
         Tune::SongElement::Flat};
 
-    EXPECT_EQ(play_and_receive(17160, description), "MFT200O2L4GAB-");
+    EXPECT_EQ(play_and_receive(description), "MFT200O2L4GAB-");
 }
 
 TEST(Tune, LongTuneContinuesInTune2)
@@ -108,7 +111,7 @@ TEST(Tune, LongTuneContinuesInTune2)
         expected += "CD";
     }
 
-    EXPECT_EQ(play_and_receive(17161, description), expected);
+    EXPECT_EQ(play_and_receive(description), expected);
 }
 
 TEST(Tune, MaxLengthTuneFits)
@@ -121,13 +124,13 @@ TEST(Tune, MaxLengthTuneFits)
         expected += "E";
     }
 
-    EXPECT_EQ(play_and_receive(17162, description), expected);
+    EXPECT_EQ(play_and_receive(description), expected);
 }
 
 TEST(Tune, TooLongTuneIsRejected)
 {
     TuneTestSetup setup;
-    connect(setup, 17163);
+    connect(setup);
     ASSERT_FALSE(HasFatalFailure());
 
     Tune::TuneDescription description;
