@@ -146,6 +146,13 @@ private:
     /// rather than letting the list grow with the file.
     static constexpr size_t MAX_MISSING_RANGES = 64;
 
+    /// @brief Most holes tracked in a burst download before it is given up.
+    /// MAX_MISSING_RANGES only makes us ask for a new burst and does not bound the list.
+    /// A server can ignore that request and keep sending packets that each leave a hole.
+    /// An honest server adds at most about one part (around 150 packets) of holes on top
+    /// of MAX_MISSING_RANGES while the new burst is on its way.
+    static constexpr size_t MAX_TRACKED_MISSING_RANGES = 16 * MAX_MISSING_RANGES;
+
     /// @brief Maximum data size in RequestHeader::data
     static constexpr uint8_t max_data_length = 239;
 
