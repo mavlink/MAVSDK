@@ -30,6 +30,13 @@ os.execv(sys.argv[1], sys.argv[1:])
 ' "$runner" "$@"
 }
 
+# Plain bash, because the sed of Alpine can't write line by line.
+add_prefix() {
+    while IFS= read -r line || [ -n "$line" ]; do
+        printf '[%s] %s\n' "$1" "$line"
+    done
+}
+
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 
@@ -37,7 +44,7 @@ pids=()
 for ((i = 0; i < shards; i++)); do
     mkdir "$tmp_dir/$i"
     TMPDIR="$tmp_dir/$i" GTEST_TOTAL_SHARDS=$shards GTEST_SHARD_INDEX=$i \
-        run_shard "$@" 2>&1 | sed -u "s/^/[$i] /" &
+        run_shard "$@" 2>&1 | add_prefix "$i" &
     pids+=($!)
 done
 
