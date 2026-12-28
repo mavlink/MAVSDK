@@ -277,3 +277,59 @@ TEST(CommandAckResults, InProgressThenTerminalOrUnknownResult)
         mavlink_direct_server.unsubscribe_message(handle);
     }
 }
+
+// A command queued behind another one with the same ID has to wait until that one is done,
+// also when the first one is retransmitted.
+TEST(CommandAckResults, RetransmitDoesNotSendQueuedCommand)
+{
+    Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
+    Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
+
+    ASSERT_EQ(
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:17034"),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17034"), ConnectionResult::Success);
+
+    mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
+
+    auto mavlink_direct_server = MavlinkDirectServer{mavsdk_autopilot.server_component()};
+
+    auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
+    ASSERT_TRUE(maybe_system);
+    auto action = Action{maybe_system.value()};
+
+    // param1 of the received commands: 1 is arm, 0 is disarm. None of them is acked.
+    auto received_mutex = std::make_shared<std::mutex>();
+    auto received = std::make_shared<std::vector<int>>();
+
+    auto handle = mavlink_direct_server.subscribe_message(
+        "COMMAND_LONG", [received_mutex, received](MavlinkDirectServer::MavlinkMessage message) {
+            const auto fields = nlohmann::json::parse(message.fields_json);
+            if (fields["command"] != cmd_component_arm_disarm) {
+                return;
+            }
+            std::lock_guard<std::mutex> lock(*received_mutex);
+            received->push_back(static_cast<int>(fields["param1"].get<float>()));
+        });
+
+    auto disarm_prom = std::make_shared<std::promise<Action::Result>>();
+    auto disarm_fut = disarm_prom->get_future();
+
+    action.arm_async([](Action::Result) {});
+    action.disarm_async([disarm_prom](Action::Result result) { disarm_prom->set_value(result); });
+
+    // Both commands are sent 1 + DEFAULT_RETRIES=3 times, so this takes 8 * 0.2 s = 1.6 s.
+    ASSERT_EQ(disarm_fut.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+    EXPECT_EQ(disarm_fut.get(), Action::Result::Timeout);
+
+    // Wait a bit longer so that late or unexpected commands are seen as well.
+    std::this_thread::sleep_for(retry_exhaustion_wait);
+
+    {
+        std::lock_guard<std::mutex> lock(*received_mutex);
+        EXPECT_EQ(*received, (std::vector<int>{1, 1, 1, 1, 0, 0, 0, 0}));
+    }
+
+    mavlink_direct_server.unsubscribe_message(handle);
+}
