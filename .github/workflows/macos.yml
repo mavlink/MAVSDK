@@ -63,7 +63,10 @@ jobs:
         with:
           name: macOS-${{ matrix.architecture }}
           path: ./cpp/build/macos/third_party/install
+      # Homebrew has no binaries for Intel anymore, and building ccache and its
+      # dependencies from source takes hours.
       - uses: ./.github/actions/setup-ccache
+        if: ${{ matrix.architecture == 'arm64' }}
         id: ccache
         with:
           name: macOS-${{ matrix.architecture }}-framework-${{ matrix.build-framework }}
@@ -81,7 +84,7 @@ jobs:
       - name: build
         run: cmake --build build/macos -j$(sysctl -n hw.ncpu) --target install
       - uses: actions/cache/save@v5
-        if: ${{ github.ref == 'refs/heads/main' && steps.ccache.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/main' && matrix.architecture == 'arm64' && steps.ccache.outputs.cache-hit != 'true' }}
         with:
           path: ./.ccache
           key: ${{ steps.ccache.outputs.key }}
