@@ -119,6 +119,47 @@ jobs:
         run: tools/run_system_tests.sh build/debug/src/system_tests/system_tests_runner
         timeout-minutes: 15
 
+  coverage:
+    name: Ubuntu 26.04 (Coverage)
+    needs: [check-docker-changes, update-docker-images]
+    if: always() && needs.check-docker-changes.result == 'success'
+    runs-on: ubuntu-26.04
+    container: docker.io/mavsdk/mavsdk-ubuntu-26.04:${{ needs.check-docker-changes.outputs.docker_tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - name: install gcovr
+        run: sudo apt-get update && sudo apt-get install -y curl gcovr
+      - uses: ./.github/actions/setup-build
+        id: deps
+        with:
+          name: ubuntu-coverage
+          path: ./cpp/build/coverage/third_party/install
+      - name: configure
+        run: cmake $superbuild -DCMAKE_BUILD_TYPE=Coverage -DBUILD_MAVSDK_SERVER=OFF -DWERROR=ON -Bbuild/coverage -H.
+      - uses: actions/cache/save@v5
+        if: ${{ github.ref == 'refs/heads/main' && steps.deps.outputs.cache-hit != 'true' }}
+        with:
+          path: ./cpp/build/coverage/third_party/install
+          key: ${{ steps.deps.outputs.key }}
+      - name: build
+        run: cmake --build build/coverage -j$(nproc)
+      - name: unit tests
+        run: ./build/coverage/src/unit_tests/unit_tests_runner
+      - name: system tests
+        run: tools/run_system_tests.sh build/coverage/src/system_tests/system_tests_runner
+        timeout-minutes: 15
+      - name: create report
+        run: gcovr -r .. --filter src/mavsdk/ -j $(nproc) --lcov lcov.info --print-summary build/coverage
+      - uses: coverallsapp/github-action@v2
+        with:
+          file: cpp/lcov.info
+          format: lcov
+          # An outage of Coveralls should not fail the build.
+          fail-on-error: false
+
   ubuntu-superbuild:
     name: ${{ matrix.description }}
     needs: [check-docker-changes, update-docker-images]
