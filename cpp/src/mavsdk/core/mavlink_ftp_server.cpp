@@ -863,6 +863,17 @@ void MavlinkFtpServer::_work_burst(const PayloadHeader& payload)
         _reset();
     }
 
+    // The size is the number of bytes per burst packet. With 0 every packet is empty and
+    // the offset never moves, so the burst would never end.
+    if (payload.size == 0) {
+        response.seq_number = payload.seq_number + 1;
+        response.opcode = Opcode::RSP_NAK;
+        response.size = 1;
+        response.data[0] = ServerResult::ERR_INVALID_DATA_SIZE;
+        _send_mavlink_ftp_message(response);
+        return;
+    }
+
     // We have to test seek past EOF ourselves, lseek will allow seek past EOF
     if (payload.offset >= _session_info.file_size) {
         response.seq_number = payload.seq_number + 1;
