@@ -74,8 +74,6 @@ public:
     const MissionImpl& operator=(const MissionImpl&) = delete;
 
 private:
-    friend class MissionPhotoDistanceTest;
-
     int current_mission_item_locked() const;
     int total_mission_items_locked() const;
     std::pair<Mission::Result, bool> is_mission_finished_locked() const;
