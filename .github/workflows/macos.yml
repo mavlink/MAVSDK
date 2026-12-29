@@ -86,6 +86,7 @@ jobs:
         timeout-minutes: 10
       - name: test (mavsdk_server)
         run: ./build/macos/src/mavsdk_server/test/unit_tests_mavsdk_server
+        timeout-minutes: 5
       - name: build C wrapper
         working-directory: ./c
         run: |
