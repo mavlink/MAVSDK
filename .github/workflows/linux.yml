@@ -243,6 +243,7 @@ jobs:
           MALLOC_PERTURB_: "165"
       - name: test (mavsdk_server)
         run: ./build/release/src/mavsdk_server/test/unit_tests_mavsdk_server
+        timeout-minutes: 5
       # The Python bindings need a MAVSDK build to run against, and this job
       # already has one. The C bindings on top of it are seconds of work, so the
       # tests ride along here instead of paying for a second full build.
@@ -624,6 +625,7 @@ jobs:
         timeout-minutes: 15
       - name: test (mavsdk_server)
         run: ./build/release/src/mavsdk_server/test/unit_tests_mavsdk_server
+        timeout-minutes: 5
       - name: build C wrapper
         working-directory: ./c
         run: |

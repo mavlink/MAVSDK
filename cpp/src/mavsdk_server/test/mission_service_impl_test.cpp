@@ -207,8 +207,7 @@ std::shared_ptr<UploadMissionRequest> MissionServiceImplUploadTest::generateUplo
 
     for (const auto& mission_item : mission_plan.mission_items) {
         auto* rpc_mission_item = rpc_mission_plan->add_mission_items();
-        rpc_mission_item->CopyFrom(
-            *MissionServiceImpl::translateToRpcMissionItem(mission_item).release());
+        rpc_mission_item->CopyFrom(*MissionServiceImpl::translateToRpcMissionItem(mission_item));
     }
 
     return request;

@@ -98,6 +98,7 @@ jobs:
       - name: test (mavsdk_server)
         if: ${{ matrix.build-framework == 'OFF' }}
         run: ./build/macos/src/mavsdk_server/test/unit_tests_mavsdk_server
+        timeout-minutes: 5
       - name: build C wrapper
         if: ${{ matrix.build-framework == 'OFF' }}
         working-directory: ./c

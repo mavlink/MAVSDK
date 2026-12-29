@@ -1,6 +1,7 @@
-grpc::Status Subscribe{{ name.upper_camel_case }}(grpc::ServerContext* /* context */, const mavsdk::rpc::{{ plugin_name.lower_snake_case }}::Subscribe{{ name.upper_camel_case }}Request* {% if params %}request{% else %}/* request */{% endif %}, grpc::ServerWriter<rpc::{{ plugin_name.lower_snake_case }}::{{ name.upper_camel_case }}Response>* writer) override
+grpc::Status Subscribe{{ name.upper_camel_case }}(grpc::ServerContext* context, const mavsdk::rpc::{{ plugin_name.lower_snake_case }}::Subscribe{{ name.upper_camel_case }}Request* {% if params %}request{% else %}/* request */{% endif %}, grpc::ServerWriter<rpc::{{ plugin_name.lower_snake_case }}::{{ name.upper_camel_case }}Response>* writer) override
 {
-    if (_lazy_plugin.maybe_plugin() == nullptr) {
+    auto* plugin = _lazy_plugin.maybe_plugin();
+    if (plugin == nullptr) {
         {% if has_result %}
             rpc::{{ plugin_name.lower_snake_case }}::{{ name.upper_camel_case }}Response rpc_response;
             {% if is_server %}
@@ -15,15 +16,14 @@ grpc::Status Subscribe{{ name.upper_camel_case }}(grpc::ServerContext* /* contex
         return grpc::Status::OK;
     }
 
-    auto stream_closed_promise = std::make_shared<std::promise<void>>();
-    auto stream_closed_future = stream_closed_promise->get_future();
-    register_stream_stop_promise(stream_closed_promise);
+    auto stream_stop = std::make_shared<StreamStop>();
+    register_stream_stop(stream_stop);
 
     auto is_finished = std::make_shared<bool>(false);
     auto subscribe_mutex = std::make_shared<std::mutex>();
 
-    {% if not is_finite %}const mavsdk::{{ plugin_name.upper_camel_case }}::{{ name.upper_camel_case }}Handle handle = {% endif %}_lazy_plugin.maybe_plugin()->{% if not is_finite %}subscribe_{% endif %}{{ name.lower_snake_case }}{% if is_finite %}_async{% endif %}({% for param in params %}{% if not param.type_info.is_primitive %}translateFromRpc{{ param.type_info.inner_name }}({% endif %}request->{{ param.name.lower_snake_case }}(){% if not param.type_info.is_primitive %}){% endif %}, {% endfor %}
-        [this, &writer, &stream_closed_promise, is_finished, subscribe_mutex{% if not is_finite %}, &handle{% endif %}](
+    {% if not is_finite %}const mavsdk::{{ plugin_name.upper_camel_case }}::{{ name.upper_camel_case }}Handle handle = {% endif %}plugin->{% if not is_finite %}subscribe_{% endif %}{{ name.lower_snake_case }}{% if is_finite %}_async{% endif %}({% for param in params %}{% if not param.type_info.is_primitive %}translateFromRpc{{ param.type_info.inner_name }}({% endif %}request->{{ param.name.lower_snake_case }}(){% if not param.type_info.is_primitive %}){% endif %}, {% endfor %}
+        [writer, stream_stop, is_finished, subscribe_mutex](
             {%- if has_result -%}mavsdk::{{ plugin_name.upper_camel_case }}::Result result,{%- endif -%}
             const {% if return_type.is_repeated %}std::vector<{% if not return_type.is_primitive %}{{ package.lower_snake_case.split('.')[0] }}::{{ plugin_name.upper_camel_case }}::{% endif %}{{ return_type.inner_name }}>{% else %}{%- if not return_type.is_primitive %}{{ package.lower_snake_case.split('.')[0] }}::{{ plugin_name.upper_camel_case }}::{% endif %}{{ return_type.name }}{% endif %} {{ name.lower_snake_case }}) {
 
@@ -35,7 +35,7 @@ grpc::Status Subscribe{{ name.upper_camel_case }}(grpc::ServerContext* /* contex
     {% elif return_type.is_repeated %}
         for (const auto& elem : {{ name.lower_snake_case }}) {
             auto* ptr = rpc_response.add_{{ return_name.lower_snake_case }}();
-            ptr->CopyFrom(*translateToRpc{{ return_type.inner_name }}(elem).release());
+            ptr->CopyFrom(*translateToRpc{{ return_type.inner_name }}(elem));
         }
     {% else %}
         rpc_response.set_allocated_{{ return_name.lower_snake_case }}(translateToRpc{{ return_type.inner_name }}({{ name.lower_snake_case }}).release());
@@ -52,19 +52,34 @@ grpc::Status Subscribe{{ name.upper_camel_case }}(grpc::ServerContext* /* contex
     {% endif %}
 
         std::unique_lock<std::mutex> lock(*subscribe_mutex);
-        if (!*is_finished && !writer->Write(rpc_response)) {
-            {% if not is_finite %}
-            _lazy_plugin.maybe_plugin()->unsubscribe_{{ name.lower_snake_case }}(handle);
-            {% endif %}
+        if (*is_finished) {
+            return;
+        }
+        if (!writer->Write(rpc_response)) {
             *is_finished = true;
-            unregister_stream_stop_promise(stream_closed_promise);
-            stream_closed_promise->set_value();
+            lock.unlock();
+            stream_stop->stop();
         }
     });
 
-    stream_closed_future.wait();
-    std::unique_lock<std::mutex> lock(*subscribe_mutex);
-    *is_finished = true;
+    {
+        std::unique_lock<std::mutex> lock(stream_stop->mutex);
+        while (!stream_stop->stopped) {
+            if (context != nullptr && context->IsCancelled()) {
+                break;
+            }
+            stream_stop->cv.wait_for(lock, std::chrono::milliseconds(100));
+        }
+    }
+
+    {
+        std::unique_lock<std::mutex> lock(*subscribe_mutex);
+        *is_finished = true;
+    }
+    {%- if not is_finite %}
+    plugin->unsubscribe_{{ name.lower_snake_case }}(handle);
+    {%- endif %}
+    unregister_stream_stop(stream_stop);
 
     return grpc::Status::OK;
 }
