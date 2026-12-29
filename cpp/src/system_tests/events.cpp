@@ -3,11 +3,13 @@
 #include "mavlink_include.hpp"
 #include "plugins/component_metadata_server/component_metadata_server.hpp"
 #include "plugins/events/events.hpp"
+#include "port_helpers.hpp"
 
 #include <atomic>
 #include <chrono>
 #include <future>
 #include <memory>
+#include <string>
 #include <thread>
 #include <vector>
 #include <gtest/gtest.h>
@@ -76,16 +78,19 @@ std::vector<char> make_event(uint16_t sequence)
 // waits for the io thread. So the plugin must not hold its mutex while it waits.
 TEST(Events, DestroyWhileEventsArrive)
 {
+    const auto port = std::to_string(unused_port());
+
     auto mavsdk_groundstation =
         std::make_unique<Mavsdk>(Mavsdk::Configuration{ComponentType::GroundStation});
     Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
 
     ASSERT_EQ(
-        mavsdk_groundstation->add_any_connection("udpin://0.0.0.0:17025"),
+        mavsdk_groundstation->add_any_connection("udpin://0.0.0.0:" + port),
         ConnectionResult::Success);
     ASSERT_EQ(mavsdk_groundstation->add_any_connection("raw://"), ConnectionResult::Success);
     ASSERT_EQ(
-        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:17025"), ConnectionResult::Success);
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
 
     auto metadata_server = ComponentMetadataServer{mavsdk_autopilot.server_component()};
     metadata_server.set_metadata(
