@@ -146,7 +146,7 @@ public:
                 
         for (const auto& elem : list_directory_data.entries) {
             auto* ptr = rpc_obj->add_entries();
-            ptr->CopyFrom(*translateToRpcFilesystemEntry(elem).release());
+            ptr->CopyFrom(*translateToRpcFilesystemEntry(elem));
         }
                 
             

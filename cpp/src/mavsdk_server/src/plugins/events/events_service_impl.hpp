@@ -245,7 +245,7 @@ public:
                 
         for (const auto& elem : health_and_arming_check_mode.problems) {
             auto* ptr = rpc_obj->add_problems();
-            ptr->CopyFrom(*translateToRpcHealthAndArmingCheckProblem(elem).release());
+            ptr->CopyFrom(*translateToRpcHealthAndArmingCheckProblem(elem));
         }
                 
             
@@ -356,7 +356,7 @@ public:
                 
         for (const auto& elem : health_and_arming_check_report.health_components) {
             auto* ptr = rpc_obj->add_health_components();
-            ptr->CopyFrom(*translateToRpcHealthComponentReport(elem).release());
+            ptr->CopyFrom(*translateToRpcHealthComponentReport(elem));
         }
                 
             
@@ -365,7 +365,7 @@ public:
                 
         for (const auto& elem : health_and_arming_check_report.all_problems) {
             auto* ptr = rpc_obj->add_all_problems();
-            ptr->CopyFrom(*translateToRpcHealthAndArmingCheckProblem(elem).release());
+            ptr->CopyFrom(*translateToRpcHealthAndArmingCheckProblem(elem));
         }
                 
             

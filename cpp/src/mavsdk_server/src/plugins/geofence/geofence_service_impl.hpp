@@ -124,7 +124,7 @@ public:
                 
         for (const auto& elem : polygon.points) {
             auto* ptr = rpc_obj->add_points();
-            ptr->CopyFrom(*translateToRpcPoint(elem).release());
+            ptr->CopyFrom(*translateToRpcPoint(elem));
         }
                 
             
@@ -219,7 +219,7 @@ public:
                 
         for (const auto& elem : geofence_data.polygons) {
             auto* ptr = rpc_obj->add_polygons();
-            ptr->CopyFrom(*translateToRpcPolygon(elem).release());
+            ptr->CopyFrom(*translateToRpcPolygon(elem));
         }
                 
             
@@ -228,7 +228,7 @@ public:
                 
         for (const auto& elem : geofence_data.circles) {
             auto* ptr = rpc_obj->add_circles();
-            ptr->CopyFrom(*translateToRpcCircle(elem).release());
+            ptr->CopyFrom(*translateToRpcCircle(elem));
         }
                 
             

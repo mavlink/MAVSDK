@@ -221,7 +221,7 @@ public:
                 
         for (const auto& elem : setting_options.options) {
             auto* ptr = rpc_obj->add_options();
-            ptr->CopyFrom(*translateToRpcOption(elem).release());
+            ptr->CopyFrom(*translateToRpcOption(elem));
         }
                 
             
@@ -779,7 +779,7 @@ public:
                 
         for (const auto& elem : current_settings_update.current_settings) {
             auto* ptr = rpc_obj->add_current_settings();
-            ptr->CopyFrom(*translateToRpcSetting(elem).release());
+            ptr->CopyFrom(*translateToRpcSetting(elem));
         }
                 
             
@@ -823,7 +823,7 @@ public:
                 
         for (const auto& elem : possible_setting_options_update.setting_options) {
             auto* ptr = rpc_obj->add_setting_options();
-            ptr->CopyFrom(*translateToRpcSettingOptions(elem).release());
+            ptr->CopyFrom(*translateToRpcSettingOptions(elem));
         }
                 
             
@@ -1264,7 +1264,7 @@ public:
                 
         for (const auto& elem : camera_list.cameras) {
             auto* ptr = rpc_obj->add_cameras();
-            ptr->CopyFrom(*translateToRpcInformation(elem).release());
+            ptr->CopyFrom(*translateToRpcInformation(elem));
         }
                 
             
@@ -1589,7 +1589,7 @@ public:
             for (auto elem : result.second) {
                 
                 auto* ptr = response->add_capture_infos();
-                ptr->CopyFrom(*translateToRpcCaptureInfo(elem).release());
+                ptr->CopyFrom(*translateToRpcCaptureInfo(elem));
                 
             }
              }
@@ -2052,7 +2052,7 @@ public:
             for (auto elem : result.second) {
                 
                 auto* ptr = response->add_current_settings();
-                ptr->CopyFrom(*translateToRpcSetting(elem).release());
+                ptr->CopyFrom(*translateToRpcSetting(elem));
                 
             }
              }
@@ -2144,7 +2144,7 @@ public:
             for (auto elem : result.second) {
                 
                 auto* ptr = response->add_setting_options();
-                ptr->CopyFrom(*translateToRpcSettingOptions(elem).release());
+                ptr->CopyFrom(*translateToRpcSettingOptions(elem));
                 
             }
              }

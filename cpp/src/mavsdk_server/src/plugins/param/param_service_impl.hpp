@@ -230,7 +230,7 @@ public:
                 
         for (const auto& elem : all_params.int_params) {
             auto* ptr = rpc_obj->add_int_params();
-            ptr->CopyFrom(*translateToRpcIntParam(elem).release());
+            ptr->CopyFrom(*translateToRpcIntParam(elem));
         }
                 
             
@@ -239,7 +239,7 @@ public:
                 
         for (const auto& elem : all_params.float_params) {
             auto* ptr = rpc_obj->add_float_params();
-            ptr->CopyFrom(*translateToRpcFloatParam(elem).release());
+            ptr->CopyFrom(*translateToRpcFloatParam(elem));
         }
                 
             
@@ -248,7 +248,7 @@ public:
                 
         for (const auto& elem : all_params.custom_params) {
             auto* ptr = rpc_obj->add_custom_params();
-            ptr->CopyFrom(*translateToRpcCustomParam(elem).release());
+            ptr->CopyFrom(*translateToRpcCustomParam(elem));
         }
                 
             

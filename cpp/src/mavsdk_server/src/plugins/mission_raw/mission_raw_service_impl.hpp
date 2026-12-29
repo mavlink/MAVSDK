@@ -186,7 +186,7 @@ public:
                 
         for (const auto& elem : mission_plan.mission_items) {
             auto* ptr = rpc_obj->add_mission_items();
-            ptr->CopyFrom(*translateToRpcMissionItem(elem).release());
+            ptr->CopyFrom(*translateToRpcMissionItem(elem));
         }
                 
             
@@ -259,7 +259,7 @@ public:
                 
         for (const auto& elem : mission_import_data.mission_items) {
             auto* ptr = rpc_obj->add_mission_items();
-            ptr->CopyFrom(*translateToRpcMissionItem(elem).release());
+            ptr->CopyFrom(*translateToRpcMissionItem(elem));
         }
                 
             
@@ -268,7 +268,7 @@ public:
                 
         for (const auto& elem : mission_import_data.geofence_items) {
             auto* ptr = rpc_obj->add_geofence_items();
-            ptr->CopyFrom(*translateToRpcMissionItem(elem).release());
+            ptr->CopyFrom(*translateToRpcMissionItem(elem));
         }
                 
             
@@ -277,7 +277,7 @@ public:
                 
         for (const auto& elem : mission_import_data.rally_items) {
             auto* ptr = rpc_obj->add_rally_items();
-            ptr->CopyFrom(*translateToRpcMissionItem(elem).release());
+            ptr->CopyFrom(*translateToRpcMissionItem(elem));
         }
                 
             
@@ -687,7 +687,7 @@ public:
             for (auto elem : result.second) {
                 
                 auto* ptr = response->add_mission_items();
-                ptr->CopyFrom(*translateToRpcMissionItem(elem).release());
+                ptr->CopyFrom(*translateToRpcMissionItem(elem));
                 
             }
              }
@@ -721,7 +721,7 @@ public:
             for (auto elem : result.second) {
                 
                 auto* ptr = response->add_geofence_items();
-                ptr->CopyFrom(*translateToRpcMissionItem(elem).release());
+                ptr->CopyFrom(*translateToRpcMissionItem(elem));
                 
             }
              }
@@ -755,7 +755,7 @@ public:
             for (auto elem : result.second) {
                 
                 auto* ptr = response->add_rallypoint_items();
-                ptr->CopyFrom(*translateToRpcMissionItem(elem).release());
+                ptr->CopyFrom(*translateToRpcMissionItem(elem));
                 
             }
              }

@@ -207,7 +207,7 @@ public:
             for (auto elem : result.second) {
                 
                 auto* ptr = response->add_entries();
-                ptr->CopyFrom(*translateToRpcEntry(elem).release());
+                ptr->CopyFrom(*translateToRpcEntry(elem));
                 
             }
              }

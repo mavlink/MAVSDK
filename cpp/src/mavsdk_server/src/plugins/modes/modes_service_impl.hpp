@@ -206,7 +206,7 @@ public:
         
             for (const auto& elem : available_modes) {
                 auto* ptr = rpc_response.add_modes();
-                ptr->CopyFrom(*translateToRpcMode(elem).release());
+                ptr->CopyFrom(*translateToRpcMode(elem));
             }
         
 

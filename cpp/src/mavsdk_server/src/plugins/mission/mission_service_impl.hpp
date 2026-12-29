@@ -286,7 +286,7 @@ public:
                 
         for (const auto& elem : mission_plan.mission_items) {
             auto* ptr = rpc_obj->add_mission_items();
-            ptr->CopyFrom(*translateToRpcMissionItem(elem).release());
+            ptr->CopyFrom(*translateToRpcMissionItem(elem));
         }
                 
             

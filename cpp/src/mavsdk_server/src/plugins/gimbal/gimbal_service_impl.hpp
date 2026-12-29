@@ -442,7 +442,7 @@ public:
                 
         for (const auto& elem : gimbal_list.gimbals) {
             auto* ptr = rpc_obj->add_gimbals();
-            ptr->CopyFrom(*translateToRpcGimbalItem(elem).release());
+            ptr->CopyFrom(*translateToRpcGimbalItem(elem));
         }
                 
             

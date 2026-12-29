@@ -147,7 +147,7 @@ public:
                 
         for (const auto& elem : actuator_control.groups) {
             auto* ptr = rpc_obj->add_groups();
-            ptr->CopyFrom(*translateToRpcActuatorControlGroup(elem).release());
+            ptr->CopyFrom(*translateToRpcActuatorControlGroup(elem));
         }
                 
             

@@ -35,7 +35,7 @@ grpc::Status Subscribe{{ name.upper_camel_case }}(grpc::ServerContext* context, 
     {% elif return_type.is_repeated %}
         for (const auto& elem : {{ name.lower_snake_case }}) {
             auto* ptr = rpc_response.add_{{ return_name.lower_snake_case }}();
-            ptr->CopyFrom(*translateToRpc{{ return_type.inner_name }}(elem).release());
+            ptr->CopyFrom(*translateToRpc{{ return_type.inner_name }}(elem));
         }
     {% else %}
         rpc_response.set_allocated_{{ return_name.lower_snake_case }}(translateToRpc{{ return_type.inner_name }}({{ name.lower_snake_case }}).release());
