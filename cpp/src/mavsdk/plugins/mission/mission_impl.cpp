@@ -775,7 +775,7 @@ std::pair<Mission::Result, Mission::MissionPlan> MissionImpl::convert_to_result_
                     LogErr("Trigger distance in SET_CAM_TRIGG_DIST not finite.");
                     result_pair.first = Mission::Result::Unsupported;
                     break;
-                } else if (static_cast<int>(int_item.param1) > 0.0f) {
+                } else if (int_item.param1 > 0.0f) {
                     new_mission_item.camera_action = CameraAction::StartPhotoDistance;
                     new_mission_item.camera_photo_distance_m = int_item.param1;
                 } else {
