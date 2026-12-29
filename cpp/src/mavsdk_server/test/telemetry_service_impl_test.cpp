@@ -1,4 +1,3 @@
-#include <atomic>
 #include <chrono>
 #include <functional>
 #include <future>
@@ -144,6 +143,8 @@ protected:
     virtual void TearDown() { _server->Shutdown(); }
 
     std::future<void> subscribePositionAsync(std::vector<Position>& positions);
+    void checkStopWithFailedWrite(
+        const std::function<void(const mavsdk::Telemetry::PositionCallback&)>& stop_and_emit);
     Position createPosition(
         const double lat, const double lng, const float abs_alt, const float rel_alt) const;
     void checkSendsPositions(const std::vector<Position>& positions);
@@ -1745,6 +1746,22 @@ TEST_F(TelemetryServiceImplTest, sendsMultipleActuatorOutputStatusEvents)
     checkSendsActuatorOutputStatusEvents(actuator_output_status_events);
 }
 
+// Reads until the stream ends. The deadline makes sure that a stream which fails to shut down fails
+// the test instead of blocking it.
+std::future<void>
+readPositionStreamAsync(TelemetryService::Stub& stub, grpc::ClientContext& context)
+{
+    context.set_deadline(std::chrono::system_clock::now() + std::chrono::seconds(10));
+    return std::async(std::launch::async, [&stub, &context]() {
+        mavsdk::rpc::telemetry::SubscribePositionRequest request;
+        auto response_reader = stub.SubscribePosition(&context, request);
+        mavsdk::rpc::telemetry::PositionResponse response;
+        while (response_reader->Read(&response)) {
+        }
+        response_reader->Finish();
+    });
+}
+
 TEST_F(TelemetryServiceImplTest, stopUnsubscribesActiveStream)
 {
     const auto expected_handle = mavsdk::FakeHandle<Position>::create(42);
@@ -1764,14 +1781,14 @@ TEST_F(TelemetryServiceImplTest, stopUnsubscribesActiveStream)
             unsubscribed_promise.set_value();
         });
 
-    std::vector<Position> positions;
-    auto stream_future = subscribePositionAsync(positions);
+    grpc::ClientContext context;
+    auto stream_future = readPositionStreamAsync(*_stub, context);
     ASSERT_EQ(subscribed_future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
 
     _telemetry_service->stop();
     EXPECT_EQ(stream_future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
-    EXPECT_EQ(unsubscribed_future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
     stream_future.wait();
+    EXPECT_EQ(unsubscribed_future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
 }
 
 TEST_F(TelemetryServiceImplTest, clientCancellationExitsQuietStreamAndUnsubscribes)
@@ -1794,14 +1811,7 @@ TEST_F(TelemetryServiceImplTest, clientCancellationExitsQuietStreamAndUnsubscrib
         });
 
     grpc::ClientContext context;
-    auto stream_future = std::async(std::launch::async, [this, &context]() {
-        mavsdk::rpc::telemetry::SubscribePositionRequest request;
-        auto response_reader = _stub->SubscribePosition(&context, request);
-        mavsdk::rpc::telemetry::PositionResponse response;
-        while (response_reader->Read(&response)) {
-        }
-        response_reader->Finish();
-    });
+    auto stream_future = readPositionStreamAsync(*_stub, context);
 
     ASSERT_EQ(subscribed_future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
     context.TryCancel();
@@ -1810,65 +1820,67 @@ TEST_F(TelemetryServiceImplTest, clientCancellationExitsQuietStreamAndUnsubscrib
         unsubscribed_future.wait_for(std::chrono::seconds(2)) == std::future_status::ready;
     if (!unsubscribed) {
         _telemetry_service->stop();
+        unsubscribed_future.wait_for(std::chrono::seconds(2));
     }
     EXPECT_TRUE(unsubscribed);
     EXPECT_EQ(stream_future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
     stream_future.wait();
 }
 
-TEST_F(TelemetryServiceImplTest, concurrentStopAndFailedWriteDoesNotTerminate)
+// Calls stop_and_emit while the handler is still inside subscribe_position() of a stream that the
+// client has already left. The handler can't end the stream there, so the Write() is always
+// reached, and always fails.
+void TelemetryServiceImplTest::checkStopWithFailedWrite(
+    const std::function<void(const mavsdk::Telemetry::PositionCallback&)>& stop_and_emit)
 {
     const auto expected_handle = mavsdk::FakeHandle<Position>::create(44);
+    mavsdk::Telemetry::PositionCallback position_callback;
     std::promise<void> subscribed_promise;
     auto subscribed_future = subscribed_promise.get_future();
+    std::promise<void> emitted_promise;
+    auto emitted_future = emitted_promise.get_future();
     std::promise<void> unsubscribed_promise;
     auto unsubscribed_future = unsubscribed_promise.get_future();
-    mavsdk::FakeCallbackList<Position> position_callbacks;
 
     EXPECT_CALL(*_telemetry, subscribe_position(_))
-        .WillOnce([&position_callbacks, &subscribed_promise, expected_handle](
-                      const mavsdk::Telemetry::PositionCallback& cb) {
-            position_callbacks.subscribe(cb);
+        .WillOnce([&](const mavsdk::Telemetry::PositionCallback& callback) {
+            position_callback = callback;
             subscribed_promise.set_value();
+            emitted_future.wait();
             return expected_handle;
         });
     EXPECT_CALL(*_telemetry, unsubscribe_position(expected_handle))
-        .WillOnce([&unsubscribed_promise](mavsdk::Telemetry::PositionHandle) {
-            unsubscribed_promise.set_value();
-        });
+        .WillOnce([&](mavsdk::Telemetry::PositionHandle) { unsubscribed_promise.set_value(); });
 
     grpc::ClientContext context;
-    auto stream_future = std::async(std::launch::async, [this, &context]() {
-        mavsdk::rpc::telemetry::SubscribePositionRequest request;
-        auto response_reader = _stub->SubscribePosition(&context, request);
-        mavsdk::rpc::telemetry::PositionResponse response;
-        while (response_reader->Read(&response)) {
-        }
-        response_reader->Finish();
-    });
-
+    auto stream_future = readPositionStreamAsync(*_stub, context);
     ASSERT_EQ(subscribed_future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
+
     context.TryCancel();
-
-    std::atomic<bool> keep_emitting{true};
-    std::thread emitter([&keep_emitting, &position_callbacks]() {
-        while (keep_emitting.load()) {
-            position_callbacks(Position{});
-            std::this_thread::yield();
-        }
-    });
-
-    _telemetry_service->stop();
-    const bool unsubscribed =
-        unsubscribed_future.wait_for(std::chrono::seconds(2)) == std::future_status::ready;
-    const bool finished =
-        stream_future.wait_for(std::chrono::seconds(2)) == std::future_status::ready;
-    keep_emitting.store(false);
-    emitter.join();
-
-    EXPECT_TRUE(unsubscribed);
-    EXPECT_TRUE(finished);
     stream_future.wait();
+
+    stop_and_emit(position_callback);
+    emitted_promise.set_value();
+
+    EXPECT_EQ(unsubscribed_future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
+}
+
+TEST_F(TelemetryServiceImplTest, failedWriteAfterStopDoesNotTerminate)
+{
+    checkStopWithFailedWrite([this](const mavsdk::Telemetry::PositionCallback& callback) {
+        _telemetry_service->stop();
+        std::thread emitter([&callback]() { callback(Position{}); });
+        emitter.join();
+    });
+}
+
+TEST_F(TelemetryServiceImplTest, concurrentStopAndFailedWriteDoesNotTerminate)
+{
+    checkStopWithFailedWrite([this](const mavsdk::Telemetry::PositionCallback& callback) {
+        std::thread emitter([&callback]() { callback(Position{}); });
+        _telemetry_service->stop();
+        emitter.join();
+    });
 }
 
 TEST_F(TelemetryServiceImplTest, concurrentSubscribeAndStopDoesNotHang)
@@ -1885,14 +1897,7 @@ TEST_F(TelemetryServiceImplTest, concurrentSubscribeAndStopDoesNotHang)
         auto stub = TelemetryService::NewStub(server->InProcessChannel(grpc::ChannelArguments{}));
 
         grpc::ClientContext context;
-        auto stream_future = std::async(std::launch::async, [&stub, &context]() {
-            mavsdk::rpc::telemetry::SubscribePositionRequest request;
-            auto response_reader = stub->SubscribePosition(&context, request);
-            mavsdk::rpc::telemetry::PositionResponse response;
-            while (response_reader->Read(&response)) {
-            }
-            response_reader->Finish();
-        });
+        auto stream_future = readPositionStreamAsync(*stub, context);
 
         for (int spin = 0; spin < (i % 7) * 50; ++spin) {
             std::this_thread::yield();
