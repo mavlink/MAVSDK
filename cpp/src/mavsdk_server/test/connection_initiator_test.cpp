@@ -46,7 +46,14 @@ TEST(ConnectionInitiator, startHangsUntilSystemDiscovered)
     MockMavsdk mavsdk;
     NewSystemCallback change_callback;
 
-    EXPECT_CALL(mavsdk, subscribe_on_new_system(_)).WillOnce(SaveCallback(&change_callback));
+    std::promise<void> subscribed_promise;
+    auto subscribed_future = subscribed_promise.get_future();
+
+    EXPECT_CALL(mavsdk, subscribe_on_new_system(_))
+        .WillOnce([&change_callback, &subscribed_promise](const NewSystemCallback& callback) {
+            change_callback = callback;
+            subscribed_promise.set_value();
+        });
 
     std::vector<std::shared_ptr<MockSystem>> systems;
     auto system = std::make_shared<MockSystem>();
@@ -61,6 +68,7 @@ TEST(ConnectionInitiator, startHangsUntilSystemDiscovered)
         initiator.wait();
     });
 
+    ASSERT_EQ(subscribed_future.wait_for(std::chrono::seconds(2)), std::future_status::ready);
     EXPECT_TRUE(
         async_future.wait_for(std::chrono::milliseconds(100)) == std::future_status::timeout)
         << "Call to 'start(...)' should hang until 'change_callback(...)' is actually called!";
