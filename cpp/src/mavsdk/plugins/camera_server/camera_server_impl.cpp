@@ -524,7 +524,7 @@ CameraServerImpl::respond_stop_video(CameraServer::CameraFeedback stop_video_fee
             }
             case CameraServer::CameraFeedback::Failed: {
                 auto command_ack = _server_component_impl->make_command_ack_message(
-                    _last_stop_video_command, MAV_RESULT_TEMPORARILY_REJECTED);
+                    _last_stop_video_command, MAV_RESULT_FAILED);
                 _server_component_impl->send_command_ack(command_ack);
                 return CameraServer::Result::Success;
             }
