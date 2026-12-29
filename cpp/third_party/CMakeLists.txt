@@ -15,7 +15,7 @@ endif()
 if(SUPERBUILD)
     build_target(fmt)
 
-    set(MAVLINK_HASH "87da370c02e40f6f9a2eacf1b162d7f07e640467"
+    set(MAVLINK_HASH "7f40b8ce41941cd35f0b58075f7d5121e637dfb0"
         CACHE STRING "Hash for the MAVLink Repository")
     set(MAVLINK_URL "https://github.com/mavlink/mavlink"
         CACHE STRING "URL for the MAVLink Repository")
