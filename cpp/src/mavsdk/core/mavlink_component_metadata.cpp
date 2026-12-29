@@ -397,7 +397,9 @@ std::string MavlinkComponentMetadata::filename_from_uri(const std::string& uri)
     if (parameter_index != std::string::npos) {
         base_filename = base_filename.substr(0, parameter_index);
     }
-    return base_filename;
+    // The uri comes from the vehicle, and what is after the last slash can still contain
+    // backslashes, which are path separators on Windows.
+    return sanitize_filename(base_filename);
 }
 std::optional<MavlinkComponentMetadata::MetadataType>
 MavlinkComponentMetadata::get_metadata_type(COMP_METADATA_TYPE type)

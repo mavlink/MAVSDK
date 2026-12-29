@@ -54,3 +54,53 @@ TEST(FsUtils, ReplaceAsciiControlCharactersAsWhitespace)
     // \\r and form-feed are whitespace via isspace → underscore.
     EXPECT_EQ(replace_non_ascii_and_whitespace(std::string("a") + "\r\f" + "b"), "a__b");
 }
+
+TEST(FsUtils, SanitizeFilenameKeepsOrdinaryNames)
+{
+    EXPECT_EQ(sanitize_filename("parameters.json.xz"), "parameters.json.xz");
+    EXPECT_EQ(
+        sanitize_filename("camera_definition-Model_Vendor-1.xml"),
+        "camera_definition-Model_Vendor-1.xml");
+    EXPECT_EQ(sanitize_filename("a b.json"), "a_b.json");
+    EXPECT_EQ(sanitize_filename(".hidden"), ".hidden");
+}
+
+TEST(FsUtils, SanitizeFilenameReplacesSpecialCharacters)
+{
+    EXPECT_EQ(sanitize_filename("..\\..\\file.txt"), ".._.._file.txt");
+    EXPECT_EQ(sanitize_filename("../../file.txt"), ".._.._file.txt");
+    EXPECT_EQ(sanitize_filename("D:file.txt"), "D_file.txt");
+    EXPECT_EQ(sanitize_filename("a.txt:stream"), "a.txt_stream");
+    EXPECT_EQ(sanitize_filename("a*b?c\"d<e>f|g"), "a_b_c_d_e_f_g");
+    EXPECT_EQ(
+        sanitize_filename(
+            std::string(
+                "a\0b\x01"
+                "c\x7f",
+                6)),
+        "a_b_c_");
+}
+
+TEST(FsUtils, SanitizeFilenameNeverReturnsADirectory)
+{
+    EXPECT_EQ(sanitize_filename(""), "_");
+    EXPECT_EQ(sanitize_filename("."), "_");
+    EXPECT_EQ(sanitize_filename(".."), "__");
+}
+
+TEST(FsUtils, SanitizeFilenameStaysInDirectory)
+{
+    // The names a vehicle can choose, joined the way the callers do it.
+    const auto dir = std::filesystem::temp_directory_path() / "mavsdk-ut";
+    for (const std::string name :
+         {"x\\..\\..\\file.txt",
+          "x/../../file.txt",
+          "\\..\\..\\file.txt",
+          "C:\\file.txt",
+          "..\\file.txt"}) {
+        for (const std::string prefix : {"http-1-1-", ""}) {
+            const auto path = (dir / (prefix + sanitize_filename(name))).lexically_normal();
+            EXPECT_EQ(path.parent_path(), dir.lexically_normal()) << path;
+        }
+    }
+}

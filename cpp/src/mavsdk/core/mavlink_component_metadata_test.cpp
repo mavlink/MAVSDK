@@ -33,6 +33,17 @@ TEST(MavlinkComponentMetadata, filename_from_uri)
         "file.json");
 }
 
+TEST(MavlinkComponentMetadata, filename_from_uri_has_no_separators)
+{
+    // A backslash is a path separator on Windows.
+    EXPECT_EQ(
+        MavlinkComponentMetadata::filename_from_uri("http://url.com/x\\..\\..\\file.json"),
+        "x_.._.._file.json");
+    EXPECT_EQ(
+        MavlinkComponentMetadata::filename_from_uri("http://url.com/D:file.json"), "D_file.json");
+    EXPECT_EQ(MavlinkComponentMetadata::filename_from_uri("http://url.com/.."), "__");
+}
+
 TEST(MavlinkComponentMetadata, http_uri)
 {
     EXPECT_TRUE(MavlinkComponentMetadata::uri_is_http("http://example.com/meta.json"));
