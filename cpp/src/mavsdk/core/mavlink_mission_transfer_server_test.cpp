@@ -512,6 +512,38 @@ TEST_P(MavlinkMissionTransferServerFixture, ReceiveIncomingMissionEmptyList)
     EXPECT_TRUE(is_idle());
 }
 
+TEST_P(MavlinkMissionTransferServerFixture, ReceiveIncomingMissionEmptyListLeavesNoHandler)
+{
+    // Only the ack of the empty mission is sent, and nothing in response to the late messages.
+    EXPECT_CALL(mock_sender, queue_message(_)).Times(1).WillOnce(Return(true));
+
+    std::promise<void> prom;
+    auto fut = prom.get_future();
+
+    mmt.receive_incoming_items_async(
+        mission_type,
+        0,
+        target_address.system_id,
+        target_address.component_id,
+        [&prom](Result result, uint8_t type, const std::vector<ItemInt>& output_items) {
+            UNUSED(type);
+            EXPECT_EQ(result, Result::Success);
+            EXPECT_TRUE(output_items.empty());
+            prom.set_value();
+        });
+    do_work();
+
+    EXPECT_EQ(fut.wait_for(std::chrono::seconds(1)), std::future_status::ready);
+
+    do_work();
+    EXPECT_TRUE(is_idle());
+
+    // The transfer is finished and destroyed, so these must not reach it anymore.
+    const std::vector<ItemInt> items{make_item(mission_type, 0)};
+    process_message(make_mission_item(items, 0));
+    process_message(make_mission_ack(mission_type, MAV_MISSION_OPERATION_CANCELLED));
+}
+
 TEST_P(MavlinkMissionTransferServerFixture, ReceiveIncomingMissionCanBeCancelled)
 {
     ON_CALL(mock_sender, queue_message(_)).WillByDefault(Return(true));

@@ -214,12 +214,16 @@ MavlinkMissionTransferServer::ReceiveIncomingMission::~ReceiveIncomingMission()
 
 void MavlinkMissionTransferServer::ReceiveIncomingMission::start()
 {
-    _message_handler.register_one(
+    // Register directly rather than with the usual posted register_one(): an empty mission is
+    // done before start() returns, and do_work() then unregisters and destroys us right away.
+    // A posted registration would only run after that, and leave handlers behind that point to
+    // a destroyed object.
+    _message_handler.register_one_on_io_thread(
         MAVLINK_MSG_ID_MISSION_ITEM_INT,
         [this](const mavlink_message_t& message) { process_mission_item_int(message); },
         this);
 
-    _message_handler.register_one(
+    _message_handler.register_one_on_io_thread(
         MAVLINK_MSG_ID_MISSION_ACK,
         [this](const mavlink_message_t& message) { process_mission_ack(message); },
         this);
