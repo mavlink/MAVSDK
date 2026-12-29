@@ -87,6 +87,49 @@ TEST(Param, CustomSetAndGet)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
 
+TEST(Param, CustomSetWithNonExtendedProtocol)
+{
+    const auto port = std::to_string(unused_port());
+
+    Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
+    mavsdk_groundstation.set_timeout_s(reduced_timeout_s);
+
+    Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
+    mavsdk_autopilot.set_timeout_s(reduced_timeout_s);
+
+    ASSERT_EQ(
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
+        ConnectionResult::Success);
+    ASSERT_EQ(
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
+
+    auto param_server = ParamServer{mavsdk_autopilot.server_component()};
+
+    const auto data = generate_uppercase_ascii(55);
+    ASSERT_EQ(param_server.provide_param_custom(param_name, data), ParamServer::Result::Success);
+
+    auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
+    ASSERT_TRUE(maybe_system);
+    auto system = maybe_system.value();
+
+    ASSERT_TRUE(system->has_autopilot());
+
+    auto param = Param{system};
+
+    // A custom param is not visible with the non-extended protocol, so it can't be set either.
+    param.select_component(1, Param::ProtocolVersion::V1);
+    EXPECT_EQ(param.set_param_float(param_name, 42.0f), Param::Result::DoesNotExist);
+
+    // The server still has the original value and still answers.
+    param.select_component(1, Param::ProtocolVersion::Ext);
+    const auto result_pair = param.get_param_custom(param_name);
+    EXPECT_EQ(result_pair.first, Param::Result::Success);
+    EXPECT_EQ(result_pair.second, data);
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+}
+
 TEST(Param, CustomSetAndGetLossy)
 {
     const auto port = std::to_string(unused_port());

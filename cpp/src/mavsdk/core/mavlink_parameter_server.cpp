@@ -246,7 +246,11 @@ void MavlinkParameterServer::process_param_set_internally(
         mark_protocol_seen(extended);
         // for checking if the update actually changed the value
         const auto opt_before_update = _param_cache.param_by_id(param_id, extended);
-        const auto result = _param_cache.update_existing_param(param_id, value_to_set);
+        // Params that need the extended protocol (e.g. strings) don't exist for a non-extended
+        // client, the same as when it tries to read them.
+        const auto result = opt_before_update.has_value() ?
+                                _param_cache.update_existing_param(param_id, value_to_set) :
+                                MavlinkParameterCache::UpdateExistingParamResult::MissingParam;
         const auto param_count = _param_cache.count(extended);
 
         switch (result) {
