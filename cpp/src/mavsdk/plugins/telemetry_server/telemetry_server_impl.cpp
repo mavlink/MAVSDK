@@ -172,7 +172,13 @@ void TelemetryServerImpl::init()
                     _interval_requests.erase(found);
                 }
             } else if (found == _interval_requests.end()) {
-                // If not found interval already, add a new one
+                // Bound the number of tracked intervals: untrusted MAVLink input
+                // must not grow _interval_requests without limit.
+                static constexpr size_t kMaxIntervalRequests = 64;
+                if (_interval_requests.size() >= kMaxIntervalRequests) {
+                    return _server_component_impl->make_command_ack_message(
+                        command, MAV_RESULT::MAV_RESULT_FAILED);
+                }
                 _interval_requests.push_back({msgid, interval_ms});
                 //_server_component_impl->add_call_every(
                 //    [this, msgid]() {
