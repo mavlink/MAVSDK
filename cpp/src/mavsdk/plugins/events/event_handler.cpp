@@ -6,7 +6,6 @@
 namespace mavsdk {
 
 EventHandler::EventHandler(
-    const std::string& profile,
     handle_event_f handle_event_cb,
     health_and_arming_checks_updated_f health_and_arming_checks_updated_cb,
     SystemImpl& system_impl,
@@ -55,12 +54,6 @@ EventHandler::EventHandler(
             });
         };
 
-    _parser.setProfile(profile);
-
-    _parser.formatters().url = [](const std::string& /*content*/, const std::string& link) {
-        return link;
-    };
-
     events::ReceiveProtocol::Callbacks callbacks{
         error_cb,
         send_request_cb,
@@ -101,24 +94,39 @@ EventHandler::~EventHandler()
         _system_impl.unregister_all_mavlink_message_handlers_blocking(&_message_handler_cookies[i]);
     }
 }
-void EventHandler::set_metadata(const std::string& metadata_json)
+std::shared_ptr<events::parser::Parser>
+EventHandler::create_parser(const std::string& profile, const std::string& metadata_json)
 {
-    if (_parser.loadDefinitions(metadata_json)) {
-        if (_parser.hasDefinitions()) {
-            // do we have queued events?
-            for (const auto& event : _pending_events) {
-                got_event(event);
-            }
-            _pending_events.clear();
-        }
-    } else {
+    auto parser = std::make_shared<events::parser::Parser>();
+    parser->setProfile(profile);
+    parser->formatters().url = [](const std::string& /*content*/, const std::string& link) {
+        return link;
+    };
+
+    if (!parser->loadDefinitions(metadata_json)) {
         LogErr("Failed to load events JSON metadata file");
+        return nullptr;
     }
+    return parser->hasDefinitions() ? parser : nullptr;
+}
+
+void EventHandler::set_parser(std::shared_ptr<events::parser::Parser> parser)
+{
+    _parser = std::move(parser);
+
+    // do we have queued events?
+    for (const auto& event : _pending_events) {
+        got_event(event);
+    }
+    _pending_events.clear();
 }
 
 std::optional<int> EventHandler::get_mode_group(uint32_t custom_mode) const
 {
-    events::parser::Parser::NavigationModeGroups groups = _parser.navigationModeGroups(_compid);
+    if (!_parser) {
+        return std::nullopt;
+    }
+    events::parser::Parser::NavigationModeGroups groups = _parser->navigationModeGroups(_compid);
     for (auto group_iter : groups.groups) {
         if (group_iter.second.find(custom_mode) != group_iter.second.end()) {
             return group_iter.first;
@@ -133,7 +141,7 @@ void EventHandler::handle_mavlink_message(const mavlink_message_t& message)
 }
 void EventHandler::got_event(const mavlink_event_t& event)
 {
-    if (!_parser.hasDefinitions()) {
+    if (!_parser) {
         if (_pending_events.size() > 50) { // Limit size (not expected to hit that limit)
             _pending_events.clear();
         }
@@ -148,7 +156,7 @@ void EventHandler::got_event(const mavlink_event_t& event)
     }
 
     std::unique_ptr<events::parser::ParsedEvent> parsed_event =
-        _parser.parse(events::EventType(event));
+        _parser->parse(events::EventType(event));
     if (parsed_event == nullptr) {
         LogWarn("Got Event without known metadata: ID:{}comp id:{}", event.id, _compid);
         return;

@@ -235,6 +235,51 @@ TEST_F(CallbackListTest, UnsubscribeStopsAlreadyQueuedInvocation)
     EXPECT_EQ(called, 0);
 }
 
+TEST_F(CallbackListTest, QueueForReachesOnlyThatSubscription)
+{
+    unsigned called_first = 0;
+    unsigned called_second = 0;
+    std::vector<std::function<void()>> pending;
+
+    CallbackList<int, double> cl{_io_context};
+    cl.subscribe([&](int, double) { ++called_first; });
+    auto second = cl.subscribe([&](int i, double d) {
+        EXPECT_EQ(i, 5);
+        EXPECT_EQ(d, 7.7);
+        ++called_second;
+    });
+
+    // The new entry might not be in the list yet, but it has to be found all the same.
+    cl.queue_for(
+        second, 5, 7.7, [&pending](const std::function<void()>& func) { pending.push_back(func); });
+    flush();
+
+    ASSERT_EQ(pending.size(), 1u);
+    pending.front()();
+    EXPECT_EQ(called_first, 0);
+    EXPECT_EQ(called_second, 1);
+}
+
+TEST_F(CallbackListTest, UnsubscribeStopsInvocationFromQueueFor)
+{
+    unsigned called = 0;
+    std::vector<std::function<void()>> pending;
+
+    CallbackList<> cl{_io_context};
+    auto handle = cl.subscribe([&]() { ++called; });
+    cl.queue_for(
+        handle, [&pending](const std::function<void()>& func) { pending.push_back(func); });
+    flush();
+    ASSERT_EQ(pending.size(), 1u);
+
+    cl.unsubscribe(handle);
+
+    for (auto& func : pending) {
+        func();
+    }
+    EXPECT_EQ(called, 0);
+}
+
 TEST_F(CallbackListTest, DestroyingListStopsAlreadyQueuedInvocation)
 {
     unsigned called = 0;

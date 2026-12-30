@@ -21,6 +21,7 @@ add_executable(system_tests_runner
     arm_authorizer_server.cpp
     command_ack_results.cpp
     command_in_progress.cpp
+    events.cpp
     param_set_and_get.cpp
     param_get_all.cpp
     param_custom_set_and_get.cpp

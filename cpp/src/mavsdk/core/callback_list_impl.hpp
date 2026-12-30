@@ -171,6 +171,24 @@ public:
         asio::post(_io_context, [this, args..., queue_func]() { hand_to(queue_func, args...); });
     }
 
+    // Like queue(), but only for one subscription, e.g. to tell a new subscriber what is already
+    // known. unsubscribe() covers it like any other invocation, which it could not do for a copy
+    // of the callback that the caller queues itself.
+    void queue_for(
+        Handle<Args...> handle,
+        Args... args,
+        const std::function<void(const std::function<void()>&)>& queue_func)
+    {
+        // Posted even when already on the io thread, because subscribe() posts the entry, too.
+        post_mutation([this, handle, args..., queue_func]() {
+            for (const auto& entry : _list) {
+                if (entry.subscription->handle == handle) {
+                    hand_to(entry, queue_func, args...);
+                }
+            }
+        });
+    }
+
     // Counts a subscription from the moment subscribe() returns until unsubscribe() or clear(),
     // whichever thread asks. The list itself only catches up on the io thread, so a caller that
     // subscribes and then checks would otherwise still find it empty.
@@ -340,17 +358,25 @@ private:
     void hand_to(const std::function<void(const std::function<void()>&)>& queue_func, Args... args)
     {
         for (const auto& entry : _list) {
-            // Filtered here on the io thread, so a callback does not get queued for nothing.
-            if (!entry.accepts(args...)) {
-                continue;
-            }
-            queue_func([callback = entry.callback, subscription = entry.subscription, args...]() {
-                Invocation invocation{*subscription};
-                if (invocation.entered()) {
-                    callback(args...);
-                }
-            });
+            hand_to(entry, queue_func, args...);
         }
+    }
+
+    void hand_to(
+        const Entry& entry,
+        const std::function<void(const std::function<void()>&)>& queue_func,
+        Args... args)
+    {
+        // Filtered here on the io thread, so a callback does not get queued for nothing.
+        if (!entry.accepts(args...)) {
+            return;
+        }
+        queue_func([callback = entry.callback, subscription = entry.subscription, args...]() {
+            Invocation invocation{*subscription};
+            if (invocation.entered()) {
+                callback(args...);
+            }
+        });
     }
 
     // Always called on the io thread, where the list is mutated.

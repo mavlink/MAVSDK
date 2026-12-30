@@ -50,7 +50,16 @@ void EventsImpl::init()
     _subscribe_metadata_handle = _system_impl->component_metadata().subscribe_metadata_available(
         [this](MavlinkComponentMetadata::MetadataUpdate update) {
             if (update.type == MavlinkComponentMetadata::MetadataType::Events) {
-                set_metadata(update.compid, update.json_metadata);
+                // Load the metadata here on the user callback thread, because it takes a while.
+                // The EventHandlers are used on the io thread, so hand the result over to it. That
+                // can't happen after deinit(), which waits for the io thread, too.
+                const std::string profile = "dev"; // Could also be "normal"
+                auto parser = EventHandler::create_parser(profile, update.json_metadata);
+                _system_impl->run_on_io_thread(
+                    [this, compid = update.compid, parser = std::move(parser)]() {
+                        set_parser(compid, parser);
+                    },
+                    false);
             }
         });
     _system_impl->component_metadata().request_autopilot_component();
@@ -85,10 +94,7 @@ EventHandler& EventsImpl::get_or_create_event_handler(uint8_t compid)
     auto event_data = _events.find(compid);
     if (event_data == _events.end()) {
         // Add new component
-        const std::string profile = "dev"; // Could also be "normal"
-
         auto event_handler = std::make_shared<EventHandler>(
-            profile,
             std::bind(&EventsImpl::handle_event, this, compid, std::placeholders::_1),
             std::bind(&EventsImpl::handle_health_and_arming_check_update, this),
             *_system_impl,
@@ -99,11 +105,13 @@ EventHandler& EventsImpl::get_or_create_event_handler(uint8_t compid)
     return *event_data->second;
 }
 
-void EventsImpl::set_metadata(uint8_t compid, const std::string& metadata_json)
+void EventsImpl::set_parser(uint8_t compid, std::shared_ptr<events::parser::Parser> parser)
 {
     const std::lock_guard lg{_mutex};
     auto& event_handler = get_or_create_event_handler(compid);
-    event_handler.set_metadata(metadata_json);
+    if (parser) {
+        event_handler.set_parser(std::move(parser));
+    }
 
     if (!event_handler.health_and_arming_check_results_valid() &&
         compid == MAV_COMP_ID_AUTOPILOT1) {

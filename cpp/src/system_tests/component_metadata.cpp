@@ -237,3 +237,56 @@ TEST(ComponentMetadata, InformationConnect)
     ASSERT_TRUE(*received_parameters) << "timeout, metadata not received";
     ASSERT_TRUE(*all_completed) << "timeout, metadata not received";
 }
+
+// unsubscribe_metadata_available() has to stop a callback that is still queued, also one for
+// metadata that was already there when we subscribed.
+TEST(ComponentMetadata, UnsubscribeBeforeExistingMetadataIsDelivered)
+{
+    const auto port = std::to_string(unused_port());
+
+    Mavsdk mavsdk_groundstation{Mavsdk::Configuration{ComponentType::GroundStation}};
+    ASSERT_EQ(
+        mavsdk_groundstation.add_any_connection("udpin://0.0.0.0:" + port),
+        ConnectionResult::Success);
+    Mavsdk mavsdk_autopilot{Mavsdk::Configuration{ComponentType::Autopilot}};
+    ASSERT_EQ(
+        mavsdk_autopilot.add_any_connection("udpout://127.0.0.1:" + port),
+        ConnectionResult::Success);
+
+    auto server = ComponentMetadataServer{mavsdk_autopilot.server_component()};
+    server.set_metadata(
+        {{ComponentMetadataServer::MetadataType::Events, std::string(events_json_metadata)}});
+
+    auto maybe_system = mavsdk_groundstation.first_autopilot(10.0);
+    ASSERT_TRUE(maybe_system);
+    auto client = ComponentMetadata{maybe_system.value()};
+
+    // Get the metadata, and then block the user callback thread in the last callback for it.
+    auto blocked = std::make_shared<std::promise<void>>();
+    auto release = std::make_shared<std::promise<void>>();
+    client.subscribe_metadata_available(
+        [blocked, release](const ComponentMetadata::MetadataUpdate& update) {
+            if (update.type == ComponentMetadata::MetadataType::AllCompleted) {
+                blocked->set_value();
+                release->get_future().wait();
+            }
+        });
+    client.request_autopilot_component();
+    ASSERT_EQ(blocked->get_future().wait_for(std::chrono::seconds(10)), std::future_status::ready);
+
+    // The metadata is already there, so this queues the callback behind the blocked one.
+    auto called = std::make_shared<std::atomic<bool>>(false);
+    const auto handle = client.subscribe_metadata_available(
+        [called](const ComponentMetadata::MetadataUpdate&) { *called = true; });
+    client.unsubscribe_metadata_available(handle);
+    release->set_value();
+
+    // The callbacks run in order, so once this one has run, the one above would have, too.
+    auto done = std::make_shared<std::promise<void>>();
+    auto once = std::make_shared<std::once_flag>();
+    client.subscribe_metadata_available([done, once](const ComponentMetadata::MetadataUpdate&) {
+        std::call_once(*once, [&]() { done->set_value(); });
+    });
+    ASSERT_EQ(done->get_future().wait_for(std::chrono::seconds(10)), std::future_status::ready);
+    EXPECT_FALSE(*called) << "The callback was called after unsubscribing";
+}
