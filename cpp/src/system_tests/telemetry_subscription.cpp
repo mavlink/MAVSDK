@@ -14,6 +14,20 @@
 
 using namespace mavsdk;
 
+static constexpr auto probe_text = "probe";
+
+// A subscription only becomes active once the io thread gets to it, so a message arriving right
+// after subscribing can still be missed. Publish probes until one gets through.
+static bool
+wait_until_subscribed(TelemetryServer& telemetry_server, const std::atomic<bool>& subscribed)
+{
+    for (unsigned i = 0; i < 500 && !subscribed; ++i) {
+        telemetry_server.publish_status_text({TelemetryServer::StatusTextType::Info, probe_text});
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return subscribed;
+}
+
 TEST(Telemetry, Subscription)
 {
     const auto port = std::to_string(unused_port());
@@ -42,8 +56,13 @@ TEST(Telemetry, Subscription)
     auto prom1 = std::make_shared<std::promise<void>>();
     auto fut1 = prom1->get_future();
     auto num_subscription1_called = std::make_shared<std::atomic<unsigned>>(0);
+    auto subscribed1 = std::make_shared<std::atomic<bool>>(false);
     auto handle1 = telemetry.subscribe_status_text(
-        [prom1, num_subscription1_called](const Telemetry::StatusText& status_text) {
+        [prom1, num_subscription1_called, subscribed1](const Telemetry::StatusText& status_text) {
+            if (status_text.text == probe_text) {
+                *subscribed1 = true;
+                return;
+            }
             LogInfo("Received: {}", status_text.text);
             if (++(*num_subscription1_called) == 2) {
                 prom1->set_value();
@@ -54,8 +73,14 @@ TEST(Telemetry, Subscription)
     auto fut2 = prom2->get_future();
     auto num_subscription2_called = std::make_shared<std::atomic<unsigned>>(0);
 
+    auto subscribed2 = std::make_shared<std::atomic<bool>>(false);
+
     std::function<void(Telemetry::StatusText)> callback =
-        [prom2, num_subscription2_called](const Telemetry::StatusText& status_text) {
+        [prom2, num_subscription2_called, subscribed2](const Telemetry::StatusText& status_text) {
+            if (status_text.text == probe_text) {
+                *subscribed2 = true;
+                return;
+            }
             LogInfo("Also received: {}", status_text.text);
             if (++(*num_subscription2_called) == 3) {
                 prom2->set_value();
@@ -63,6 +88,9 @@ TEST(Telemetry, Subscription)
         };
 
     auto handle2 = telemetry.subscribe_status_text(std::move(callback));
+
+    EXPECT_TRUE(wait_until_subscribed(telemetry_server, *subscribed1));
+    EXPECT_TRUE(wait_until_subscribed(telemetry_server, *subscribed2));
 
     telemetry_server.publish_status_text(
         {TelemetryServer::StatusTextType::Info, "I'm a test message"});
@@ -121,13 +149,21 @@ TEST(Telemetry, LongStatusText)
     auto prom = std::promise<void>{};
     auto fut = prom.get_future();
 
+    std::atomic<bool> subscribed{false};
+
     auto handle = telemetry.subscribe_status_text([&](const Telemetry::StatusText& status_text) {
+        if (status_text.text == probe_text) {
+            subscribed = true;
+            return;
+        }
         std::lock_guard<std::mutex> lock(mutex);
         received.push_back(status_text.text);
         if (received.size() == texts.size()) {
             prom.set_value();
         }
     });
+
+    EXPECT_TRUE(wait_until_subscribed(telemetry_server, subscribed));
 
     for (const auto& text : texts) {
         EXPECT_EQ(
