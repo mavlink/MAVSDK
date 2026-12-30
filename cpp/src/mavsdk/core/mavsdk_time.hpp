@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <ctime>
 #include <mutex>
 #include "mavsdk_export.h"
 
@@ -9,6 +10,11 @@ namespace mavsdk {
 using SteadyTimePoint = std::chrono::time_point<std::chrono::steady_clock>;
 using SystemTimePoint = std::chrono::time_point<std::chrono::system_clock>;
 using AutopilotTimePoint = std::chrono::time_point<std::chrono::system_clock>;
+
+// Thread-safe versions of gmtime() and localtime(), which both return a pointer to the same static
+// buffer.
+MAVSDK_TEST_EXPORT std::tm to_utc_tm(std::time_t time);
+MAVSDK_TEST_EXPORT std::tm to_local_tm(std::time_t time);
 
 class MAVSDK_TEST_EXPORT Time {
 public:

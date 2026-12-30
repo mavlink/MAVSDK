@@ -1,4 +1,5 @@
 #include "log.hpp"
+#include "mavsdk_time.hpp"
 #include "unused.hpp"
 
 #include <memory>
@@ -156,11 +157,9 @@ void emit_log(log::Level level, const std::string& message, const char* filename
             break;
     }
 
-    time_t rawtime;
-    time(&rawtime);
-    struct tm* timeinfo = localtime(&rawtime);
+    const std::tm timeinfo = to_local_tm(std::time(nullptr));
     char time_buffer[10]{}; // We need 8 characters + \0
-    strftime(time_buffer, sizeof(time_buffer), "%I:%M:%S", timeinfo);
+    strftime(time_buffer, sizeof(time_buffer), "%I:%M:%S", &timeinfo);
     std::cerr << "[" << time_buffer;
 
     switch (level) {

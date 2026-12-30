@@ -1,6 +1,7 @@
 #include "log_files_impl.hpp"
 #include "mavlink_address.hpp"
 #include "mavsdk_impl.hpp"
+#include "mavsdk_time.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -203,8 +204,8 @@ void LogFilesImpl::process_log_entry(const mavlink_message_t& message)
 
     // Convert milliseconds to ISO 8601 date string in UTC.
     char buf[sizeof "2018-08-31T20:50:42Z"];
-    const time_t time_utc = msg.time_utc;
-    strftime(buf, sizeof buf, "%FT%TZ", gmtime(&time_utc));
+    const std::tm time_utc = to_utc_tm(msg.time_utc);
+    strftime(buf, sizeof buf, "%FT%TZ", &time_utc);
 
     new_entry.date = buf;
     new_entry.size_bytes = msg.size;
