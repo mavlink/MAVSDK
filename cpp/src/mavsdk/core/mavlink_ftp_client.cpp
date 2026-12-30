@@ -1998,7 +1998,8 @@ uint8_t MavlinkFtpClient::get_our_compid()
 
 uint8_t MavlinkFtpClient::get_target_component_id()
 {
-    return _target_component_id_set ? _target_component_id : _system_impl.get_autopilot_id();
+    return _target_component_id_set ? _target_component_id :
+                                      _system_impl.get_autopilot_id().value_or(0);
 }
 
 MavlinkFtpClient::ClientResult MavlinkFtpClient::set_target_compid(uint8_t component_id)

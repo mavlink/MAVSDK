@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <mutex>
 
 #include "mavlink_include.hpp"
@@ -48,6 +49,11 @@ public:
     OffboardImpl& operator=(const OffboardImpl&) = delete;
 
 private:
+    // Queues a message to the autopilot, or returns NoSystem if there is none.
+    Offboard::Result send_message(
+        const std::function<mavlink_message_t(
+            MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id)>& pack);
+
     Offboard::Result send_position_ned();
     Offboard::Result send_position_global();
     Offboard::Result send_velocity_ned();

@@ -270,9 +270,8 @@ void ActionImpl::arm_async(const Action::ResultCallback& callback) const
 
         command.command = MAV_CMD_COMPONENT_ARM_DISARM;
         command.params.maybe_param1 = 1.0f; // arm
-        command.target_component_id = _system_impl->get_autopilot_id();
 
-        _system_impl->send_command_async(
+        _system_impl->send_command_to_autopilot_async(
             command, [this, callback](MavlinkCommandSender::Result result, float) {
                 command_result_callback(result, callback);
             });
@@ -341,9 +340,8 @@ void ActionImpl::arm_force_async(const Action::ResultCallback& callback) const
     command.command = MAV_CMD_COMPONENT_ARM_DISARM;
     command.params.maybe_param1 = 1.0f; // arm
     command.params.maybe_param2 = 21196.f; // magic number to force
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -355,9 +353,8 @@ void ActionImpl::disarm_async(const Action::ResultCallback& callback) const
 
     command.command = MAV_CMD_COMPONENT_ARM_DISARM;
     command.params.maybe_param1 = 0.0f; // disarm
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -369,9 +366,8 @@ void ActionImpl::terminate_async(const Action::ResultCallback& callback) const
 
     command.command = MAV_CMD_DO_FLIGHTTERMINATION;
     command.params.maybe_param1 = 1.0f;
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -384,9 +380,8 @@ void ActionImpl::kill_async(const Action::ResultCallback& callback) const
     command.command = MAV_CMD_COMPONENT_ARM_DISARM;
     command.params.maybe_param1 = 0.0f; // kill
     command.params.maybe_param2 = 21196.f; // magic number to enforce in-air
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -398,9 +393,8 @@ void ActionImpl::reboot_async(const Action::ResultCallback& callback) const
 
     command.command = MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN;
     command.params.maybe_param1 = 1.0f; // reboot autopilot
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -412,9 +406,8 @@ void ActionImpl::shutdown_async(const Action::ResultCallback& callback) const
 
     command.command = MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN;
     command.params.maybe_param1 = 2.0f; // shutdown autopilot
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -436,10 +429,9 @@ void ActionImpl::takeoff_async_standard(const Action::ResultCallback& callback) 
     MavlinkCommandSender::CommandLong command{};
 
     command.command = MAV_CMD_NAV_TAKEOFF;
-    command.target_component_id = _system_impl->get_autopilot_id();
     command.params.maybe_param7 = get_takeoff_altitude().second;
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -450,9 +442,8 @@ void ActionImpl::takeoff_async_px4(const Action::ResultCallback& callback) const
     MavlinkCommandSender::CommandLong command{};
 
     command.command = MAV_CMD_NAV_TAKEOFF;
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -464,10 +455,9 @@ void ActionImpl::takeoff_async_apm(const Action::ResultCallback& callback) const
         MavlinkCommandSender::CommandLong command{};
 
         command.command = MAV_CMD_NAV_TAKEOFF;
-        command.target_component_id = _system_impl->get_autopilot_id();
         command.params.maybe_param7 = get_takeoff_altitude().second;
 
-        _system_impl->send_command_async(
+        _system_impl->send_command_to_autopilot_async(
             command, [this, callback](MavlinkCommandSender::Result result, float) {
                 command_result_callback(result, callback);
             });
@@ -500,9 +490,8 @@ void ActionImpl::land_async(const Action::ResultCallback& callback) const
 
     command.command = MAV_CMD_NAV_LAND;
     command.params.maybe_param4 = NAN; // Don't change yaw.
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -528,7 +517,6 @@ void ActionImpl::goto_location_async(
             MavlinkCommandSender::CommandInt command{};
 
             command.command = MAV_CMD_DO_REPOSITION;
-            command.target_component_id = _system_impl->get_autopilot_id();
             command.frame = MAV_FRAME_GLOBAL;
             command.params.maybe_param4 = static_cast<float>(to_rad_from_deg(yaw_deg));
             command.params.x = int32_t(std::round(latitude_deg * 1e7));
@@ -536,7 +524,7 @@ void ActionImpl::goto_location_async(
             command.params.maybe_z = altitude_amsl_m;
             command.params.maybe_param2 = static_cast<float>(MAV_DO_REPOSITION_FLAGS_CHANGE_MODE);
 
-            _system_impl->send_command_async(
+            _system_impl->send_command_to_autopilot_async(
                 command, [this, callback](MavlinkCommandSender::Result result, float) {
                     command_result_callback(result, callback);
                 });
@@ -580,7 +568,6 @@ void ActionImpl::goto_location_fixedwing_async(
             MavlinkCommandSender::CommandInt command{};
 
             command.command = MAV_CMD_DO_REPOSITION;
-            command.target_component_id = _system_impl->get_autopilot_id();
             command.frame = MAV_FRAME_GLOBAL;
             command.params.maybe_param3 = loiter_radius_m;
             // Yaw is not meaningful while continuously turning in a loiter.
@@ -590,7 +577,7 @@ void ActionImpl::goto_location_fixedwing_async(
             command.params.maybe_z = altitude_amsl_m;
             command.params.maybe_param2 = static_cast<float>(MAV_DO_REPOSITION_FLAGS_CHANGE_MODE);
 
-            _system_impl->send_command_async(
+            _system_impl->send_command_to_autopilot_async(
                 command, [this, callback](MavlinkCommandSender::Result result, float) {
                     command_result_callback(result, callback);
                 });
@@ -634,7 +621,6 @@ void ActionImpl::do_orbit_async(
     MavlinkCommandSender::CommandInt command{};
 
     command.command = MAV_CMD_DO_ORBIT;
-    command.target_component_id = _system_impl->get_autopilot_id();
     command.params.maybe_param1 = radius_m;
     command.params.maybe_param2 = velocity_ms;
     command.params.maybe_param3 = static_cast<float>(yaw_behavior);
@@ -642,7 +628,7 @@ void ActionImpl::do_orbit_async(
     command.params.y = int32_t(std::round(longitude_deg * 1e7));
     command.params.maybe_z = static_cast<float>(absolute_altitude_m);
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -660,7 +646,6 @@ void ActionImpl::set_actuator_async(
     const int index, const float value, const Action::ResultCallback& callback)
 {
     MavlinkCommandSender::CommandLong command{};
-    command.target_component_id = _system_impl->get_autopilot_id();
 
     if (_system_impl->effective_autopilot() == Autopilot::ArduPilot) {
         command.command = MAV_CMD_DO_SET_SERVO;
@@ -701,7 +686,7 @@ void ActionImpl::set_actuator_async(
         }
     }
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -711,7 +696,6 @@ void ActionImpl::set_relay_async(
     const int index, Action::RelayCommand setting, const Action::ResultCallback& callback)
 {
     MavlinkCommandSender::CommandLong command{};
-    command.target_component_id = _system_impl->get_autopilot_id();
     command.params.maybe_param1 = static_cast<float>(index);
     command.command = MAV_CMD_DO_SET_RELAY;
 
@@ -731,7 +715,7 @@ void ActionImpl::set_relay_async(
             return;
     };
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -757,9 +741,8 @@ void ActionImpl::transition_to_fixedwing_async(const Action::ResultCallback& cal
 
     command.command = MAV_CMD_DO_VTOL_TRANSITION;
     command.params.maybe_param1 = static_cast<float>(MAV_VTOL_STATE_FW);
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -784,9 +767,8 @@ void ActionImpl::transition_to_multicopter_async(const Action::ResultCallback& c
 
     command.command = MAV_CMD_DO_VTOL_TRANSITION;
     command.params.maybe_param1 = static_cast<float>(MAV_VTOL_STATE_MC);
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -972,9 +954,8 @@ void ActionImpl::set_current_speed_async(float speed_m_s, const Action::ResultCa
     command.params.maybe_param2 = speed_m_s;
     command.params.maybe_param3 = -1.0f; // no throttle set
     command.params.maybe_param4 = 0.0f; // reserved
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command, [this, callback](MavlinkCommandSender::Result result, float) {
             command_result_callback(result, callback);
         });
@@ -1073,7 +1054,6 @@ Action::Result ActionImpl::set_home(
     MavlinkCommandSender::CommandInt command{};
     command.command = MAV_CMD_DO_SET_HOME;
     command.frame = MAV_FRAME_GLOBAL;
-    command.target_component_id = _system_impl->get_autopilot_id();
     command.params.maybe_param1 = use_current_location ? 1.0f : 0.0f;
     if (!use_current_location) {
         command.params.x = int32_t(std::round(latitude_deg * 1e7));
@@ -1081,13 +1061,14 @@ Action::Result ActionImpl::set_home(
         command.params.maybe_z = absolute_altitude_m;
     }
 
-    _system_impl->send_command_async(command, [&prom](MavlinkCommandSender::Result result, float) {
-        if (result == MavlinkCommandSender::Result::InProgress) {
-            // The promise can only be set once, so we wait for the final result.
-            return;
-        }
-        prom.set_value(action_result_from_command_result(result));
-    });
+    _system_impl->send_command_to_autopilot_async(
+        command, [&prom](MavlinkCommandSender::Result result, float) {
+            if (result == MavlinkCommandSender::Result::InProgress) {
+                // The promise can only be set once, so we wait for the final result.
+                return;
+            }
+            prom.set_value(action_result_from_command_result(result));
+        });
 
     return fut.get();
 }

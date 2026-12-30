@@ -243,7 +243,8 @@ uint32_t MavlinkPassthroughImpl::get_target_sysid() const
 
 uint8_t MavlinkPassthroughImpl::get_target_compid() const
 {
-    return _system_impl->get_autopilot_id();
+    // 0 means there is no autopilot, which is also the broadcast component ID.
+    return _system_impl->get_autopilot_id().value_or(0);
 }
 
 } // namespace mavsdk

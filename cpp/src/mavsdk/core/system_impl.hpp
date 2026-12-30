@@ -149,6 +149,15 @@ public:
         const CommandResultCallback& callback,
         const MavlinkCommandSender::CommandAckCallback& final_ack_callback = nullptr);
 
+    // Sends a command to the autopilot of this system. The target component is filled in here, and
+    // the result is NoSystem if there is no autopilot.
+    MavlinkCommandSender::Result
+    send_command_to_autopilot(MavlinkCommandSender::CommandLong& command);
+    void send_command_to_autopilot_async(
+        MavlinkCommandSender::CommandLong command, const CommandResultCallback& callback);
+    void send_command_to_autopilot_async(
+        MavlinkCommandSender::CommandInt command, const CommandResultCallback& callback);
+
     MavlinkCommandSender::Result set_msg_rate(
         uint16_t message_id, double rate_hz, uint8_t maybe_component_id = MAV_COMP_ID_AUTOPILOT1);
 
@@ -170,7 +179,9 @@ public:
     subscribe_component_discovered_id(const System::ComponentDiscoveredIdCallback& callback);
     void unsubscribe_component_discovered_id(System::ComponentDiscoveredIdHandle handle);
 
-    uint8_t get_autopilot_id() const;
+    // Component ID of the autopilot, or nothing if this system doesn't have one, or if it hasn't
+    // been discovered yet. A system can consist of just a camera, gimbal, or companion computer.
+    std::optional<uint8_t> get_autopilot_id() const;
     std::vector<uint8_t> get_camera_ids() const;
     uint8_t get_gimbal_id() const;
 
@@ -244,21 +255,14 @@ public:
 
     FlightMode get_flight_mode() const;
 
-    MavlinkCommandSender::Result
-    set_flight_mode(FlightMode mode, uint8_t component_id = MAV_COMP_ID_AUTOPILOT1);
-    void set_flight_mode_async(
-        FlightMode mode,
-        const CommandResultCallback& callback,
-        uint8_t component_id = MAV_COMP_ID_AUTOPILOT1);
+    MavlinkCommandSender::Result set_flight_mode(FlightMode mode);
+    void set_flight_mode_async(FlightMode mode, const CommandResultCallback& callback);
 
     // Switches to the mission flight mode, and does what else the autopilot needs to start.
     void start_mission_async(const CommandResultCallback& callback);
 
     // Sets a mode given by the custom_mode value as reported in HEARTBEAT or AVAILABLE_MODES.
-    void set_custom_mode_async(
-        uint32_t custom_mode,
-        const CommandResultCallback& callback,
-        uint8_t component_id = MAV_COMP_ID_AUTOPILOT1);
+    void set_custom_mode_async(uint32_t custom_mode, const CommandResultCallback& callback);
 
     using GetParamAnyCallback =
         std::function<void(MavlinkParameterClient::Result result, ParamValue value)>;
@@ -396,14 +400,14 @@ private:
     void schedule_timesync();
 
     std::pair<MavlinkCommandSender::Result, MavlinkCommandSender::CommandLong>
-    make_command_flight_mode(FlightMode mode, uint8_t component_id);
+    make_command_flight_mode(FlightMode mode);
 
     // We use std::pair instead of a std::optional.
     std::pair<MavlinkCommandSender::Result, MavlinkCommandSender::CommandLong>
-    make_command_px4_mode(FlightMode mode, uint8_t component_id);
+    make_command_px4_mode(FlightMode mode);
 
     std::pair<MavlinkCommandSender::Result, MavlinkCommandSender::CommandLong>
-    make_command_ardupilot_mode(FlightMode flight_mode, uint8_t component_id);
+    make_command_ardupilot_mode(FlightMode flight_mode);
 
     static ardupilot::RoverMode flight_mode_to_ardupilot_rover_mode(FlightMode flight_mode);
     static ardupilot::CopterMode flight_mode_to_ardupilot_copter_mode(FlightMode flight_mode);
