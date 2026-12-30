@@ -65,8 +65,8 @@ TEST(NoAutopilot, PluginsReportNoSystem)
     auto raw_handle = mavsdk.subscribe_raw_bytes_to_be_sent([sent](
                                                                 const char* bytes, size_t length) {
         constexpr uint8_t channel = MAVLINK_COMM_NUM_BUFFERS - 2;
-        mavlink_message_t message;
-        mavlink_status_t status;
+        mavlink_message_t message{};
+        mavlink_status_t status{};
         for (size_t i = 0; i < length; ++i) {
             if (!mavlink_parse_char(channel, static_cast<uint8_t>(bytes[i]), &message, &status)) {
                 continue;
