@@ -46,7 +46,8 @@ ShellImpl::~ShellImpl()
 
 Shell::Result ShellImpl::send(std::string command, Shell::Device device)
 {
-    if (!_system_impl->is_connected()) {
+    const auto maybe_autopilot_id = _system_impl->get_autopilot_id();
+    if (!_system_impl->is_connected() || !maybe_autopilot_id) {
         return Shell::Result::NoSystem;
     }
 
@@ -60,7 +61,7 @@ Shell::Result ShellImpl::send(std::string command, Shell::Device device)
         command.append(1, '\n');
     }
 
-    if (!send_command_message(command, *mav_device)) {
+    if (!send_command_message(command, *mav_device, *maybe_autopilot_id)) {
         return Shell::Result::ConnectionError;
     }
 
@@ -153,7 +154,8 @@ void ShellImpl::unsubscribe_receive(Shell::ReceiveHandle handle)
     _receive.callbacks.unsubscribe(handle);
 }
 
-bool ShellImpl::send_command_message(std::string command, uint8_t device)
+bool ShellImpl::send_command_message(
+    std::string command, uint8_t device, uint8_t target_component_id)
 {
     mavlink_message_t message;
 
@@ -178,7 +180,7 @@ bool ShellImpl::send_command_message(std::string command, uint8_t device)
                     static_cast<uint8_t>(MAVLINK_MSG_SERIAL_CONTROL_FIELD_DATA_LEN),
                     reinterpret_cast<const uint8_t*>(command.c_str()),
                     _system_impl->get_system_id(),
-                    _system_impl->get_autopilot_id());
+                    target_component_id);
                 command.erase(0, MAVLINK_MSG_SERIAL_CONTROL_FIELD_DATA_LEN);
                 return message;
             })) {
@@ -202,7 +204,7 @@ bool ShellImpl::send_command_message(std::string command, uint8_t device)
             static_cast<uint8_t>(command.length()),
             data,
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id());
+            target_component_id);
         return message;
     });
 }

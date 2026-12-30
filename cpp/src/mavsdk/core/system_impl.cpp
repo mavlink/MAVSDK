@@ -634,7 +634,7 @@ bool SystemImpl::is_standalone() const
 
 bool SystemImpl::has_autopilot() const
 {
-    return get_autopilot_id() != uint8_t(0);
+    return get_autopilot_id().has_value();
 }
 
 bool SystemImpl::is_autopilot(uint8_t comp_id)
@@ -970,24 +970,23 @@ void SystemImpl::cancel_all_param(const void* cookie)
     }
 }
 
-MavlinkCommandSender::Result
-SystemImpl::set_flight_mode(FlightMode system_mode, uint8_t component_id)
+MavlinkCommandSender::Result SystemImpl::set_flight_mode(FlightMode system_mode)
 {
     std::pair<MavlinkCommandSender::Result, MavlinkCommandSender::CommandLong> result =
-        make_command_flight_mode(system_mode, component_id);
+        make_command_flight_mode(system_mode);
 
     if (result.first != MavlinkCommandSender::Result::Success) {
         return result.first;
     }
 
-    return send_command(result.second);
+    return send_command_to_autopilot(result.second);
 }
 
 void SystemImpl::set_flight_mode_async(
-    FlightMode system_mode, const CommandResultCallback& callback, uint8_t component_id)
+    FlightMode system_mode, const CommandResultCallback& callback)
 {
     std::pair<MavlinkCommandSender::Result, MavlinkCommandSender::CommandLong> result =
-        make_command_flight_mode(system_mode, component_id);
+        make_command_flight_mode(system_mode);
 
     if (result.first != MavlinkCommandSender::Result::Success) {
         if (callback) {
@@ -996,7 +995,7 @@ void SystemImpl::set_flight_mode_async(
         return;
     }
 
-    send_command_async(result.second, callback);
+    send_command_to_autopilot_async(result.second, callback);
 }
 
 void SystemImpl::start_mission_async(const CommandResultCallback& callback)
@@ -1017,24 +1016,23 @@ void SystemImpl::start_mission_async(const CommandResultCallback& callback)
             command.command = MAV_CMD_MISSION_START;
             command.params.maybe_param1 = 0.0f; // first item, not supported
             command.params.maybe_param2 = 0.0f; // last item, not supported
-            command.target_component_id = get_autopilot_id();
 
-            send_command_async(command, callback);
+            send_command_to_autopilot_async(command, callback);
         });
 }
 
 std::pair<MavlinkCommandSender::Result, MavlinkCommandSender::CommandLong>
-SystemImpl::make_command_flight_mode(FlightMode flight_mode, uint8_t component_id)
+SystemImpl::make_command_flight_mode(FlightMode flight_mode)
 {
     if (effective_autopilot() == Autopilot::ArduPilot) {
-        return make_command_ardupilot_mode(flight_mode, component_id);
+        return make_command_ardupilot_mode(flight_mode);
     } else {
-        return make_command_px4_mode(flight_mode, component_id);
+        return make_command_px4_mode(flight_mode);
     }
 }
 
 std::pair<MavlinkCommandSender::Result, MavlinkCommandSender::CommandLong>
-SystemImpl::make_command_ardupilot_mode(FlightMode flight_mode, uint8_t component_id)
+SystemImpl::make_command_ardupilot_mode(FlightMode flight_mode)
 {
     const uint8_t flag_safety_armed = is_armed() ? MAV_MODE_FLAG_SAFETY_ARMED : 0;
     const uint8_t flag_hitl_enabled = _hitl_enabled ? MAV_MODE_FLAG_HIL_ENABLED : 0;
@@ -1103,7 +1101,6 @@ SystemImpl::make_command_ardupilot_mode(FlightMode flight_mode, uint8_t componen
             MavlinkCommandSender::CommandLong empty_command{};
             return std::make_pair<>(MavlinkCommandSender::Result::UnknownError, empty_command);
     }
-    command.target_component_id = component_id;
 
     return std::make_pair<>(MavlinkCommandSender::Result::Success, command);
 }
@@ -1202,7 +1199,7 @@ ardupilot::PlaneMode SystemImpl::flight_mode_to_ardupilot_plane_mode(FlightMode 
 }
 
 std::pair<MavlinkCommandSender::Result, MavlinkCommandSender::CommandLong>
-SystemImpl::make_command_px4_mode(FlightMode flight_mode, uint8_t component_id)
+SystemImpl::make_command_px4_mode(FlightMode flight_mode)
 {
     const uint8_t flag_safety_armed = is_armed() ? MAV_MODE_FLAG_SAFETY_ARMED : 0;
     const uint8_t flag_hitl_enabled = _hitl_enabled ? MAV_MODE_FLAG_HIL_ENABLED : 0;
@@ -1266,13 +1263,11 @@ SystemImpl::make_command_px4_mode(FlightMode flight_mode, uint8_t component_id)
     command.params.maybe_param1 = static_cast<float>(mode);
     command.params.maybe_param2 = static_cast<float>(custom_mode);
     command.params.maybe_param3 = static_cast<float>(custom_sub_mode);
-    command.target_component_id = component_id;
 
     return std::make_pair<>(MavlinkCommandSender::Result::Success, command);
 }
 
-void SystemImpl::set_custom_mode_async(
-    uint32_t custom_mode, const CommandResultCallback& callback, uint8_t component_id)
+void SystemImpl::set_custom_mode_async(uint32_t custom_mode, const CommandResultCallback& callback)
 {
     const uint8_t flag_safety_armed = is_armed() ? MAV_MODE_FLAG_SAFETY_ARMED : 0;
     const uint8_t flag_hitl_enabled = _hitl_enabled ? MAV_MODE_FLAG_HIL_ENABLED : 0;
@@ -1282,7 +1277,6 @@ void SystemImpl::set_custom_mode_async(
     MavlinkCommandSender::CommandLong command{};
     command.command = MAV_CMD_DO_SET_MODE;
     command.params.maybe_param1 = static_cast<float>(mode_type);
-    command.target_component_id = component_id;
 
     if (effective_autopilot() == Autopilot::Px4) {
         // PX4 takes the main and sub mode as separate params rather than the packed value.
@@ -1294,7 +1288,7 @@ void SystemImpl::set_custom_mode_async(
         command.params.maybe_param2 = static_cast<float>(custom_mode);
     }
 
-    send_command_async(command, callback);
+    send_command_to_autopilot_async(command, callback);
 }
 
 FlightMode SystemImpl::get_flight_mode() const
@@ -1326,15 +1320,15 @@ void SystemImpl::receive_int_param(
     }
 }
 
-uint8_t SystemImpl::get_autopilot_id() const
+std::optional<uint8_t> SystemImpl::get_autopilot_id() const
 {
     std::lock_guard<std::mutex> lock(_components_mutex);
-    for (auto compid : _components)
-        if (compid == MavlinkCommandSender::DEFAULT_COMPONENT_ID_AUTOPILOT) {
+    for (auto compid : _components) {
+        if (is_autopilot(compid)) {
             return compid;
         }
-    // FIXME: Not sure what should be returned if autopilot is not found
-    return uint8_t(0);
+    }
+    return std::nullopt;
 }
 
 std::vector<uint8_t> SystemImpl::get_camera_ids() const
@@ -1421,6 +1415,45 @@ void SystemImpl::send_command_async(
 
     _command_sender.queue_command_async(
         command, callback, MavlinkCommandSender::DEFAULT_RETRIES, final_ack_callback);
+}
+
+MavlinkCommandSender::Result
+SystemImpl::send_command_to_autopilot(MavlinkCommandSender::CommandLong& command)
+{
+    const auto maybe_autopilot_id = get_autopilot_id();
+    if (!maybe_autopilot_id) {
+        return MavlinkCommandSender::Result::NoSystem;
+    }
+    command.target_component_id = maybe_autopilot_id.value();
+    return send_command(command);
+}
+
+void SystemImpl::send_command_to_autopilot_async(
+    MavlinkCommandSender::CommandLong command, const CommandResultCallback& callback)
+{
+    const auto maybe_autopilot_id = get_autopilot_id();
+    if (!maybe_autopilot_id) {
+        if (callback) {
+            callback(MavlinkCommandSender::Result::NoSystem, NAN);
+        }
+        return;
+    }
+    command.target_component_id = maybe_autopilot_id.value();
+    send_command_async(command, callback);
+}
+
+void SystemImpl::send_command_to_autopilot_async(
+    MavlinkCommandSender::CommandInt command, const CommandResultCallback& callback)
+{
+    const auto maybe_autopilot_id = get_autopilot_id();
+    if (!maybe_autopilot_id) {
+        if (callback) {
+            callback(MavlinkCommandSender::Result::NoSystem, NAN);
+        }
+        return;
+    }
+    command.target_component_id = maybe_autopilot_id.value();
+    send_command_async(command, callback);
 }
 
 MavlinkCommandSender::Result

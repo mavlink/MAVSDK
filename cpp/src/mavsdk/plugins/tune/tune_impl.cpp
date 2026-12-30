@@ -150,6 +150,12 @@ void TuneImpl::play_tune_async(
     tune_str.copy(tune1_buf, tune_part_len);
     tune_str.copy(tune2_buf, tune2_len - 1, tune_part_len);
 
+    const auto maybe_autopilot_id = _system_impl->get_autopilot_id();
+    if (!maybe_autopilot_id) {
+        report_tune_result(callback, Tune::Result::NoSystem);
+        return;
+    }
+
     if (!_system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
             mavlink_message_t message;
             mavlink_msg_play_tune_pack_chan(
@@ -158,7 +164,7 @@ void TuneImpl::play_tune_async(
                 channel,
                 &message,
                 _system_impl->get_system_id(),
-                _system_impl->get_autopilot_id(),
+                maybe_autopilot_id.value(),
                 tune1_buf,
                 tune2_buf);
             return message;

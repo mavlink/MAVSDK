@@ -118,7 +118,7 @@ void EventsImpl::set_parser(uint8_t compid, std::shared_ptr<events::parser::Pars
         // Request arming checks to be reported
         MavlinkCommandSender::CommandLong command{};
         command.command = MAV_CMD_RUN_PREARM_CHECKS;
-        command.target_component_id = _system_impl->get_autopilot_id();
+        command.target_component_id = compid;
 
         _system_impl->send_command_async(
             command, [this](MavlinkCommandSender::Result result, float) {

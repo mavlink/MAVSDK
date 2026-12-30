@@ -32,7 +32,7 @@ public:
     ShellImpl& operator=(const ShellImpl&) = delete;
 
 private:
-    bool send_command_message(std::string command, uint8_t device);
+    bool send_command_message(std::string command, uint8_t device, uint8_t target_component_id);
     void process_shell_message(const mavlink_message_t& message);
     static std::optional<uint8_t> device_to_mavlink(Shell::Device device);
     static Shell::Device device_from_mavlink(uint8_t device);

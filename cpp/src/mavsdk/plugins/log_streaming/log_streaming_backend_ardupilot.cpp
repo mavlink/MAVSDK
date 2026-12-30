@@ -67,13 +67,17 @@ void LogStreamingBackendArdupilot::start_log_streaming_async(
     }
 
     // Send START command via REMOTE_LOG_BLOCK_STATUS
-    send_remote_log_block_status(MAV_REMOTE_LOG_DATA_BLOCK_START, MAV_REMOTE_LOG_DATA_BLOCK_ACK);
-
-    if (_debugging) {
-        LogDebug(
-            "Sent REMOTE_LOG_BLOCK_STATUS with seqno=START to {}/{}",
-            static_cast<int>(_system_impl->get_system_id()),
-            static_cast<int>(_system_impl->get_autopilot_id()));
+    if (!send_remote_log_block_status(
+            MAV_REMOTE_LOG_DATA_BLOCK_START, MAV_REMOTE_LOG_DATA_BLOCK_ACK)) {
+        {
+            std::lock_guard<std::mutex> lock(_mutex);
+            _active = false;
+        }
+        if (callback) {
+            _system_impl->call_user_callback(
+                [callback]() { callback(LogStreaming::Result::NoSystem); });
+        }
+        return;
     }
 
     // ArduPilot doesn't acknowledge the start command,
@@ -95,15 +99,24 @@ void LogStreamingBackendArdupilot::stop_log_streaming_async(
 {
 #ifdef MAVLINK_MSG_ID_REMOTE_LOG_DATA_BLOCK
     // Send STOP command via REMOTE_LOG_BLOCK_STATUS
-    send_remote_log_block_status(MAV_REMOTE_LOG_DATA_BLOCK_STOP, MAV_REMOTE_LOG_DATA_BLOCK_ACK);
+    const bool sent =
+        send_remote_log_block_status(MAV_REMOTE_LOG_DATA_BLOCK_STOP, MAV_REMOTE_LOG_DATA_BLOCK_ACK);
 
-    if (_debugging) {
+    if (_debugging && sent) {
         LogDebug("Sent REMOTE_LOG_DATA_BLOCK_STOP");
     }
 
     {
         std::lock_guard<std::mutex> lock(_mutex);
         _active = false;
+    }
+
+    if (!sent) {
+        if (callback) {
+            _system_impl->call_user_callback(
+                [callback]() { callback(LogStreaming::Result::NoSystem); });
+        }
+        return;
     }
 
     // ArduPilot doesn't acknowledge the stop command,
@@ -121,10 +134,14 @@ void LogStreamingBackendArdupilot::stop_log_streaming_async(
 }
 
 #ifdef MAVLINK_MSG_ID_REMOTE_LOG_DATA_BLOCK
-void LogStreamingBackendArdupilot::send_remote_log_block_status(uint32_t seqno, uint8_t status)
+bool LogStreamingBackendArdupilot::send_remote_log_block_status(uint32_t seqno, uint8_t status)
 {
     auto target_sysid = _system_impl->get_system_id();
-    auto target_compid = _system_impl->get_autopilot_id();
+    const auto maybe_autopilot_id = _system_impl->get_autopilot_id();
+    if (!maybe_autopilot_id) {
+        return false;
+    }
+    const uint8_t target_compid = maybe_autopilot_id.value();
 
     if (_debugging) {
         LogDebug(
@@ -149,6 +166,7 @@ void LogStreamingBackendArdupilot::send_remote_log_block_status(uint32_t seqno, 
             status);
         return message;
     });
+    return true;
 }
 
 void LogStreamingBackendArdupilot::process_remote_log_data_block(const mavlink_message_t& message)

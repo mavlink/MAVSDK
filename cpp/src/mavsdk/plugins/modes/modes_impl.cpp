@@ -146,9 +146,8 @@ void ModesImpl::set_mode_async(const std::string& name, const Modes::ResultCallb
     MavlinkCommandSender::CommandLong command{};
     command.command = MAV_CMD_DO_SET_STANDARD_MODE;
     command.params.maybe_param1 = static_cast<float>(entry.standard_mode);
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    _system_impl->send_command_async(
+    _system_impl->send_command_to_autopilot_async(
         command,
         [this, callback, custom_mode = entry.mode.custom_mode](
             MavlinkCommandSender::Result result, float) {
@@ -177,14 +176,12 @@ Modes::Result ModesImpl::set_mode(const std::string& name)
 void ModesImpl::set_custom_mode(uint32_t custom_mode, const Modes::ResultCallback& callback)
 {
     _system_impl->set_custom_mode_async(
-        custom_mode,
-        [this, callback](MavlinkCommandSender::Result result, float) {
+        custom_mode, [this, callback](MavlinkCommandSender::Result result, float) {
             if (result == MavlinkCommandSender::Result::InProgress) {
                 return;
             }
             call_result_callback(callback, result_from_command_result(result));
-        },
-        _system_impl->get_autopilot_id());
+        });
 }
 
 void ModesImpl::start_download()
@@ -223,9 +220,11 @@ void ModesImpl::request_next_mode()
         }
     }
 
+    // The autopilot might not be discovered yet if another component of the system is heard first,
+    // so we ask for it by its fixed ID and rely on the retries.
     _system_impl->mavlink_request_message().request(
         MAVLINK_MSG_ID_AVAILABLE_MODES,
-        _system_impl->get_autopilot_id(),
+        MAV_COMP_ID_AUTOPILOT1,
         [this, generation](MavlinkCommandSender::Result result, const mavlink_message_t& message) {
             handle_available_modes_result(generation, result, message);
         },

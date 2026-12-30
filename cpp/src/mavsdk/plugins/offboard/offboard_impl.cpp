@@ -390,7 +390,23 @@ Offboard::Result OffboardImpl::set_actuator_control(Offboard::ActuatorControl ac
     }
 
     // It gets sent immediately as part of add_call_every.
-    return Offboard::Result::Success;
+    return _system_impl->has_autopilot() ? Offboard::Result::Success : Offboard::Result::NoSystem;
+}
+
+Offboard::Result OffboardImpl::send_message(
+    const std::function<mavlink_message_t(
+        MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id)>& pack)
+{
+    const auto maybe_autopilot_id = _system_impl->get_autopilot_id();
+    if (!maybe_autopilot_id) {
+        return Offboard::Result::NoSystem;
+    }
+
+    const bool queued =
+        _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+            return pack(mavlink_address, channel, maybe_autopilot_id.value());
+        });
+    return queued ? Offboard::Result::Success : Offboard::Result::ConnectionError;
 }
 
 Offboard::Result OffboardImpl::send_position_ned()
@@ -408,7 +424,7 @@ Offboard::Result OffboardImpl::send_position_ned()
         return _position_ned_yaw;
     }();
 
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_position_target_local_ned_pack_chan(
             mavlink_address.system_id,
@@ -417,7 +433,7 @@ Offboard::Result OffboardImpl::send_position_ned()
             &message,
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             MAV_FRAME_LOCAL_NED,
             IGNORE_VX | IGNORE_VY | IGNORE_VZ | IGNORE_AX | IGNORE_AY | IGNORE_AZ | IGNORE_YAW_RATE,
             position_ned_yaw.north_m,
@@ -432,9 +448,7 @@ Offboard::Result OffboardImpl::send_position_ned()
             to_rad_from_deg(position_ned_yaw.yaw_deg), // yaw
             0.0f); // yaw_rate
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result OffboardImpl::send_position_global()
@@ -471,7 +485,7 @@ Offboard::Result OffboardImpl::send_position_global()
             return Offboard::Result::CommandDenied;
             break;
     }
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_position_target_global_int_pack_chan(
             mavlink_address.system_id,
@@ -480,7 +494,7 @@ Offboard::Result OffboardImpl::send_position_global()
             &message,
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             frame,
             IGNORE_VX | IGNORE_VY | IGNORE_VZ | IGNORE_AX | IGNORE_AY | IGNORE_AZ | IGNORE_YAW_RATE,
             (int32_t)(position_global_yaw.lat_deg * 1.0e7),
@@ -495,9 +509,7 @@ Offboard::Result OffboardImpl::send_position_global()
             to_rad_from_deg(position_global_yaw.yaw_deg), // yaw
             0.0f); // yaw_rate
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result OffboardImpl::send_velocity_ned()
@@ -515,7 +527,7 @@ Offboard::Result OffboardImpl::send_velocity_ned()
         return _velocity_ned_yaw;
     }();
 
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_position_target_local_ned_pack_chan(
             mavlink_address.system_id,
@@ -524,7 +536,7 @@ Offboard::Result OffboardImpl::send_velocity_ned()
             &message,
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             MAV_FRAME_LOCAL_NED,
             IGNORE_X | IGNORE_Y | IGNORE_Z | IGNORE_AX | IGNORE_AY | IGNORE_AZ | IGNORE_YAW_RATE,
             0.0f, // x,
@@ -539,9 +551,7 @@ Offboard::Result OffboardImpl::send_velocity_ned()
             to_rad_from_deg(velocity_ned_yaw.yaw_deg), // yaw
             0.0f); // yaw_rate
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result OffboardImpl::send_position_velocity_ned()
@@ -556,7 +566,7 @@ Offboard::Result OffboardImpl::send_position_velocity_ned()
         return std::make_pair<>(_position_ned_yaw, _velocity_ned_yaw);
     }();
 
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_position_target_local_ned_pack_chan(
             mavlink_address.system_id,
@@ -565,7 +575,7 @@ Offboard::Result OffboardImpl::send_position_velocity_ned()
             &message,
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             MAV_FRAME_LOCAL_NED,
             IGNORE_AX | IGNORE_AY | IGNORE_AZ | IGNORE_YAW_RATE,
             position_and_velocity.first.north_m,
@@ -580,9 +590,7 @@ Offboard::Result OffboardImpl::send_position_velocity_ned()
             to_rad_from_deg(position_and_velocity.first.yaw_deg), // yaw
             0.0f); // yaw_rate
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result OffboardImpl::send_position_velocity_acceleration_ned()
@@ -590,7 +598,7 @@ Offboard::Result OffboardImpl::send_position_velocity_acceleration_ned()
     const static uint16_t IGNORE_YAW_RATE = (1 << 11);
 
     std::lock_guard<std::mutex> lock(_mutex);
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_position_target_local_ned_pack_chan(
             mavlink_address.system_id,
@@ -599,7 +607,7 @@ Offboard::Result OffboardImpl::send_position_velocity_acceleration_ned()
             &message,
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             MAV_FRAME_LOCAL_NED,
             IGNORE_YAW_RATE,
             _position_ned_yaw.north_m,
@@ -614,9 +622,7 @@ Offboard::Result OffboardImpl::send_position_velocity_acceleration_ned()
             to_rad_from_deg(_position_ned_yaw.yaw_deg), // yaw
             0.0f); // yaw_rate
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result OffboardImpl::send_acceleration_ned()
@@ -635,7 +641,7 @@ Offboard::Result OffboardImpl::send_acceleration_ned()
         return _acceleration_ned;
     }();
 
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_position_target_local_ned_pack_chan(
             mavlink_address.system_id,
@@ -644,7 +650,7 @@ Offboard::Result OffboardImpl::send_acceleration_ned()
             &message,
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             MAV_FRAME_LOCAL_NED,
             IGNORE_X | IGNORE_Y | IGNORE_Z | IGNORE_VX | IGNORE_VY | IGNORE_VZ | IGNORE_YAW |
                 IGNORE_YAW_RATE,
@@ -660,9 +666,7 @@ Offboard::Result OffboardImpl::send_acceleration_ned()
             0.0f, // yaw
             0.0f); // yaw_rate
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result OffboardImpl::send_velocity_body()
@@ -680,7 +684,7 @@ Offboard::Result OffboardImpl::send_velocity_body()
         return _velocity_body_yawspeed;
     }();
 
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_position_target_local_ned_pack_chan(
             mavlink_address.system_id,
@@ -689,7 +693,7 @@ Offboard::Result OffboardImpl::send_velocity_body()
             &message,
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             MAV_FRAME_BODY_NED,
             IGNORE_X | IGNORE_Y | IGNORE_Z | IGNORE_AX | IGNORE_AY | IGNORE_AZ | IGNORE_YAW,
             0.0f, // x
@@ -704,9 +708,7 @@ Offboard::Result OffboardImpl::send_velocity_body()
             0.0f, // yaw
             to_rad_from_deg(velocity_body_yawspeed.yawspeed_deg_s));
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result OffboardImpl::send_attitude()
@@ -741,7 +743,7 @@ Offboard::Result OffboardImpl::send_attitude()
 
     const float thrust_body[3] = {0.0f, 0.0f, 0.0f};
 
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_attitude_target_pack_chan(
             mavlink_address.system_id,
@@ -750,7 +752,7 @@ Offboard::Result OffboardImpl::send_attitude()
             &message,
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             IGNORE_BODY_ROLL_RATE | IGNORE_BODY_PITCH_RATE | IGNORE_BODY_YAW_RATE,
             q,
             0,
@@ -759,9 +761,7 @@ Offboard::Result OffboardImpl::send_attitude()
             thrust,
             thrust_body);
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result OffboardImpl::send_attitude_rate()
@@ -775,7 +775,7 @@ Offboard::Result OffboardImpl::send_attitude_rate()
 
     const float thrust_body[3] = {0.0f, 0.0f, 0.0f};
 
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_attitude_target_pack_chan(
             mavlink_address.system_id,
@@ -784,7 +784,7 @@ Offboard::Result OffboardImpl::send_attitude_rate()
             &message,
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             IGNORE_ATTITUDE,
             0,
             to_rad_from_deg(attitude_rate.roll_deg_s),
@@ -793,15 +793,13 @@ Offboard::Result OffboardImpl::send_attitude_rate()
             _attitude_rate.thrust_value,
             thrust_body);
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result
 OffboardImpl::send_actuator_control_message(const float* controls, uint8_t group_number)
 {
-    return _system_impl->queue_message([&](MavlinkAddress mavlink_address, uint8_t channel) {
+    return send_message([&](MavlinkAddress mavlink_address, uint8_t channel, uint8_t autopilot_id) {
         mavlink_message_t message;
         mavlink_msg_set_actuator_control_target_pack_chan(
             mavlink_address.system_id,
@@ -811,12 +809,10 @@ OffboardImpl::send_actuator_control_message(const float* controls, uint8_t group
             static_cast<uint32_t>(_system_impl->get_time().elapsed_ms()),
             group_number,
             _system_impl->get_system_id(),
-            _system_impl->get_autopilot_id(),
+            autopilot_id,
             controls);
         return message;
-    }) ?
-               Offboard::Result::Success :
-               Offboard::Result::ConnectionError;
+    });
 }
 
 Offboard::Result OffboardImpl::send_actuator_control()

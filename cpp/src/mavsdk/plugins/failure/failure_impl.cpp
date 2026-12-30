@@ -90,9 +90,8 @@ Failure::Result FailureImpl::inject(
     command.params.maybe_param1 = failure_unit_to_mavlink_enum(failure_unit);
     command.params.maybe_param2 = failure_type_to_mavlink_enum(failure_type);
     command.params.maybe_param3 = static_cast<float>(instance);
-    command.target_component_id = _system_impl->get_autopilot_id();
 
-    return failure_result_from_command_result(_system_impl->send_command(command));
+    return failure_result_from_command_result(_system_impl->send_command_to_autopilot(command));
 }
 
 float FailureImpl::failure_unit_to_mavlink_enum(const Failure::FailureUnit& failure_unit)
