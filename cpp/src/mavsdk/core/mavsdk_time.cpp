@@ -10,6 +10,28 @@ namespace mavsdk {
 using std::chrono::steady_clock;
 using std::chrono::system_clock;
 
+std::tm to_utc_tm(std::time_t time)
+{
+    std::tm result{};
+#if defined(WINDOWS)
+    gmtime_s(&result, &time);
+#else
+    gmtime_r(&time, &result);
+#endif
+    return result;
+}
+
+std::tm to_local_tm(std::time_t time)
+{
+    std::tm result{};
+#if defined(WINDOWS)
+    localtime_s(&result, &time);
+#else
+    localtime_r(&time, &result);
+#endif
+    return result;
+}
+
 SteadyTimePoint Time::steady_time()
 {
     return steady_clock::now();

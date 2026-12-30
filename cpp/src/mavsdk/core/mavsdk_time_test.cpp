@@ -8,6 +8,24 @@
 
 using namespace mavsdk;
 
+TEST(Time, ToUtcTm)
+{
+    const std::tm utc = to_utc_tm(1535748642); // 2018-08-31T20:50:42Z
+    EXPECT_EQ(utc.tm_year, 118);
+    EXPECT_EQ(utc.tm_mon, 7);
+    EXPECT_EQ(utc.tm_mday, 31);
+    EXPECT_EQ(utc.tm_hour, 20);
+    EXPECT_EQ(utc.tm_min, 50);
+    EXPECT_EQ(utc.tm_sec, 42);
+}
+
+TEST(Time, ToLocalTmRoundTrip)
+{
+    const std::time_t time = 1535748642;
+    std::tm local = to_local_tm(time);
+    EXPECT_EQ(std::mktime(&local), time);
+}
+
 TEST(Time, SteadyTimeIncreasing)
 {
     Time time{};
