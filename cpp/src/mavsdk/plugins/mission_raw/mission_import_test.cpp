@@ -923,6 +923,77 @@ TEST(MissionRaw, ImportMissionPlannerWithArduPilotHomePosition)
     }
 }
 
+// Item 0 of a file saved by Mission Planner is the home position.
+const std::string mission_planner_with_home =
+    "QGC WPL 110\n"
+    "0\t1\t0\t16\t0\t0\t0\t0\t47.3977420\t8.5455940\t488.12\t1\n"
+    "1\t0\t3\t22\t0\t0\t0\t0\t0\t0\t15\t1\n"
+    "2\t0\t3\t16\t0\t0\t0\t0\t47.3977992\t8.5454669\t20\t1\n";
+
+TEST(MissionRaw, ImportMissionPlannerKeepsHomeOfFileForArduPilot)
+{
+    const auto result_pair =
+        MissionImport::parse_mission_planner(mission_planner_with_home, Autopilot::ArduPilot);
+    ASSERT_EQ(result_pair.first, MissionRaw::Result::Success);
+
+    // Home is in the file already, so it must not be added a second time.
+    const auto& items = result_pair.second.mission_items;
+    ASSERT_EQ(items.size(), 3);
+
+    EXPECT_EQ(items[0].seq, 0);
+    EXPECT_EQ(items[0].current, 1);
+    EXPECT_EQ(items[0].frame, MAV_FRAME_GLOBAL);
+    EXPECT_EQ(items[0].command, MAV_CMD_NAV_WAYPOINT);
+    EXPECT_EQ(items[0].x, 473977420);
+    EXPECT_EQ(items[0].y, 85455940);
+    EXPECT_EQ(items[0].z, 488.12f);
+
+    EXPECT_EQ(items[1].seq, 1);
+    EXPECT_EQ(items[1].current, 0);
+    EXPECT_EQ(items[1].command, MAV_CMD_NAV_TAKEOFF);
+    EXPECT_EQ(items[2].seq, 2);
+    EXPECT_EQ(items[2].command, MAV_CMD_NAV_WAYPOINT);
+    EXPECT_EQ(items[2].x, 473977992);
+}
+
+TEST(MissionRaw, ImportMissionPlannerLeavesOutHomeForPx4)
+{
+    const auto result_pair =
+        MissionImport::parse_mission_planner(mission_planner_with_home, Autopilot::Px4);
+    ASSERT_EQ(result_pair.first, MissionRaw::Result::Success);
+
+    const auto& items = result_pair.second.mission_items;
+    ASSERT_EQ(items.size(), 2);
+
+    EXPECT_EQ(items[0].seq, 0);
+    EXPECT_EQ(items[0].current, 1);
+    EXPECT_EQ(items[0].command, MAV_CMD_NAV_TAKEOFF);
+    EXPECT_EQ(items[1].seq, 1);
+    EXPECT_EQ(items[1].current, 0);
+    EXPECT_EQ(items[1].command, MAV_CMD_NAV_WAYPOINT);
+    EXPECT_EQ(items[1].x, 473977992);
+}
+
+TEST(MissionRaw, ImportMissionPlannerWithoutHomeSet)
+{
+    // Mission Planner saves command 0 as item 0 if home was not set.
+    const std::string mission_string = "QGC WPL 110\n"
+                                       "0\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t1\n"
+                                       "1\t0\t3\t22\t0\t0\t0\t0\t0\t0\t15\t1\n";
+
+    const auto ardupilot =
+        MissionImport::parse_mission_planner(mission_string, Autopilot::ArduPilot);
+    ASSERT_EQ(ardupilot.first, MissionRaw::Result::Success);
+    ASSERT_EQ(ardupilot.second.mission_items.size(), 2);
+    EXPECT_EQ(ardupilot.second.mission_items[0].command, MAV_CMD_NAV_WAYPOINT);
+    EXPECT_EQ(ardupilot.second.mission_items[1].command, MAV_CMD_NAV_TAKEOFF);
+
+    const auto px4 = MissionImport::parse_mission_planner(mission_string, Autopilot::Px4);
+    ASSERT_EQ(px4.first, MissionRaw::Result::Success);
+    ASSERT_EQ(px4.second.mission_items.size(), 1);
+    EXPECT_EQ(px4.second.mission_items[0].command, MAV_CMD_NAV_TAKEOFF);
+}
+
 TEST(MissionRaw, ImportMissionPlannerInvalidFormat)
 {
     const std::string invalid_mission =

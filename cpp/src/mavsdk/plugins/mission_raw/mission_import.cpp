@@ -981,6 +981,7 @@ MissionImport::parse_mission_planner_items(const std::string& content, Autopilot
         return std::nullopt;
     }
 
+    bool starts_with_home = false;
     unsigned sequence = 0;
     while (std::getline(stream, line)) {
         // Mission Planner on Windows writes CRLF line endings.
@@ -1000,6 +1001,9 @@ MissionImport::parse_mission_planner_items(const std::string& content, Autopilot
         }
 
         auto item = maybe_item.value();
+        if (mission_items.empty()) {
+            starts_with_home = is_mission_planner_home(item);
+        }
         item.seq = sequence++;
 
         // Mark first item as current
@@ -1010,8 +1014,16 @@ MissionImport::parse_mission_planner_items(const std::string& content, Autopilot
         mission_items.push_back(item);
     }
 
-    // Add home position at 0 for ArduPilot if there are mission items
-    if (autopilot == Autopilot::ArduPilot && !mission_items.empty()) {
+    if (starts_with_home) {
+        if (autopilot == Autopilot::ArduPilot) {
+            // ArduPilot expects home at 0 as well, but doesn't accept command 0.
+            mission_items[0].command = MAV_CMD_NAV_WAYPOINT;
+        } else {
+            // PX4 doesn't expect home in the mission.
+            mission_items.erase(mission_items.begin());
+        }
+    } else if (autopilot == Autopilot::ArduPilot && !mission_items.empty()) {
+        // Add home position at 0 for ArduPilot if there are mission items
         // Use first waypoint position as home if it's a waypoint
         const auto& first_item = mission_items[0];
         if (first_item.command == MAV_CMD_NAV_WAYPOINT ||
@@ -1054,6 +1066,14 @@ MissionImport::parse_mission_planner_items(const std::string& content, Autopilot
     }
 
     return {mission_items};
+}
+
+bool MissionImport::is_mission_planner_home(const MissionRaw::MissionItem& item)
+{
+    // Mission Planner always saves the home position as item 0. The command is 0
+    // instead of a waypoint if home was not set.
+    return item.seq == 0 && item.frame == MAV_FRAME_GLOBAL &&
+           (item.command == MAV_CMD_NAV_WAYPOINT || item.command == 0);
 }
 
 std::optional<MissionRaw::MissionItem>
