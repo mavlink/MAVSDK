@@ -49,6 +49,7 @@ private:
     parse_mission_planner_items(const std::string& content, Autopilot autopilot);
     static std::optional<MissionRaw::MissionItem>
     parse_mission_planner_line(const std::string& line);
+    static bool is_mission_planner_home(const MissionRaw::MissionItem& item);
     static bool is_mission_planner_format(const std::string& content);
 };
 
