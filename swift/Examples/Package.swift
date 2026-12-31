@@ -11,12 +11,12 @@ let package = Package(
         .macOS(.v13)
     ],
     dependencies: [
-        .package(path: "../..")
+        .package(path: "..")
     ],
     targets: [
         .executableTarget(
             name: "mavsdk-examples",
-            dependencies: [.product(name: "Mavsdk", package: "mavsdk")],
+            dependencies: [.product(name: "Mavsdk", package: "swift")],
             path: "Sources/mavsdk-examples"
         )
     ]

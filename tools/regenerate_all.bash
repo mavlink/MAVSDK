@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Regenerates everything CI checks for: code for all languages from the protos,
-# C++ and Kotlin style, and the C++ API reference docs.
+# C++, Kotlin and Swift style, and the C++ API reference docs.
 #
 # If any required tool is missing locally, it re-runs itself in the CI container
 # using docker or podman.
@@ -171,6 +171,21 @@ warn_if_dockerfile_changed() {
     fi
 }
 
+# The container has no Swift toolchain, so this always runs on the host.
+generate_swift() {
+    [ "${do_code}" = true ] && [ "${in_container}" != "1" ] || return 0
+
+    echo "--------------------------------------"
+    echo "Generating Swift"
+    echo "--------------------------------------"
+    if ! command -v swift > /dev/null 2>&1 || ! command -v protoc > /dev/null 2>&1; then
+        echo "Warning: skipped, this needs swift and protoc (see swift/README.md)." >&2
+        return 0
+    fi
+    "${repo_root}/swift/tools/generate_from_protos.bash"
+    (cd "${repo_root}/swift" && swift format --in-place --recursive Sources)
+}
+
 run_in_container() {
     local runtime
     runtime="$(command -v docker || command -v podman || true)"
@@ -229,7 +244,9 @@ run_in_container() {
     fi
 
     echo "Running in container using $(basename "${runtime}")..."
-    exec "${runtime}" "${args[@]}" "${image}" tools/regenerate_all.bash "${forward_args[@]}"
+    "${runtime}" "${args[@]}" "${image}" tools/regenerate_all.bash ${forward_args[@]+"${forward_args[@]}"}
+    generate_swift
+    exit 0
 }
 
 if [ "${container_mode}" = "always" ] && [ "${in_container}" != "1" ]; then
@@ -293,6 +310,8 @@ if [ "${do_code}" = true ]; then
     fi
     (cd kt/mavsdk-kotlin && ./gradlew "${gradle_args[@]}")
 fi
+
+PATH="${build_dir}/third_party/install/bin:${PATH}" generate_swift
 
 if [ "${do_docs}" = true ]; then
     echo "--------------------------------------"

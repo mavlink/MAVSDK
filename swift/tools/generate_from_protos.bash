@@ -102,8 +102,8 @@ main() {
 
     echo "All plugins processed successfully!"
     echo
-    echo "Now run 'swift format --in-place --recursive swift/Sources/Mavsdk' from the"
-    echo "repository root: the templates do not try to get whitespace exactly right."
+    echo "Now run 'swift format --in-place --recursive Sources' in swift/: the"
+    echo "templates do not try to get whitespace exactly right."
 }
 
 # Run main function

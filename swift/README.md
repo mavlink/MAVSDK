@@ -104,11 +104,14 @@ no `result` in that case, and the core calls throw `MavsdkError.closed`.
 
 ## Building
 
+This is about working on the package. To use it, depend on
+[MAVSDK-Swift](https://github.com/mavlink/MAVSDK-Swift), which has the releases.
+
 The package needs `libcmavsdk`, which CMake builds; SwiftPM cannot do that
 itself. `Package.swift` looks for it in three places, in order:
 
 1. `$MAVSDK_XCFRAMEWORK`, a path to an XCFramework
-2. `swift/Frameworks/cmavsdk.xcframework`
+2. `Frameworks/cmavsdk.xcframework`
 3. failing both, the headers in `c/src/cmavsdk`
 
 The third is enough to build and typecheck the library, which is what CI does,
@@ -137,8 +140,8 @@ cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/install \
 cmake --build build --target install -j
 
 # Swift
-cd ..
-MAVSDK_LIBRARY_PATH=$(pwd)/c/build/install/lib swift test
+cd ../swift
+MAVSDK_LIBRARY_PATH=$(pwd)/../c/build/install/lib swift test
 ```
 
 `MAVSDK_LIBRARY_PATH` on its own assumes `libcmavsdk` is a **shared** library,
@@ -148,9 +151,9 @@ static `libcmavsdk.a` instead fails to link with a long list of undefined
 so the whole chain has to be named as well.
 
 ```bash
-TP=$(pwd)/cpp/build/third_party/install/lib
-MAVSDK_LIBRARY_PATH="$(pwd)/c/build/install/lib" \
-MAVSDK_LINK_FLAGS="-L$(pwd)/cpp/build/install/lib -lmavsdk -L$TP -lcurl -ltinyxml2 \
+TP=$(pwd)/../cpp/build/third_party/install/lib
+MAVSDK_LIBRARY_PATH="$(pwd)/../c/build/install/lib" \
+MAVSDK_LINK_FLAGS="-L$(pwd)/../cpp/build/install/lib -lmavsdk -L$TP -lcurl -ltinyxml2 \
   -ljsoncpp -lmav -llibevents -llibevents_parser \
   -llibevents_health_and_arming_checks -lfmt -lssl -lcrypto -llzma" \
 swift test
@@ -162,8 +165,7 @@ absent unless you set them.
 
 ### Running the examples
 
-`Examples/` is a package of its own — the root package vends only the library,
-so `swift run` has to happen from there:
+`Examples/` is a package of its own, so `swift run` has to happen from there:
 
 ```bash
 cd swift/Examples
@@ -171,8 +173,7 @@ MAVSDK_LIBRARY_PATH=/absolute/path/to/mavsdk/c/build/install/lib \
 swift run mavsdk-examples telemetry
 ```
 
-The path has to be absolute, since it no longer resolves against the repository
-root. Run it with no arguments to list the examples:
+The path has to be absolute. Run it with no arguments to list the examples:
 
 | | |
 |---|---|
@@ -214,8 +215,10 @@ written by hand.
 ```bash
 swift/tools/generate_from_protos.bash          # all plugins
 swift/tools/generate_from_protos.bash action   # or just one
-swift format --in-place --recursive swift/Sources
+(cd swift && swift format --in-place --recursive Sources)
 ```
+
+`tools/regenerate_all.bash` does both, if there is a Swift toolchain.
 
 The formatting step is separate on purpose: the templates aim for correct code,
 not correct whitespace, exactly as the Kotlin templates leave layout to ktfmt.

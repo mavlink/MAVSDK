@@ -17,10 +17,6 @@ CMakeLists.txt.user*
 # windows swap files
 *~
 
-# SwiftPM, from the root Package.swift
-.build/
-.swiftpm/
-
 tools/docs
 venv/
 

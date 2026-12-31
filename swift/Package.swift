@@ -3,16 +3,16 @@
 import Foundation
 import PackageDescription
 
-// This manifest lives at the repository root because SwiftPM only recognises a
-// package there; the sources it points at are under swift/.
+// This is for working on the package. What users depend on is
+// https://github.com/mavlink/MAVSDK-Swift, which the releases are published to.
 //
 // CMavsdk is the C API from c/, which Swift imports directly.
 // Where its implementation comes from depends on how the package is being used:
 //
 //  1. MAVSDK_XCFRAMEWORK=/path/to/cmavsdk.xcframework: an explicit override,
 //     useful when testing a locally packaged build.
-//  2. swift/Frameworks/cmavsdk.xcframework: what a release drops in place.
-//  3. Otherwise the headers in c/src/cmavsdk, which is enough to build and
+//  2. Frameworks/cmavsdk.xcframework: what a release drops in place.
+//  3. Otherwise the headers in ../c/src/cmavsdk, which is enough to build and
 //     typecheck the library. Linking then needs a locally built libcmavsdk.
 
 // SwiftPM insists that a binary target's path be relative to the package root,
@@ -25,7 +25,7 @@ func packageRelative(_ path: String) -> String {
 
 let xcframeworkPath = packageRelative(
     ProcessInfo.processInfo.environment["MAVSDK_XCFRAMEWORK"]
-        ?? "swift/Frameworks/cmavsdk.xcframework"
+        ?? "Frameworks/cmavsdk.xcframework"
 )
 
 let cmavsdk: Target =
@@ -35,7 +35,6 @@ let cmavsdk: Target =
     ? .binaryTarget(name: "CMavsdk", path: xcframeworkPath)
     : .target(
         name: "CMavsdk",
-        path: "swift/Sources/CMavsdk",
         sources: ["shim.c"],
         publicHeadersPath: "include"
     )
@@ -47,10 +46,10 @@ let cmavsdk: Target =
 //
 // With a shared libcmavsdk:
 //
-//     MAVSDK_LIBRARY_PATH=$(pwd)/c/build/install/lib swift test
+//     MAVSDK_LIBRARY_PATH=$(pwd)/../c/build/install/lib swift test
 //
 // With a static one, MAVSDK and its dependencies have to be named too; see
-// swift/README.md for the full incantation:
+// README.md for the full incantation:
 //
 //     MAVSDK_LINK_FLAGS="-L... -lmavsdk -lcurl ..." swift test
 let environment = ProcessInfo.processInfo.environment
@@ -80,7 +79,6 @@ let package = Package(
         .target(
             name: "Mavsdk",
             dependencies: ["CMavsdk"],
-            path: "swift/Sources/Mavsdk",
             // What the statically linked MAVSDK and its dependencies pull in:
             // the C++ runtime, zlib and the resolver for curl, and the system
             // frameworks curl reaches for on Apple platforms. LDAP is macOS
@@ -98,8 +96,7 @@ let package = Package(
         ),
         .testTarget(
             name: "MavsdkTests",
-            dependencies: ["Mavsdk"],
-            path: "swift/Tests/MavsdkTests"
+            dependencies: ["Mavsdk"]
         ),
     ]
 )

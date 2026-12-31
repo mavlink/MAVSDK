@@ -9,8 +9,8 @@ After editing a `.proto` (in the `proto` submodule), run from the repo root:
 tools/regenerate_all.bash
 ```
 
-It regenerates every language (C++, C, Python, JNI, Kotlin), fixes C++ and
-Kotlin style and regenerates the C++ API docs. If a required tool is missing
+It regenerates every language (C++, C, Python, JNI, Kotlin, Swift), fixes C++,
+Kotlin and Swift style and regenerates the C++ API docs. If a required tool is missing
 (e.g. clang-format 21, JDK 21, doxygen 1.15.0), it pulls the CI image and runs
 itself in docker/podman instead. CI's "style and proto check" and "docs check"
 (`.github/workflows/linux.yml`) run this same script and then
@@ -29,6 +29,10 @@ enough on its own.
 - Kotlin formatting is done by the `ktfmt` gradle plugin, run via
   `./gradlew ktfmtFormat` in `kt/mavsdk-kotlin` (needs a JDK; the `./gradlew`
   wrapper fetches ktfmt itself). It is *not* ktlint.
+
+- Swift needs `swift` and `protoc` on the host, because the container has no Swift
+  toolchain. Without them it is skipped, and CI's "Swift package" job
+  (`.github/workflows/macos.yml`) fails if the result is out of date.
 
 The Kotlin generator emits raw template output and does not format; ktfmt is a
 separate step. Skipping it makes every `.kt` file diff. If you can't run gradle,
