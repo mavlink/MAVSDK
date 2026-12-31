@@ -5,7 +5,7 @@ The Swift binding of MAVSDK, for iOS 16+ and macOS 13+. It calls the C++ library
 Add it to the dependencies in `Package.swift`, or in Xcode with _File > Add Package Dependencies_:
 
 ```swift
-.package(url: "https://github.com/mavlink/MAVSDK-Swift", from: "4.0.0")
+.package(url: "https://github.com/mavlink/MAVSDK-Swift", from: "4.9.0")
 ```
 
 Then connect to a drone and use the plugins:

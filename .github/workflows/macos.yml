@@ -444,6 +444,15 @@ jobs:
           name: cmavsdk.xcframework
           path: ./build/cmavsdk.xcframework.zip
           retention-days: 2
+      # What goes to the MAVSDK-Swift repository for a release.
+      - name: create release package
+        working-directory: .
+        run: swift/tools/create_release_package.bash "${{ github.ref_name }}" build/cmavsdk.xcframework.zip build/MAVSDK-Swift
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MAVSDK-Swift
+          path: ./build/MAVSDK-Swift
+          retention-days: 2
       - name: Publish xcframework
         if: startsWith(github.ref, 'refs/tags/v')
         uses: svenstaro/upload-release-action@v1-release

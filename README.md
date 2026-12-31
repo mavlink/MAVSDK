@@ -31,16 +31,18 @@ The C++ part consists of:
 
 These are built from the C++ library and released together with it:
 
-- [C](https://github.com/mavlink/MAVSDK/tree/main/c) - C wrapper (`libcmavsdk`), which the Python and Kotlin bindings build on.
+- [C](https://github.com/mavlink/MAVSDK/tree/main/c) - C wrapper (`libcmavsdk`), which the Python, Swift and Kotlin bindings build on.
 - [Python](https://github.com/mavlink/MAVSDK/tree/main/py/mavsdk) - [`mavsdk`](https://pypi.org/project/mavsdk/) on PyPI, with a synchronous API in `mavsdk` and an asyncio API in `mavsdk.asyncio`. Since v4 this replaces the gRPC-based MAVSDK-Python, see the [migration guide](https://mavsdk.mavlink.io/main/en/python/migration.html).
+- [Swift](https://github.com/mavlink/MAVSDK/tree/main/swift) - Swift package for iOS and macOS, released to [MAVSDK-Swift](https://github.com/mavlink/MAVSDK-Swift). This replaces the gRPC-based version, see the [migration guide](https://mavsdk.mavlink.io/main/en/swift/migration.html).
 - [Kotlin](https://github.com/mavlink/MAVSDK/tree/main/kt) - Kotlin Multiplatform bindings for Android and desktop JVM, using [JNI](https://github.com/mavlink/MAVSDK/tree/main/jni).
 
 ## Repos
 
-- [MAVSDK](https://github.com/mavlink/MAVSDK) - this repo containing the source code for the C++ core, as well as the C, Python and Kotlin bindings.
+- [MAVSDK](https://github.com/mavlink/MAVSDK) - this repo containing the source code for the C++ core, as well as the C, Python, Swift and Kotlin bindings.
 - [MAVSDK-Proto](https://github.com/mavlink/MAVSDK-Proto) - Common interface definitions for API specified as proto files used by gRPC between language clients and mavsdk_server.
 - [MAVSDK-Python](https://github.com/mavlink/MAVSDK-Python) - gRPC-based MAVSDK client for Python (first released on PyPI 2019), published as [`mavsdk-grpc`](https://pypi.org/project/mavsdk-grpc/) since v4. For the binding in this repo, see above.
-- [MAVSDK-Swift](https://github.com/mavlink/MAVSDK-Swift) - MAVSDK client for Swift (used in production, first released 2018).
+- [MAVSDK-Swift](https://github.com/mavlink/MAVSDK-Swift) - releases of the Swift binding in this repo.
+- [MAVSDK-Swift-gRPC](https://github.com/mavlink/MAVSDK-Swift-gRPC) - gRPC-based MAVSDK client for Swift (first released 2018). For the binding in this repo, see above.
 - [MAVSDK-Java](https://github.com/mavlink/MAVSDK-Java) - MAVSDK client for Java (first released on MavenCentral in 2019).
 - [MAVSDK-Go](https://github.com/mavlink/MAVSDK-Go) - MAVSDK client for Go (work in progress).
 - [MAVSDK-JavaScript](https://github.com/mavlink/MAVSDK-JavaScript) - MAVSDK client in JavaScript (proof of concept, 2019).

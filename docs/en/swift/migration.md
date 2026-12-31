@@ -1,6 +1,6 @@
 # Migrating from the gRPC-based MAVSDK-Swift
 
-Until version 1, [MAVSDK-Swift](https://github.com/mavlink/MAVSDK-Swift-gRPC) was a gRPC client for a `mavsdk_server` that runs inside the app, with an RxSwift API. From MAVSDK v4, `MAVSDK-Swift` is a native binding that calls the MAVSDK C++ library directly.
+Until version 1, [MAVSDK-Swift](https://github.com/mavlink/MAVSDK-Swift-gRPC) was a gRPC client for a `mavsdk_server` that runs inside the app, with an RxSwift API. Now, `MAVSDK-Swift` has the same version numbers as MAVSDK, and it is a native binding that calls the MAVSDK C++ library directly.
 
 The two have different APIs. This page explains what to do about it.
 

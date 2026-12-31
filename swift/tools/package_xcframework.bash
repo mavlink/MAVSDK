@@ -64,6 +64,8 @@ merge_slice() {
     # third-party archives contain object files with no symbols at all.
     xcrun libtool -static -no_warning_for_no_symbols \
         -o "${work_dir}/${slice}/libcmavsdk.a" "${archives[@]}"
+    # The debug symbols are 90% of the size, and everybody has to download it.
+    xcrun strip -S "${work_dir}/${slice}/libcmavsdk.a"
 }
 
 # Combines two single-architecture libraries into one fat library, which is how
