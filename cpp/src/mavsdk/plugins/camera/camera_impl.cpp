@@ -1101,6 +1101,7 @@ void CameraImpl::save_camera_mode_with_lock(PotentialCamera& potential_camera, C
     // CAMERA_SETTINGS will be wrong.
 
     if (!potential_camera.camera_definition) {
+        notify_mode_with_lock(potential_camera);
         return;
     }
 
