@@ -27,6 +27,9 @@ jobs:
   macOS:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
+    env:
+      # Also applies to the third party dependencies, unlike the CMake option.
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
     strategy:
       fail-fast: false
       matrix:
@@ -61,7 +64,7 @@ jobs:
       - uses: ./.github/actions/setup-build
         id: deps
         with:
-          name: macOS-${{ matrix.architecture }}
+          name: macOS-${{ matrix.architecture }}-target-13.0
           path: ./cpp/build/macos/third_party/install
       # Homebrew has no binaries for Intel anymore, and building ccache and its
       # dependencies from source takes hours.
@@ -73,7 +76,7 @@ jobs:
       - name: set SDKROOT value
         run: echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> $GITHUB_ENV
       - name: configure
-        run: cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/macos/install -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DMACOS_FRAMEWORK=${{ matrix.build-framework }} -DBUILD_TESTING=${{ matrix.build-framework == 'ON' && 'OFF' || 'ON' }} -DWERROR=ON -DENABLE_CPPTRACE=On -Bbuild/macos -H.
+        run: cmake $superbuild -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/macos/install -DBUILD_MAVSDK_SERVER=ON -DBUILD_SHARED_LIBS=OFF -DMACOS_FRAMEWORK=${{ matrix.build-framework }} -DBUILD_TESTING=${{ matrix.build-framework == 'ON' && 'OFF' || 'ON' }} -DWERROR=ON -DENABLE_CPPTRACE=On -Bbuild/macos -H.
       # The framework jobs build without gtest, so only the others may save the
       # cache that they share.
       - uses: actions/cache/save@v5
@@ -141,8 +144,9 @@ jobs:
           overwrite: true
       - name: swift test
         if: ${{ matrix.build-framework == 'OFF' }}
-        working-directory: .
-        run: MAVSDK_LIBRARY_PATH=$(pwd)/c/build/install/lib swift test
+        working-directory: ./swift
+        run: MAVSDK_LIBRARY_PATH=$(pwd)/../c/build/install/lib swift test
+        timeout-minutes: 15
 
       # cmavsdk.xcframework needs static archives, so the wrapper is built a second time.
       - name: build C wrapper (static, for the XCFramework)
@@ -151,7 +155,7 @@ jobs:
         run: |
           cmake -DCMAKE_INSTALL_PREFIX=build-static/install \
                 -DCMAKE_PREFIX_PATH="$(pwd)/../cpp/build/macos/install;$(pwd)/../cpp/build/macos/third_party/install" \
-                -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+                -DCMAKE_BUILD_TYPE=RelWithDebInfo \
                 -DBUILD_SHARED_LIBS=OFF -DBUILD_EXAMPLES=OFF -Bbuild-static -S.
           cmake --build build-static --target install -j$(sysctl -n hw.ncpu)
       - name: collect static libraries
@@ -404,13 +408,13 @@ jobs:
         working-directory: .
         run: swift/tools/generate_from_protos.bash
       - name: format
-        working-directory: .
-        run: swift format --in-place --recursive swift/Sources
+        working-directory: ./swift
+        run: swift format --in-place --recursive Sources
       - name: check for diff
         working-directory: .
         run: git diff --exit-code
       - name: build
-        working-directory: .
+        working-directory: ./swift
         run: swift build
 
   cmavsdk-XCFramework:
