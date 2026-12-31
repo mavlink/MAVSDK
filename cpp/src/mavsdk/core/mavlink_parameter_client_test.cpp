@@ -621,3 +621,66 @@ TEST_F(MavlinkParameterClientGetAllTest, GivesUpWhenParamsKeepChanging)
     EXPECT_EQ(result.value(), Result::InconsistentData);
     EXPECT_FALSE(timeout_handler.next_deadline().has_value());
 }
+
+TEST_F(MavlinkParameterClientGetAllTest, GivesUpWhenParamsStopArriving)
+{
+    auto client = make_client(autopilot_component_id, false);
+    get_all(*client);
+
+    // B_PARAM never arrives.
+    deliver_param("A_PARAM", 2, 0);
+    for (unsigned i = 0; i < 100; ++i) {
+        time_out();
+    }
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result.value(), Result::Timeout);
+    EXPECT_EQ(read_requests, 60u);
+    EXPECT_FALSE(timeout_handler.next_deadline().has_value());
+
+    // The queue is free again.
+    get_all(*client);
+    EXPECT_EQ(list_requests, 2u);
+}
+
+TEST_F(MavlinkParameterClientGetAllTest, KeepsGoingWhileParamsArrive)
+{
+    // This takes more timeouts than are allowed without a new param.
+    constexpr uint16_t count = 100;
+
+    for (const bool use_extended : {false, true}) {
+        SCOPED_TRACE(use_extended);
+        auto client = make_client(autopilot_component_id, use_extended);
+        result.reset();
+        get_all(*client);
+
+        for (uint16_t i = 0; i < count; ++i) {
+            ASSERT_FALSE(result);
+            const auto name = "PARAM_" + std::to_string(i);
+            if (use_extended) {
+                deliver(make_param_ext_value_custom(
+                    target_system_id, autopilot_component_id, name, "value", count, i));
+            } else {
+                deliver_param(name, count, i);
+            }
+            time_out();
+        }
+        ASSERT_TRUE(result);
+        EXPECT_EQ(result.value(), Result::Success);
+    }
+}
+
+TEST_F(MavlinkParameterClientGetAllTest, FreesQueueWhenListIsNotAnswered)
+{
+    auto client = make_client(autopilot_component_id, false);
+    get_all(*client);
+
+    for (unsigned i = 0; i < 10; ++i) {
+        time_out();
+    }
+    ASSERT_TRUE(result);
+    EXPECT_EQ(result.value(), Result::Timeout);
+    EXPECT_EQ(list_requests, 6u);
+
+    get_all(*client);
+    EXPECT_EQ(list_requests, 7u);
+}
