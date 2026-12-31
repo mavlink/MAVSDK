@@ -881,8 +881,14 @@ void MavlinkParameterClient::process_param_value(const mavlink_message_t& messag
 
                 auto maybe_current_missing_index = _param_cache.last_missing_requested();
 
-                switch (_param_cache.add_new_param(
-                    safe_param_id, received_value, param_value.param_index)) {
+                const auto add_result = _param_cache.add_new_param(
+                    safe_param_id, received_value, param_value.param_index);
+                if (add_result == MavlinkParameterCache::AddNewParamResult::Ok) {
+                    // Only new params count as progress.
+                    item.missing_retries_left = _get_all_missing_retries;
+                }
+
+                switch (add_result) {
                     case MavlinkParameterCache::AddNewParamResult::AlreadyExists:
                         // FALLTHROUGH
                         // We don't care if it already exists, just overwrite it and carry on.
@@ -1012,8 +1018,13 @@ void MavlinkParameterClient::process_param_ext_value(const mavlink_message_t& me
                 }
             },
             [&](WorkItemGetAll& item) {
-                switch (_param_cache.add_new_param(
-                    safe_param_id, received_value, param_ext_value.param_index)) {
+                const auto add_result = _param_cache.add_new_param(
+                    safe_param_id, received_value, param_ext_value.param_index);
+                if (add_result == MavlinkParameterCache::AddNewParamResult::Ok) {
+                    item.missing_retries_left = _get_all_missing_retries;
+                }
+
+                switch (add_result) {
                     case MavlinkParameterCache::AddNewParamResult::AlreadyExists:
                         // PASSTHROUGH.
                     case MavlinkParameterCache::AddNewParamResult::Ok:
@@ -1349,13 +1360,21 @@ void MavlinkParameterClient::receive_timeout()
                             [this] { receive_timeout(); },
                             _timeout_s_callback() * _get_all_timeout_factor);
                     } else {
-                        if (item.callback) {
-                            item.callback(Result::Timeout, {});
-                        }
+                        LogErr("Getting all params timed out, no answer");
+                        finish_get_all(item, Result::Timeout);
                         return;
                     }
 
                 } else {
+                    if (item.missing_retries_left == 0) {
+                        LogErr(
+                            "Getting all params timed out, {} of {} missing",
+                            _param_cache.missing_count(item.count),
+                            item.count);
+                        finish_get_all(item, Result::Timeout);
+                        return;
+                    }
+                    --item.missing_retries_left;
                     item.rerequesting = true;
 
                     LogInfo(

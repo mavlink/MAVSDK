@@ -187,6 +187,11 @@ public:
 private:
     const double _get_all_timeout_factor = 4.0;
 
+    // Give up getting all params after this many retries without a new one. A fade on a radio link
+    // can swallow several seconds, so this is as patient as the FTP client. With the default
+    // timeout of 0.5s this is 30 seconds of silence.
+    static constexpr unsigned _get_all_missing_retries = 60;
+
     struct WorkItemSet {
         const std::string param_name;
         const ParamValue param_value;
@@ -214,6 +219,7 @@ private:
         std::optional<uint32_t> hash{};
         unsigned hash_retries{1};
         unsigned restarts_left{3};
+        unsigned missing_retries_left{_get_all_missing_retries};
     };
 
     struct WorkItem {
