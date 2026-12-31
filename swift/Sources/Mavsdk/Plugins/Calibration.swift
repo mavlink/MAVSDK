@@ -94,6 +94,8 @@ extension Calibration {
         public var hasStatusText: Bool
         /// Instruction text
         public var statusText: String
+        /// Whether the vehicle waits for 'confirm_vehicle_position' (ArduPilot accelerometer calibration only, never set for PX4)
+        public var awaitingConfirmation: Bool
 
         public init(
             hasProgress: Bool,
@@ -102,13 +104,16 @@ extension Calibration {
 
             hasStatusText: Bool,
 
-            statusText: String
+            statusText: String,
+
+            awaitingConfirmation: Bool
 
         ) {
             self.hasProgress = hasProgress
             self.progress = progress
             self.hasStatusText = hasStatusText
             self.statusText = statusText
+            self.awaitingConfirmation = awaitingConfirmation
         }
 
         init(_ c: mavsdk_calibration_progress_data_t) {
@@ -116,6 +121,7 @@ extension Calibration {
             progress = c.progress
             hasStatusText = c.has_status_text
             statusText = String(mavsdk: c.status_text)
+            awaitingConfirmation = c.awaiting_confirmation
         }
 
         func toC(_ scope: CScope) -> mavsdk_calibration_progress_data_t {
@@ -124,6 +130,7 @@ extension Calibration {
             c.progress = progress
             c.has_status_text = hasStatusText
             c.status_text = scope.cString(statusText)
+            c.awaiting_confirmation = awaitingConfirmation
             return c
         }
     }
@@ -286,6 +293,20 @@ extension Calibration {
         let result = Result(cResult)
         guard result == .success else {
             throw Failure(result: result, method: "cancel")
+        }
+    }
+
+    /// Confirm that the vehicle is in the position requested during accelerometer calibration.
+    ///
+    ///  ArduPilot waits for this confirmation before it samples each position. Call it once the
+    ///  vehicle is placed and still, whenever the progress data has 'awaiting_confirmation' set.
+    ///
+    ///  Not used for PX4, which detects the vehicle position by itself. Returns 'Unsupported' there.
+    public func confirmVehiclePosition() throws(Failure) {
+        let cResult = mavsdk_calibration_confirm_vehicle_position(handle)
+        let result = Result(cResult)
+        guard result == .success else {
+            throw Failure(result: result, method: "confirmVehiclePosition")
         }
     }
 

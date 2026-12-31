@@ -192,4 +192,49 @@ extension MavlinkDirect {
         }
     }
 
+    /// Send a command and wait for its final COMMAND_ACK.
+    ///
+    ///  The command is a COMMAND_LONG or COMMAND_INT message with its fields as JSON,
+    ///  e.g. message_name "COMMAND_LONG" and fields_json
+    ///  {"target_system":1,"target_component":1,"command":400,"param1":1,...}.
+    ///
+    ///  The command is retransmitted if no ack arrives. MAV_RESULT_IN_PROGRESS acks
+    ///  are handled internally: the command is not retransmitted after one, and the
+    ///  call keeps waiting for the final ack.
+    ///
+    ///  RESULT_SUCCESS only means that a final COMMAND_ACK was received. Whether the
+    ///  command was accepted is in the "result" field of the returned ack (MAV_RESULT,
+    ///  e.g. 0 for MAV_RESULT_ACCEPTED, 2 for MAV_RESULT_DENIED). Any other result means
+    ///  no final ack was received and the returned ack is empty.
+    ///
+    /// - Throws: ``MavlinkDirect/Failure`` if the vehicle rejects the request.
+    public func sendCommand(
+        command: MavlinkMessage
+    ) async throws(MavlinkDirect.Failure) -> MavlinkMessage {
+        let scope = CScope()
+        let outcome: Swift.Result<MavlinkMessage, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<MavlinkMessage, Failure>(continuation, keepAlive: self)
+                mavsdk_mavlink_direct_send_command_async(
+                    handle,
+                    command.toC(scope),
+                    { cResult, cValue, userData in
+                        var mutableValue = cValue
+                        let value = MavlinkMessage(mutableValue)
+                        mavsdk_mavlink_direct_mavlink_message_destroy(&mutableValue)
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<MavlinkMessage, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "sendCommand"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        return try outcome.get()
+    }
+
 }

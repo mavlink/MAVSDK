@@ -124,7 +124,7 @@ extension MissionRaw {
         public var param4: Float
         /// PARAM5 / local: x position in meters * 1e4, global: latitude in degrees * 10^7
         public var x: Int32
-        /// PARAM6 / y position: local: x position in meters * 1e4, global: longitude in degrees *10^7
+        /// PARAM6 / local: y position in meters * 1e4, global: longitude in degrees *10^7
         public var y: Int32
         /// PARAM7 / local: Z coordinate, global: altitude (relative or absolute, depending on frame)
         public var z: Float
@@ -756,13 +756,75 @@ extension MissionRaw {
         }
     }
 
+    /// Subscribes to geofence changed.
+    ///
+    ///  This notification can be used to be informed if the geofence has
+    ///  been uploaded or changed by a ground station or companion computer.
+    ///
+    ///  @param callback Callback to notify about change.
+    ///
+    /// Each iteration of the returned sequence starts its own subscription and
+    /// cancels it when iteration stops.
+    public var geofenceChanged: AsyncStream<Bool> {
+        AsyncStream { continuation in
+            let box = StreamBox<Bool>(continuation)
+            let userData = UnsafeSendable(box.retainedPointer())
+            let subscription = UnsafeSendable(
+                mavsdk_mission_raw_subscribe_geofence_changed(
+                    handle,
+                    { cValue, userData in
+                        let value = cValue
+                        StreamBox<Bool>.borrow(userData)?.yield(value)
+                    },
+                    userData.value
+                )
+            )
+            continuation.onTermination = { [self] _ in
+                mavsdk_mission_raw_unsubscribe_geofence_changed(handle, subscription.value)
+                StreamBox<Bool>.release(userData.value)
+            }
+        }
+    }
+
+    /// Subscribes to rally points changed.
+    ///
+    ///  This notification can be used to be informed if the rally points have
+    ///  been uploaded or changed by a ground station or companion computer.
+    ///
+    ///  @param callback Callback to notify about change.
+    ///
+    /// Each iteration of the returned sequence starts its own subscription and
+    /// cancels it when iteration stops.
+    public var rallyPointsChanged: AsyncStream<Bool> {
+        AsyncStream { continuation in
+            let box = StreamBox<Bool>(continuation)
+            let userData = UnsafeSendable(box.retainedPointer())
+            let subscription = UnsafeSendable(
+                mavsdk_mission_raw_subscribe_rally_points_changed(
+                    handle,
+                    { cValue, userData in
+                        let value = cValue
+                        StreamBox<Bool>.borrow(userData)?.yield(value)
+                    },
+                    userData.value
+                )
+            )
+            continuation.onTermination = { [self] _ in
+                mavsdk_mission_raw_unsubscribe_rally_points_changed(handle, subscription.value)
+                StreamBox<Bool>.release(userData.value)
+            }
+        }
+    }
+
     /// Import a QGroundControl missions in JSON .plan format, from a file.
     ///
     ///  Supported:
     ///  - Waypoints
     ///  - Survey
-    ///  Not supported:
     ///  - Structure Scan
+    ///  - Fixed-wing and VTOL landing patterns
+    ///  Not supported:
+    ///  - Corridor Scan
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func importQgroundcontrolMission(
@@ -786,8 +848,10 @@ extension MissionRaw {
     ///  Supported:
     ///  - Waypoints
     ///  - Survey
-    ///  Not supported:
     ///  - Structure Scan
+    ///  - Fixed-wing and VTOL landing patterns
+    ///  Not supported:
+    ///  - Corridor Scan
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func importQgroundcontrolMissionFromString(

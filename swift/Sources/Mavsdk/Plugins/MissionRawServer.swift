@@ -53,13 +53,13 @@ extension MissionRawServer {
         /// No mission available on the system
         case noMissionAvailable = 8
         /// Unsupported mission command
-        case unsupportedMissionCmd = 9
+        case unsupportedMissionCmd = 11
         /// Mission transfer (upload or download) has been cancelled
-        case transferCancelled = 10
+        case transferCancelled = 12
         /// No system connected
-        case noSystem = 11
+        case noSystem = 13
         /// Intermediate message showing progress or instructions on the next steps
-        case next = 12
+        case next = 14
 
         init(_ c: mavsdk_mission_raw_server_result_t) {
             self = Result(rawValue: c.rawValue) ?? .unknown
@@ -108,7 +108,7 @@ extension MissionRawServer {
         public var param4: Float
         /// PARAM5 / local: x position in meters * 1e4, global: latitude in degrees * 10^7
         public var x: Int32
-        /// PARAM6 / y position: local: x position in meters * 1e4, global: longitude in degrees *10^7
+        /// PARAM6 / local: y position in meters * 1e4, global: longitude in degrees *10^7
         public var y: Int32
         /// PARAM7 / local: Z coordinate, global: altitude (relative or absolute, depending on frame)
         public var z: Float

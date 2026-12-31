@@ -72,6 +72,10 @@ extension FtpServer {
     ///  The directory needs to exist when this is called.
     ///  The permissions are the same as the file permission for the user running the server.
     ///  The root directory can't be changed while an FTP process is in progress.
+    ///
+    ///  The contents of the root directory are trusted: symbolic links inside it are
+    ///  followed even when they point outside of the root directory. Only place symlinks
+    ///  there if exposing their targets to a client is intended.
     public func setRootDir(path: String) throws(Failure) {
         let scope = CScope()
         let cResult = mavsdk_ftp_server_set_root_dir(handle, scope.cString(path))

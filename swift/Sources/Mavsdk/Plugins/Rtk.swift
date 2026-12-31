@@ -39,9 +39,9 @@ extension Rtk {
         /// Passed data is too long
         case tooLong = 2
         /// No system connected
-        case noSystem = 3
+        case noSystem = 5
         /// Connection error
-        case connectionError = 4
+        case connectionError = 6
 
         init(_ c: mavsdk_rtk_result_t) {
             self = Result(rawValue: c.rawValue) ?? .unknown

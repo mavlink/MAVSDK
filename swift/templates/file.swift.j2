@@ -197,7 +197,7 @@ extension {{ plugin }} {
     public enum Result: UInt32, Sendable, CaseIterable {
 {% for value in nested_enum.values %}
         /// {{ value.description.strip() }}
-        case {{ value.name.lower_camel_case }} = {{ loop.index0 }}
+        case {{ value.name.lower_camel_case }} = {{ value.number }}
 {% endfor %}
 
         init(_ c: mavsdk_{{ c_plugin }}_result_t) {
@@ -247,7 +247,7 @@ extension {{ plugin }} {
     public enum {{ enum.name.upper_camel_case }}: UInt32, Sendable, CaseIterable {
 {% for value in enum.values %}
         /// {{ value.description.strip() }}
-        case {{ value.name.lower_camel_case }} = {{ loop.index0 }}
+        case {{ value.name.lower_camel_case }} = {{ value.number }}
 {% endfor %}
 
         init(_ c: mavsdk_{{ c_plugin }}_{{ enum.name.lower_snake_case }}_t) {
@@ -269,7 +269,7 @@ extension {{ plugin }} {
     public enum {{ nested_enum.name.upper_camel_case }}: UInt32, Sendable, CaseIterable {
 {% for value in nested_enum.values %}
         /// {{ value.description.strip() }}
-        case {{ value.name.lower_camel_case }} = {{ loop.index0 }}
+        case {{ value.name.lower_camel_case }} = {{ value.number }}
 {% endfor %}
 
         init(_ c: mavsdk_{{ c_plugin }}_{{ struct.name.lower_snake_case }}_{{ nested_enum.name.lower_snake_case }}_t) {

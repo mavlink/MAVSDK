@@ -6,6 +6,9 @@ import CMavsdk
 import Foundation
 
 /// Provide vehicle actions (as a server) such as arming, taking off, and landing.
+///
+///  The flight mode API is deprecated, use the ModesServer plugin instead. Once
+///  ModesServer has modes set, mode change requests are left to it.
 public final class ActionServer: @unchecked Sendable {
     let handle: mavsdk_action_server_t
 
@@ -24,6 +27,9 @@ public final class ActionServer: @unchecked Sendable {
 
 extension ServerComponent {
     /// Provide vehicle actions (as a server) such as arming, taking off, and landing.
+    ///
+    ///  The flight mode API is deprecated, use the ModesServer plugin instead. Once
+    ///  ModesServer has modes set, mode change requests are left to it.
     public var actionServer: ActionServer {
         plugin(ActionServer.init(serverComponent:))
     }
@@ -256,7 +262,7 @@ extension ActionServer {
         }
     }
 
-    /// Subscribe to DO_SET_MODE
+    /// Subscribe to DO_SET_MODE (deprecated, use the ModesServer plugin instead)
     ///
     /// Each iteration of the returned sequence starts its own subscription and
     /// cancels it when iteration stops.
@@ -433,7 +439,7 @@ extension ActionServer {
         }
     }
 
-    /// Set which modes the vehicle can transition to (Manual always allowed)
+    /// Set which modes the vehicle can transition to (Manual always allowed) (deprecated, use the ModesServer plugin instead)
     public func setAllowableFlightModes(flightModes: AllowableFlightModes) throws(Failure) {
         let scope = CScope()
         let cResult = mavsdk_action_server_set_allowable_flight_modes(
@@ -444,7 +450,7 @@ extension ActionServer {
         }
     }
 
-    /// Get which modes the vehicle can transition to (Manual always allowed)
+    /// Get which modes the vehicle can transition to (Manual always allowed) (deprecated, use the ModesServer plugin instead)
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getAllowableFlightModes() -> AllowableFlightModes {
@@ -464,7 +470,7 @@ extension ActionServer {
         }
     }
 
-    /// Set/override the flight mode of the vehicle directly, and notify subscribers
+    /// Set/override the flight mode of the vehicle directly, and notify subscribers (deprecated, use the ModesServer plugin instead)
     public func setFlightMode(flightMode: FlightMode) throws(Failure) {
         let cResult = mavsdk_action_server_set_flight_mode(handle, flightMode.cValue)
         let result = Result(cResult)
@@ -473,7 +479,7 @@ extension ActionServer {
         }
     }
 
-    /// Set/override the flight mode of the vehicle directly, and *do not* notify subscribers
+    /// Set/override the flight mode of the vehicle directly, and *do not* notify subscribers (deprecated, use the ModesServer plugin instead)
     public func setFlightModeInternal(flightMode: FlightMode) throws(Failure) {
         let cResult = mavsdk_action_server_set_flight_mode_internal(handle, flightMode.cValue)
         let result = Result(cResult)

@@ -95,17 +95,31 @@ extension Failure {
         /// Airspeed
         case sensorAirspeed = 8
         /// Battery
-        case systemBattery = 9
+        case systemBattery = 100
         /// Motor
-        case systemMotor = 10
+        case systemMotor = 101
         /// Servo
-        case systemServo = 11
+        case systemServo = 102
         /// Avoidance
-        case systemAvoidance = 12
+        case systemAvoidance = 103
         /// RC signal
-        case systemRcSignal = 13
+        case systemRcSignal = 104
         /// MAVLink signal
-        case systemMavlinkSignal = 14
+        case systemMavlinkSignal = 105
+        /// ESC telemetry
+        case systemEsc = 106
+        /// Traffic avoidance system like ADS-B or FLARM
+        case systemTrafficAvoidance = 107
+        /// Data link over a cellular (LTE) connection
+        case datalinkLte = 150
+        /// Data link over a Wi-Fi connection
+        case datalinkWifi = 151
+        /// Data link over a telemetry radio, e.g. a SiK radio
+        case datalinkTelemRadio = 152
+        /// CAN bus, instance is the bus number, e.g. 1 for CAN1
+        case busCan = 200
+        /// I2C bus, instance is the bus number, e.g. 1 for I2C1
+        case busI2C = 201
 
         init(_ c: mavsdk_failure_failure_unit_t) {
             self = FailureUnit(rawValue: c.rawValue) ?? .sensorGyro
@@ -136,6 +150,8 @@ extension Failure {
         case delayed = 6
         /// Unit is sometimes working, sometimes not
         case intermittent = 7
+        /// Unit is publishing plausible values but drifting away from true values
+        case drift = 8
 
         init(_ c: mavsdk_failure_failure_type_t) {
             self = FailureType(rawValue: c.rawValue) ?? .ok

@@ -116,26 +116,40 @@ extension Param {
         public var name: String
         /// Value of the parameter
         public var value: Int32
+        /// Default value of the parameter, only valid if has_default_value is set
+        public var defaultValue: Int32
+        /// Whether the default value is known
+        public var hasDefaultValue: Bool
 
         public init(
             name: String,
 
-            value: Int32
+            value: Int32,
+
+            defaultValue: Int32,
+
+            hasDefaultValue: Bool
 
         ) {
             self.name = name
             self.value = value
+            self.defaultValue = defaultValue
+            self.hasDefaultValue = hasDefaultValue
         }
 
         init(_ c: mavsdk_param_int_param_t) {
             name = String(mavsdk: c.name)
             value = c.value
+            defaultValue = c.default_value
+            hasDefaultValue = c.has_default_value
         }
 
         func toC(_ scope: CScope) -> mavsdk_param_int_param_t {
             var c = mavsdk_param_int_param_t()
             c.name = scope.cString(name)
             c.value = value
+            c.default_value = defaultValue
+            c.has_default_value = hasDefaultValue
             return c
         }
     }
@@ -148,26 +162,40 @@ extension Param {
         public var name: String
         /// Value of the parameter
         public var value: Float
+        /// Default value of the parameter, only valid if has_default_value is set
+        public var defaultValue: Float
+        /// Whether the default value is known
+        public var hasDefaultValue: Bool
 
         public init(
             name: String,
 
-            value: Float
+            value: Float,
+
+            defaultValue: Float,
+
+            hasDefaultValue: Bool
 
         ) {
             self.name = name
             self.value = value
+            self.defaultValue = defaultValue
+            self.hasDefaultValue = hasDefaultValue
         }
 
         init(_ c: mavsdk_param_float_param_t) {
             name = String(mavsdk: c.name)
             value = c.value
+            defaultValue = c.default_value
+            hasDefaultValue = c.has_default_value
         }
 
         func toC(_ scope: CScope) -> mavsdk_param_float_param_t {
             var c = mavsdk_param_float_param_t()
             c.name = scope.cString(name)
             c.value = value
+            c.default_value = defaultValue
+            c.has_default_value = hasDefaultValue
             return c
         }
     }
@@ -362,6 +390,19 @@ extension Param {
         let result = Result(cResult)
         guard result == .success else {
             throw Failure(result: result, method: "selectComponent")
+        }
+    }
+
+    /// Clear the parameter cache of the selected component.
+    ///
+    ///  Parameters are cached on disk so that GetAllParams can skip the download
+    ///  if they have not changed. After clearing the cache, the next GetAllParams
+    ///  downloads all parameters from the vehicle again.
+    public func clearCache() throws(Failure) {
+        let cResult = mavsdk_param_clear_cache(handle)
+        let result = Result(cResult)
+        guard result == .success else {
+            throw Failure(result: result, method: "clearCache")
         }
     }
 

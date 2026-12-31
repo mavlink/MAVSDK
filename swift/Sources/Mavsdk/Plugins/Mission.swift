@@ -51,19 +51,19 @@ extension Mission {
         /// No mission available on the system
         case noMissionAvailable = 8
         /// Unsupported mission command
-        case unsupportedMissionCmd = 9
+        case unsupportedMissionCmd = 11
         /// Mission transfer (upload or download) has been cancelled
-        case transferCancelled = 10
+        case transferCancelled = 12
         /// No system connected
-        case noSystem = 11
+        case noSystem = 13
         /// Intermediate message showing progress
-        case next = 12
+        case next = 14
         /// Request denied
-        case denied = 13
+        case denied = 15
         /// There was a protocol error
-        case protocolError = 14
+        case protocolError = 16
         /// The system does not support the MISSION_INT protocol
-        case intMessagesNotSupported = 15
+        case intMessagesNotSupported = 17
 
         init(_ c: mavsdk_mission_result_t) {
             self = Result(rawValue: c.rawValue) ?? .unknown

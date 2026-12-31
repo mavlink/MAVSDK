@@ -205,9 +205,9 @@ extension Camera {
         /// Storage type MicroSD card
         case microsd = 3
         /// Storage type HD mass storage
-        case hd = 4
+        case hd = 7
         /// Storage type other, not listed
-        case other = 5
+        case other = 254
 
         init(_ c: mavsdk_camera_storage_storage_type_t) {
             self = StorageType(rawValue: c.rawValue) ?? .unknown
@@ -1180,21 +1180,60 @@ extension Camera {
     }
 
     /// Start video streaming.
-    public func startVideoStreaming(componentId: Int32, streamId: Int32) throws(Failure) {
-        let cResult = mavsdk_camera_start_video_streaming(handle, componentId, streamId)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "startVideoStreaming")
-        }
+    ///
+    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    public func startVideoStreaming(
+        componentId: Int32, streamId: Int32
+    ) async throws(Camera.Failure) {
+        let outcome: Swift.Result<Void, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
+                mavsdk_camera_start_video_streaming_async(
+                    handle,
+                    componentId, streamId,
+                    { cResult, userData in
+                        let value: Void = ()
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<Void, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "startVideoStreaming"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        try outcome.get()
     }
 
     /// Stop current video streaming.
-    public func stopVideoStreaming(componentId: Int32, streamId: Int32) throws(Failure) {
-        let cResult = mavsdk_camera_stop_video_streaming(handle, componentId, streamId)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "stopVideoStreaming")
-        }
+    ///
+    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    public func stopVideoStreaming(componentId: Int32, streamId: Int32) async throws(Camera.Failure)
+    {
+        let outcome: Swift.Result<Void, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
+                mavsdk_camera_stop_video_streaming_async(
+                    handle,
+                    componentId, streamId,
+                    { cResult, userData in
+                        let value: Void = ()
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<Void, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "stopVideoStreaming"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        try outcome.get()
     }
 
     /// Set camera mode.
@@ -1860,6 +1899,60 @@ extension Camera {
         try outcome.get()
     }
 
+    /// Step focus in.
+    ///
+    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    public func focusInStep(componentId: Int32) async throws(Camera.Failure) {
+        let outcome: Swift.Result<Void, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
+                mavsdk_camera_focus_in_step_async(
+                    handle,
+                    componentId,
+                    { cResult, userData in
+                        let value: Void = ()
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<Void, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "focusInStep"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        try outcome.get()
+    }
+
+    /// Step focus out.
+    ///
+    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    public func focusOutStep(componentId: Int32) async throws(Camera.Failure) {
+        let outcome: Swift.Result<Void, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
+                mavsdk_camera_focus_out_step_async(
+                    handle,
+                    componentId,
+                    { cResult, userData in
+                        let value: Void = ()
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<Void, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "focusOutStep"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        try outcome.get()
+    }
+
     /// Start focusing in.
     ///
     /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
@@ -1960,6 +2053,117 @@ extension Camera {
                             result == .success
                                 ? .success(value)
                                 : .failure(Failure(result: result, method: "focusRange"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        try outcome.get()
+    }
+
+    /// Focus at a distance in meters.
+    ///
+    ///  Note that there is no message to get the valid focus range of the camera,
+    ///  so this can only be used for cameras where the range is known.
+    ///
+    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    public func focusMeters(componentId: Int32, distanceM: Float) async throws(Camera.Failure) {
+        let outcome: Swift.Result<Void, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
+                mavsdk_camera_focus_meters_async(
+                    handle,
+                    componentId, distanceM,
+                    { cResult, userData in
+                        let value: Void = ()
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<Void, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "focusMeters"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        try outcome.get()
+    }
+
+    /// Focus automatically.
+    ///
+    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    public func focusAuto(componentId: Int32) async throws(Camera.Failure) {
+        let outcome: Swift.Result<Void, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
+                mavsdk_camera_focus_auto_async(
+                    handle,
+                    componentId,
+                    { cResult, userData in
+                        let value: Void = ()
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<Void, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "focusAuto"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        try outcome.get()
+    }
+
+    /// Single auto focus. Mainly used for still pictures. Usually abbreviated as AF-S.
+    ///
+    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    public func focusAutoSingle(componentId: Int32) async throws(Camera.Failure) {
+        let outcome: Swift.Result<Void, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
+                mavsdk_camera_focus_auto_single_async(
+                    handle,
+                    componentId,
+                    { cResult, userData in
+                        let value: Void = ()
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<Void, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "focusAutoSingle"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        try outcome.get()
+    }
+
+    /// Continuous auto focus. Mainly used for dynamic scenes. Abbreviated as AF-C.
+    ///
+    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    public func focusAutoContinuous(componentId: Int32) async throws(Camera.Failure) {
+        let outcome: Swift.Result<Void, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
+                mavsdk_camera_focus_auto_continuous_async(
+                    handle,
+                    componentId,
+                    { cResult, userData in
+                        let value: Void = ()
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<Void, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "focusAutoContinuous"))
                         )
                     },
                     box.retainedPointer()

@@ -6,6 +6,11 @@ import CMavsdk
 import Foundation
 
 /// Allow to communicate with the vehicle's system shell.
+///
+///  Under the hood this uses MAVLink SERIAL_CONTROL. The default device is
+///  SERIAL_CONTROL_DEV_SHELL. Callers can pass another SERIAL_CONTROL_DEV on
+///  Send (and observe the device on Receive) when the same framing is used for
+///  non-nsh serial bridges (for example TELEM2).
 public final class Shell: @unchecked Sendable {
     let handle: mavsdk_shell_t
 
@@ -24,6 +29,11 @@ public final class Shell: @unchecked Sendable {
 
 extension System {
     /// Allow to communicate with the vehicle's system shell.
+    ///
+    ///  Under the hood this uses MAVLink SERIAL_CONTROL. The default device is
+    ///  SERIAL_CONTROL_DEV_SHELL. Callers can pass another SERIAL_CONTROL_DEV on
+    ///  Send (and observe the device on Receive) when the same framing is used for
+    ///  non-nsh serial bridges (for example TELEM2).
     public var shell: Shell {
         plugin(Shell.init(system:))
     }
@@ -44,6 +54,8 @@ extension Shell {
         case noResponse = 4
         /// Shell busy (transfer in progress)
         case busy = 5
+        /// Invalid device / argument
+        case invalidArgument = 6
 
         init(_ c: mavsdk_shell_result_t) {
             self = Result(rawValue: c.rawValue) ?? .unknown
@@ -70,10 +82,86 @@ extension Shell.Failure: CustomStringConvertible {
 }
 
 extension Shell {
+    /// MAVLink SERIAL_CONTROL_DEV values used by the shell plugin.
+    public enum Device: UInt32, Sendable, CaseIterable {
+        /// SERIAL_CONTROL_DEV_TELEM1
+        case telem1 = 0
+        /// SERIAL_CONTROL_DEV_TELEM2
+        case telem2 = 1
+        /// SERIAL_CONTROL_DEV_GPS1
+        case gps1 = 2
+        /// SERIAL_CONTROL_DEV_GPS2
+        case gps2 = 3
+        /// SERIAL_CONTROL_DEV_SHELL (default)
+        case shell = 10
+        /// SERIAL_CONTROL_SERIAL0
+        case serial0 = 100
+        /// SERIAL_CONTROL_SERIAL1
+        case serial1 = 101
+        /// SERIAL_CONTROL_SERIAL2
+        case serial2 = 102
+        /// SERIAL_CONTROL_SERIAL3
+        case serial3 = 103
+        /// SERIAL_CONTROL_SERIAL4
+        case serial4 = 104
+        /// SERIAL_CONTROL_SERIAL5
+        case serial5 = 105
+        /// SERIAL_CONTROL_SERIAL6
+        case serial6 = 106
+        /// SERIAL_CONTROL_SERIAL7
+        case serial7 = 107
+        /// SERIAL_CONTROL_SERIAL8
+        case serial8 = 108
+        /// SERIAL_CONTROL_SERIAL9
+        case serial9 = 109
+
+        init(_ c: mavsdk_shell_device_t) {
+            self = Device(rawValue: c.rawValue) ?? .telem1
+        }
+
+        var cValue: mavsdk_shell_device_t {
+            mavsdk_shell_device_t(rawValue)
+        }
+    }
+}
+
+extension Shell {
+    /// Received shell data and source device.
+    public struct Receive: Sendable, Equatable {
+        /// Received data.
+        public var data: String
+        /// SERIAL_CONTROL device the data came from.
+        public var device: Device
+
+        public init(
+            data: String,
+
+            device: Device
+
+        ) {
+            self.data = data
+            self.device = device
+        }
+
+        init(_ c: mavsdk_shell_receive_t) {
+            data = String(mavsdk: c.data)
+            device = Device(c.device)
+        }
+
+        func toC(_ scope: CScope) -> mavsdk_shell_receive_t {
+            var c = mavsdk_shell_receive_t()
+            c.data = scope.cString(data)
+            c.device = device.cValue
+            return c
+        }
+    }
+}
+
+extension Shell {
     /// Send a command line.
-    public func send(command: String) throws(Failure) {
+    public func send(command: String, device: Device) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_shell_send(handle, scope.cString(command))
+        let cResult = mavsdk_shell_send(handle, scope.cString(command), device.cValue)
         let result = Result(cResult)
         guard result == .success else {
             throw Failure(result: result, method: "send")
@@ -86,25 +174,25 @@ extension Shell {
     ///
     /// Each iteration of the returned sequence starts its own subscription and
     /// cancels it when iteration stops.
-    public var receive: AsyncStream<String> {
+    public var receive: AsyncStream<Receive> {
         AsyncStream { continuation in
-            let box = StreamBox<String>(continuation)
+            let box = StreamBox<Receive>(continuation)
             let userData = UnsafeSendable(box.retainedPointer())
             let subscription = UnsafeSendable(
                 mavsdk_shell_subscribe_receive(
                     handle,
                     { cValue, userData in
-                        var mutableValue = UnsafeMutablePointer(mutating: cValue)
-                        let value = String(mavsdk: mutableValue)
-                        mavsdk_shell_string_destroy(&mutableValue)
-                        StreamBox<String>.borrow(userData)?.yield(value)
+                        var mutableValue = cValue
+                        let value = Receive(mutableValue)
+                        mavsdk_shell_receive_destroy(&mutableValue)
+                        StreamBox<Receive>.borrow(userData)?.yield(value)
                     },
                     userData.value
                 )
             )
             continuation.onTermination = { [self] _ in
                 mavsdk_shell_unsubscribe_receive(handle, subscription.value)
-                StreamBox<String>.release(userData.value)
+                StreamBox<Receive>.release(userData.value)
             }
         }
     }

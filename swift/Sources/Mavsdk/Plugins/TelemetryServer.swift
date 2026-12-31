@@ -187,11 +187,11 @@ extension TelemetryServer {
         /// Frame is undefined.
         case undef = 0
         /// Setpoint in body NED frame. This makes sense if all position control is externalized - e.g. useful to command 2 m/s^2 acceleration to the right.
-        case bodyNed = 1
+        case bodyNed = 8
         /// Odometry local coordinate frame of data given by a vision estimation system, Z-down (x: north, y: east, z: down).
-        case visionNed = 2
+        case visionNed = 16
         /// Odometry local coordinate frame of data given by an estimator running onboard the vehicle, Z-down (x: north, y: east, z: down).
-        case estimNed = 3
+        case estimNed = 18
 
         init(_ c: mavsdk_telemetry_server_odometry_mav_frame_t) {
             self = MavFrame(rawValue: c.rawValue) ?? .undef
@@ -1325,7 +1325,7 @@ extension TelemetryServer {
     public struct MagneticFieldFrd: Sendable, Equatable {
         /// Magnetic field in forward direction measured in Gauss
         public var forwardGauss: Float
-        /// Magnetic field in East direction measured in Gauss
+        /// Magnetic field in right direction measured in Gauss
         public var rightGauss: Float
         /// Magnetic field in Down direction measured in Gauss
         public var downGauss: Float

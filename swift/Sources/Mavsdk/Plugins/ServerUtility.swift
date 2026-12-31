@@ -6,6 +6,8 @@ import CMavsdk
 import Foundation
 
 /// Utility for onboard MAVSDK instances for common "server" tasks.
+///
+///  SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
 public final class ServerUtility: @unchecked Sendable {
     let handle: mavsdk_server_utility_t
 
@@ -24,6 +26,8 @@ public final class ServerUtility: @unchecked Sendable {
 
 extension System {
     /// Utility for onboard MAVSDK instances for common "server" tasks.
+    ///
+    ///  SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
     public var serverUtility: ServerUtility {
         plugin(ServerUtility.init(system:))
     }
@@ -98,7 +102,7 @@ extension ServerUtility {
 }
 
 extension ServerUtility {
-    /// Sends a statustext.
+    /// Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead)
     public func sendStatusText(type: StatusTextType, text: String) throws(Failure) {
         let scope = CScope()
         let cResult = mavsdk_server_utility_send_status_text(

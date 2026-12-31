@@ -58,6 +58,10 @@ extension Ftp {
         case protocolError = 11
         /// No system connected
         case noSystem = 12
+        /// Directory is not empty
+        case directoryNotEmpty = 13
+        /// Transfer was cancelled
+        case cancelled = 14
 
         init(_ c: mavsdk_ftp_result_t) {
             self = Result(rawValue: c.rawValue) ?? .unknown
@@ -242,6 +246,20 @@ extension Ftp {
         }
     }
 
+    /// Cancels the downloads started with this plugin: the one in progress and the queued ones.
+    ///
+    ///  Returns Success, also if there is nothing to cancel. The callback of each
+    ///  cancelled download is called once with Cancelled: a queued one right away,
+    ///  the one in progress once the vehicle has closed the file or stopped
+    ///  answering. The partially downloaded local file is deleted.
+    public func cancelDownload() throws(Failure) {
+        let cResult = mavsdk_ftp_cancel_download(handle)
+        let result = Result(cResult)
+        guard result == .success else {
+            throw Failure(result: result, method: "cancelDownload")
+        }
+    }
+
     /// Uploads local file to remote directory.
     ///
     /// The sequence reports progress until the operation completes, then
@@ -273,6 +291,20 @@ extension Ftp {
                 },
                 box.retainedPointer()
             )
+        }
+    }
+
+    /// Cancels the uploads started with this plugin: the one in progress and the queued ones.
+    ///
+    ///  Returns Success, also if there is nothing to cancel. The callback of each
+    ///  cancelled upload is called once with Cancelled: a queued one right away,
+    ///  the one in progress once the vehicle has closed the file or stopped
+    ///  answering. The partially written file stays on the vehicle.
+    public func cancelUpload() throws(Failure) {
+        let cResult = mavsdk_ftp_cancel_upload(handle)
+        let result = Result(cResult)
+        guard result == .success else {
+            throw Failure(result: result, method: "cancelUpload")
         }
     }
 

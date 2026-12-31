@@ -32,7 +32,7 @@ extension System {
 }
 
 extension LogFiles {
-    /// Possible results returned for calibration commands
+    /// Possible results returned for log file requests
     public enum Result: UInt32, Sendable, CaseIterable {
         /// Unknown result
         case unknown = 0
@@ -50,6 +50,8 @@ extension LogFiles {
         case fileOpenFailed = 6
         /// No system is connected
         case noSystem = 7
+        /// Download was cancelled
+        case cancelled = 8
 
         init(_ c: mavsdk_log_files_result_t) {
             self = Result(rawValue: c.rawValue) ?? .unknown
@@ -201,6 +203,19 @@ extension LogFiles {
                 },
                 box.retainedPointer()
             )
+        }
+    }
+
+    /// Cancel an ongoing log file download.
+    ///
+    ///  Returns Success, also if no download is in progress (a warning is logged).
+    ///  The callback of the ongoing download is called once with Cancelled,
+    ///  the vehicle is told to stop sending, and the partially downloaded file is deleted.
+    public func cancelDownloadLogFile() throws(Failure) {
+        let cResult = mavsdk_log_files_cancel_download_log_file(handle)
+        let result = Result(cResult)
+        guard result == .success else {
+            throw Failure(result: result, method: "cancelDownloadLogFile")
         }
     }
 

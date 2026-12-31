@@ -44,7 +44,7 @@ extension ParamServer {
         case paramNameTooLong = 4
         /// No system available
         case noSystem = 5
-        /// Parameter name too long (> 128)
+        /// Parameter value too long (> 128)
         case paramValueTooLong = 6
         /// New params have to be provided before the param set is locked down
         case paramProvidedTooLate = 7
@@ -138,7 +138,7 @@ extension ParamServer {
 }
 
 extension ParamServer {
-    /// Type for float parameters.
+    /// Type for custom parameters.
     public struct CustomParam: Sendable, Equatable {
         /// Name of the parameter
         public var name: String

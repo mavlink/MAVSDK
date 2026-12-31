@@ -6,9 +6,20 @@ set -e  # Exit on any error
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 project_root="$(cd "$script_dir/.." && pwd)"
 proto_dir="$project_root/../proto/protos"
+pb_plugins_dir="$project_root/../proto/pb_plugins"
 
-# Default plugins if none provided
-default_plugins=("action" "action_server" "arm_authorizer_server" "calibration" "camera" "camera_server" "component_metadata" "component_metadata_server" "events" "failure" "follow_me" "ftp" "ftp_server" "geofence" "gimbal" "gripper" "info" "log_files" "log_streaming" "manual_control" "mavlink_direct" "mission" "mission_raw" "mission_raw_server" "mocap" "offboard" "param" "param_server" "rtk" "server_utility" "shell" "telemetry" "telemetry_server" "transponder" "tune" "winch")
+source "$project_root/../tools/run_parallel.bash"
+
+# macOS has no nproc.
+export MAVSDK_GENERATE_JOBS="${MAVSDK_GENERATE_JOBS:-$(getconf _NPROCESSORS_ONLN)}"
+
+# Default plugins if none provided: the ones C++ has, which its own generation
+# script lists from the proto directory.
+plugins_file="$project_root/../cpp/src/plugins.txt"
+default_plugins=()
+while IFS= read -r plugin; do
+    [ -n "$plugin" ] && default_plugins+=("$plugin")
+done < "$plugins_file"
 
 # Use provided plugins or defaults
 plugins=("${@:-${default_plugins[@]}}")
@@ -25,14 +36,15 @@ setup_venv() {
 
         echo "Activating virtual environment..."
         source "$project_root/venv/bin/activate"
-
-        echo "Installing dependencies..."
-        pip install protoc-gen-mavsdk
-
         echo "Virtual environment setup complete."
     else
         echo "Already in a virtual environment: $VIRTUAL_ENV"
     fi
+
+    # Always install the generator from the proto submodule so that the
+    # templates and the generator can't drift apart.
+    echo "Installing protoc-gen-mavsdk from the proto submodule..."
+    pip install --quiet "$pb_plugins_dir"
 }
 
 # Function to run protoc commands for a plugin
@@ -86,10 +98,7 @@ main() {
     echo "Starting protoc code generation..."
     echo "Plugins to process: ${plugins[*]}"
 
-    # Process each plugin
-    for plugin in "${plugins[@]}"; do
-        process_plugin "$plugin"
-    done
+    run_parallel process_plugin "${plugins[@]}"
 
     echo "All plugins processed successfully!"
     echo

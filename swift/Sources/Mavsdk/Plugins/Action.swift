@@ -114,9 +114,9 @@ extension Action {
 extension Action {
     /// Commanded values for relays
     public enum RelayCommand: UInt32, Sendable, CaseIterable {
-        /// Turn the relay off
+        /// Turn the relay on
         case on = 0
-        /// Turn the relay on.
+        /// Turn the relay off.
         case off = 1
 
         init(_ c: mavsdk_action_relay_command_t) {
@@ -449,6 +449,44 @@ extension Action {
                             result == .success
                                 ? .success(value)
                                 : .failure(Failure(result: result, method: "gotoLocation"))
+                        )
+                    },
+                    box.retainedPointer()
+                )
+            }
+        try outcome.get()
+    }
+
+    /// Send command to the drone to fly to a location for fixed-wing aircraft.
+    ///
+    ///  This sends a MAV_CMD_DO_REPOSITION command with a loiter radius.
+    ///
+    ///  The latitude and longitude are given in degrees (WGS84 frame) and the altitude
+    ///  in meters AMSL (above mean sea level).
+    ///
+    ///  The loiter radius defines the radius of the loiter circle in meters, and its sign
+    ///  controls the direction: positive is clockwise, negative is counter-clockwise.
+    ///  A value of 0 is ignored by the autopilot.
+    ///
+    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    public func gotoLocationFixedwing(
+        latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float, loiterRadiusM: Float
+    ) async throws(Action.Failure) {
+        let outcome: Swift.Result<Void, Failure> =
+            await withCheckedContinuation { continuation in
+                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
+                mavsdk_action_goto_location_fixedwing_async(
+                    handle,
+                    latitudeDeg, longitudeDeg, absoluteAltitudeM, loiterRadiusM,
+                    { cResult, userData in
+                        let value: Void = ()
+                        let result = Result(cResult)
+                        guard result.isTerminal else { return }
+                        OneShot<Void, Failure>.finish(
+                            userData,
+                            result == .success
+                                ? .success(value)
+                                : .failure(Failure(result: result, method: "gotoLocationFixedwing"))
                         )
                     },
                     box.retainedPointer()
