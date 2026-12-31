@@ -5,7 +5,7 @@ import Mavsdk
 func params(connectionURL: String) async throws {
     print("=== MAVSDK-Swift Params ===\n")
 
-    let (_, drone) = try await connect(to: connectionURL)
+    let drone = try await connect(to: connectionURL)
     let param = drone.param
 
     let all = param.getAllParams()
@@ -55,7 +55,7 @@ func params(connectionURL: String) async throws {
         let asInt = try param.getParamInt(name: name)
         print("  unexpectedly also readable as an int: \(asInt)")
     } catch {
-        print("  rejected with \(error.result), as it should be")
+        print("  rejected (\(error)), as it should be")
     }
 
     print("\n✓ Done")

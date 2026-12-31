@@ -8,7 +8,7 @@ import Mavsdk
 func calibrate(connectionURL: String) async throws {
     print("=== MAVSDK-Swift Calibrate ===\n")
 
-    let (_, drone) = try await connect(to: connectionURL)
+    let drone = try await connect(to: connectionURL)
     let calibration = drone.calibration
 
     await run("gyro", calibration.calibrateGyro())
@@ -33,8 +33,6 @@ private func run(
             }
         }
         print("✓ \(name) calibration succeeded\n")
-    } catch let error as Calibration.Failure {
-        print("✗ \(name) calibration failed: \(error.result)\n")
     } catch {
         print("✗ \(name) calibration failed: \(error)\n")
     }

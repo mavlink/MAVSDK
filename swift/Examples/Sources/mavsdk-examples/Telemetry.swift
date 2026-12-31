@@ -6,7 +6,7 @@ import Mavsdk
 func telemetry(connectionURL: String) async throws {
     print("=== MAVSDK-Swift Telemetry ===\n")
 
-    let (_, drone) = try await connect(to: connectionURL)
+    let drone = try await connect(to: connectionURL)
 
     await waitUntilReadyToArm(drone)
 

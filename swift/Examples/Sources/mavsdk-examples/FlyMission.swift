@@ -6,7 +6,7 @@ import Mavsdk
 func flyMission(connectionURL: String) async throws {
     print("=== MAVSDK-Swift FlyMission ===\n")
 
-    let (_, drone) = try await connect(to: connectionURL)
+    let drone = try await connect(to: connectionURL)
     let mission = drone.mission
 
     await waitUntilReadyToArm(drone)

@@ -5,8 +5,7 @@ import Mavsdk
 func takeoffAndLand(connectionURL: String) async throws {
     print("=== MAVSDK-Swift TakeoffAndLand ===\n")
 
-    let (mavsdk, drone) = try await connect(to: connectionURL)
-    print("MAVSDK \(mavsdk.version)\n")
+    let drone = try await connect(to: connectionURL)
 
     await waitUntilReadyToArm(drone)
 

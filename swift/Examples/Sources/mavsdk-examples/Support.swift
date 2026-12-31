@@ -6,13 +6,13 @@ let defaultConnectionURL = "udpin://0.0.0.0:14540"
 
 /// Connects and waits for an autopilot, which is how nearly every example starts.
 ///
-/// The returned `Mavsdk` has to be kept alive by the caller: the connections go
-/// away with it, and so does the system.
+/// The system keeps the connection up, so there is no need to return the
+/// `Mavsdk` as well.
 func connect(
     to connectionURL: String,
     as componentType: ComponentType = .groundStation,
     timeout: Duration = .seconds(10)
-) async throws -> (Mavsdk, System) {
+) async throws -> System {
     let mavsdk = Mavsdk(componentType: componentType)
 
     print("Connecting to \(connectionURL)...")
@@ -22,7 +22,7 @@ func connect(
     let drone = try await mavsdk.firstAutopilot(timeout: timeout)
     print("✓ Autopilot found (system \(drone.systemID))\n")
 
-    return (mavsdk, drone)
+    return drone
 }
 
 /// Waits until the vehicle is happy to be armed.

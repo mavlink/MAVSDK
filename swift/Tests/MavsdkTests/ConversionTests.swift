@@ -26,6 +26,10 @@ final class ConversionTests: XCTestCase {
         )
         XCTAssertEqual(
             ComponentType.groundStation.rawValue, MAVSDK_COMPONENT_TYPE_GROUND_STATION.rawValue)
+        XCTAssertEqual(
+            Telemetry.MavFrame.bodyNed.rawValue,
+            MAVSDK_TELEMETRY_ODOMETRY_MAV_FRAME_BODY_NED.rawValue)
+        XCTAssertEqual(Telemetry.MavFrame.bodyNed.rawValue, 8)
         XCTAssertEqual(Vehicle.multicopter.rawValue, MAVSDK_VEHICLE_MULTICOPTER.rawValue)
     }
 
@@ -65,6 +69,15 @@ final class ConversionTests: XCTestCase {
 
         XCTAssertEqual(restored.text, "Preflight check failed")
         XCTAssertEqual(restored.type, .warning)
+    }
+
+    /// The same defaults as in C++.
+    func testStructDefaults() {
+        XCTAssertTrue(Telemetry.Position().latitudeDeg.isNaN)
+        XCTAssertEqual(Telemetry.StatusText(), .init(type: .debug, text: ""))
+        XCTAssertFalse(Telemetry.Health().isArmable)
+        XCTAssertEqual(Mission.MissionPlan().missionItems, [])
+        XCTAssertEqual(Mission.MissionItem().cameraAction, .none)
     }
 
     func testStructWithArrayRoundTrip() {
@@ -122,7 +135,6 @@ final class ConversionTests: XCTestCase {
 
     func testNoSystemsBeforeConnecting() {
         let mavsdk = Mavsdk(componentType: .groundStation)
-        XCTAssertEqual(mavsdk.systemCount, 0)
         XCTAssertTrue(mavsdk.systems.isEmpty)
     }
 
@@ -131,10 +143,8 @@ final class ConversionTests: XCTestCase {
         do {
             _ = try await mavsdk.firstAutopilot(timeout: .milliseconds(200))
             XCTFail("Expected no system to be found")
-        } catch let error as MavsdkError {
-            XCTAssertEqual(error, .noSystem)
         } catch {
-            XCTFail("Unexpected error: \(error)")
+            XCTAssertEqual(error, .noSystem)
         }
     }
 
@@ -144,12 +154,10 @@ final class ConversionTests: XCTestCase {
         do {
             try await mavsdk.addAnyConnection("not-a-valid-url")
             XCTFail("Expected the connection to be rejected")
-        } catch let error as MavsdkError {
+        } catch {
             guard case .connection = error else {
                 return XCTFail("Unexpected error: \(error)")
             }
-        } catch {
-            XCTFail("Unexpected error: \(error)")
         }
     }
 

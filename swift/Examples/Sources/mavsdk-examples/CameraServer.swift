@@ -14,7 +14,7 @@ func cameraServer(connectionURL: String) async throws {
     try await mavsdk.addAnyConnection(url)
     print("✓ Listening\n")
 
-    let server = mavsdk.serverComponent().cameraServer
+    let server = try mavsdk.serverComponent().cameraServer
     let state = CameraState()
 
     // Every handler has to be in place before the camera is advertised,

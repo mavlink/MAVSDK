@@ -11,7 +11,7 @@ core through the C API in [`c/`](../c).
 
 Swift imports C directly, so there is no intermediate binding layer here: the
 generated code calls `libcmavsdk` itself. This is one layer fewer than the
-Python and Kotlin bindings need.
+Kotlin bindings need.
 
 ## Quick start
 
@@ -31,8 +31,9 @@ for await position in drone.telemetry.position {
 }
 ```
 
-Plugins are properties on the system, created on first use and shared
-thereafter, so every `drone.telemetry` is the same instance.
+Plugins are properties on the system. They are created on first use and live as
+long as the `Mavsdk`, so every `drone.offboard` refers to the same one, and a
+setpoint set on it is still there for `start()`.
 
 ### Requests
 
@@ -49,7 +50,8 @@ do {
         yawDeg: 0
     )
 } catch {
-    print("rejected: \(error.result)")   // error is Action.Failure
+    print(error)   // error is Action.Failure
+    if error.result == .timeout { /* ... */ }
 }
 ```
 
@@ -62,8 +64,8 @@ so `catch let error as Mission.Failure` still matches.
 
 ### Streams
 
-Subscriptions are `AsyncStream` properties. Each iteration starts its own
-subscription and unsubscribes when iteration stops, including on cancellation:
+Subscriptions are `AsyncStream` properties. Every use of the property starts its
+own subscription, which ends when iteration stops, including on cancellation:
 
 ```swift
 let task = Task {
@@ -89,6 +91,17 @@ for try await progress in drone.calibration.calibrateGyro() {
 }
 ```
 
+### Closing
+
+The connections stay up for as long as something uses them: the `Mavsdk`, a
+system, a plugin, or a stream that is still being consumed. After that, they are
+closed in the background.
+
+To close them at a specific point, for example to use the same port again, call
+`mavsdk.close()`. It returns once everything is shut down. Streams end, pending
+calls fail, and so does everything that is called later. A plugin's `Failure` has
+no `result` in that case, and the core calls throw `MavsdkError.closed`.
+
 ## Building
 
 The package needs `libcmavsdk`, which CMake builds; SwiftPM cannot do that
@@ -112,12 +125,13 @@ Build the C++ core and the C wrapper, then point the package at the result:
 ```bash
 # C++ core
 cd cpp
-cmake -DCMAKE_INSTALL_PREFIX=build/install -DBUILD_SHARED_LIBS=OFF -Bbuild -H.
+export MACOSX_DEPLOYMENT_TARGET=13.0
+cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/install -DBUILD_SHARED_LIBS=OFF -Bbuild -H.
 cmake --build build --target install -j
 
 # C wrapper
 cd ../c
-cmake -DCMAKE_INSTALL_PREFIX=build/install \
+cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=build/install \
       -DCMAKE_PREFIX_PATH="$(pwd)/../cpp/build/install;$(pwd)/../cpp/build/third_party/install" \
       -DBUILD_SHARED_LIBS=ON -Bbuild -S.
 cmake --build build --target install -j

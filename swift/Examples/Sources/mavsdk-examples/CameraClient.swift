@@ -107,8 +107,8 @@ private func operate(_ camera: Camera, componentId: Int32) async throws {
     try await camera.stopVideo(componentId: componentId)
 
     print("Streaming...")
-    try camera.startVideoStreaming(componentId: componentId, streamId: 0)
-    try camera.stopVideoStreaming(componentId: componentId, streamId: 0)
+    try await camera.startVideoStreaming(componentId: componentId, streamId: 0)
+    try await camera.stopVideoStreaming(componentId: componentId, streamId: 0)
 
     print("Formatting storage...")
     try await camera.formatStorage(componentId: componentId, storageId: 0)
