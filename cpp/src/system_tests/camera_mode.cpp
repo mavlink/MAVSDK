@@ -84,6 +84,18 @@ TEST(Camera, Mode)
     // We expect to find one camera.
     ASSERT_EQ(camera.camera_list().cameras.size(), 1);
 
+    // The new modes should also get to the subscribers.
+    std::mutex client_mutex;
+    std::condition_variable client_cv;
+    auto client_mode = Camera::Mode::Unknown;
+    auto client_mode_handle = camera.subscribe_mode([&](Camera::ModeUpdate update) {
+        {
+            std::lock_guard<std::mutex> lock(client_mutex);
+            client_mode = update.mode;
+        }
+        client_cv.notify_one();
+    });
+
     // Reset the updated flag
     {
         std::lock_guard<std::mutex> lock(mode_state->mutex);
@@ -100,6 +112,11 @@ TEST(Camera, Mode)
         EXPECT_TRUE(mode_state->cv.wait_for(
             lock, std::chrono::seconds(1), [&] { return mode_state->updated; }));
         EXPECT_EQ(mode_state->mode, CameraServer::Mode::Photo);
+    }
+    {
+        std::unique_lock<std::mutex> lock(client_mutex);
+        EXPECT_TRUE(client_cv.wait_for(
+            lock, std::chrono::seconds(1), [&] { return client_mode == Camera::Mode::Photo; }));
     }
 
     // Reset the updated flag
@@ -119,10 +136,16 @@ TEST(Camera, Mode)
             lock, std::chrono::seconds(1), [&] { return mode_state->updated; }));
         EXPECT_EQ(mode_state->mode, CameraServer::Mode::Video);
     }
+    {
+        std::unique_lock<std::mutex> lock(client_mutex);
+        EXPECT_TRUE(client_cv.wait_for(
+            lock, std::chrono::seconds(1), [&] { return client_mode == Camera::Mode::Video; }));
+    }
 
     auto ret = camera.get_mode(camera.camera_list().cameras[0].component_id);
     EXPECT_EQ(ret.first, Camera::Result::Success);
     EXPECT_EQ(ret.second, Camera::Mode::Video);
 
+    camera.unsubscribe_mode(client_mode_handle);
     camera_server->unsubscribe_set_mode(mode_handle);
 }
