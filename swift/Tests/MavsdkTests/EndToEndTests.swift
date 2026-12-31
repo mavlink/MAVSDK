@@ -129,15 +129,21 @@ final class EndToEndTests: XCTestCase {
     }
 
     func testTimesync() async throws {
-        let link = try await Link(port: 17117)
-        defer { link.close() }
-        XCTAssertFalse(link.drone.currentTimesyncStatus().synced)
+        let groundStation = Mavsdk(componentType: .groundStation)
+        defer { groundStation.close() }
+        try await groundStation.addAnyConnection("raw://")
+        let autopilot = FakeAutopilot()
+        let running = Task { await autopilot.run(connectedTo: groundStation) }
+        defer { running.cancel() }
 
-        let updates = link.drone.timesyncStatus
-        link.drone.enableTimesync()
-        let status = try await withTimeout(.seconds(30)) { await updates.first { $0.synced } }
-        XCTAssertNotNil(status)
-        XCTAssertTrue(link.drone.currentTimesyncStatus().synced)
+        let drone = try await groundStation.firstAutopilot(timeout: .seconds(10))
+        XCTAssertFalse(drone.currentTimesyncStatus().synced)
+        let updates = drone.timesyncStatus
+        drone.enableTimesync()
+        let update = try await withTimeout { await updates.first { $0.synced } }
+        let status = try XCTUnwrap(update)
+        XCTAssertLessThan(abs(status.offsetNs - autopilot.expectedOffsetNs), 10_000_000)
+        XCTAssertTrue(drone.currentTimesyncStatus().synced)
     }
 
     /// The two sides are only connected by passing on the bytes here.

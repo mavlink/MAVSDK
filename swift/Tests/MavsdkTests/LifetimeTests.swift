@@ -211,6 +211,34 @@ final class LifetimeTests: XCTestCase {
         XCTAssertNil(groundStation)
     }
 
+    /// Swift locks the task while it is cancelled, and a callback that delivers to
+    /// the task needs that lock too.
+    func testCancelWhileReceiving() async throws {
+        let mavsdk = Mavsdk(componentType: .groundStation)
+        defer { mavsdk.close() }
+        try await mavsdk.addAnyConnection("raw://")
+        let sender = Task.detached {
+            while !Task.isCancelled {
+                mavsdk.receiveRawBytes(FakeAutopilot.heartbeat)
+                try? await Task.sleep(for: .microseconds(20))
+            }
+        }
+        defer { sender.cancel() }
+        let first = try await withTimeout {
+            await mavsdk.incomingMessages.first { _ in true }
+        }
+        XCTAssertEqual(first?.messageName, "HEARTBEAT")
+
+        for _ in 0..<500 {
+            let consumers = (0..<4).map { _ in
+                Task { for await _ in mavsdk.incomingMessages {} }
+            }
+            try await Task.sleep(for: .microseconds(200))
+            consumers.forEach { $0.cancel() }
+            for consumer in consumers { await consumer.value }
+        }
+    }
+
     /// Subscribes, cancels and closes at the same time, to run into the races.
     func testConcurrentClose() async throws {
         for _ in 0..<15 {
