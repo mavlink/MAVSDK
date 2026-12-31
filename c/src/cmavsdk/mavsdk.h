@@ -204,6 +204,9 @@ CMAVSDK_EXPORT mavsdk_server_component_t mavsdk_server_component_by_id(
     mavsdk_t mavsdk,
     uint8_t component_id
 );
+CMAVSDK_EXPORT uint8_t mavsdk_server_component_id(
+    mavsdk_server_component_t server_component
+);
 
 // ===== Message Interception (JSON) =====
 CMAVSDK_EXPORT mavsdk_intercept_json_handle_t mavsdk_subscribe_incoming_messages_json(

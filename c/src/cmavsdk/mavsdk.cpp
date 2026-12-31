@@ -1,6 +1,7 @@
 #include "mavsdk.h"
 
 #include <mavsdk/mavsdk.hpp>
+#include <mavsdk/server_component.hpp>
 #include <algorithm>
 #include <array>
 #include <memory>
@@ -389,6 +390,10 @@ mavsdk_server_component_t mavsdk_server_component(
 
 void mavsdk_server_component_destroy(mavsdk_server_component_t server_component) {
     delete reinterpret_cast<std::shared_ptr<ServerComponent>*>(server_component);
+}
+
+uint8_t mavsdk_server_component_id(mavsdk_server_component_t server_component) {
+    return (*reinterpret_cast<std::shared_ptr<ServerComponent>*>(server_component))->component_id();
 }
 
 mavsdk_server_component_t mavsdk_server_component_by_type(
