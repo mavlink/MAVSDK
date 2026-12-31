@@ -156,7 +156,9 @@ public final class Mavsdk: Sendable {
                 return { mavsdk_unsubscribe_on_new_system($0, subscription) }
             }
             if let subscription {
-                continuation.onTermination = { [self] _ in handle.release(subscription) }
+                continuation.onTermination = { [self] _ in
+                    handle.releaseInBackground(subscription, keepingAlive: self)
+                }
             }
         }
     }

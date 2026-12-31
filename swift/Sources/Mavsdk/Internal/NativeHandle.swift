@@ -138,6 +138,19 @@ final class NativeHandle<Raw>: ClosableHandle, @unchecked Sendable {
         CallbackRegistry.remove(id)
     }
 
+    /// Like `release`, for `onTermination` of a stream.
+    ///
+    /// Swift holds a lock of the task that gets cancelled when it calls that. A
+    /// callback in `yield` needs the same lock, so waiting for the callback, as
+    /// unsubscribing does, would be a deadlock.
+    func releaseInBackground(_ id: CallbackRegistry.ID, keepingAlive mavsdk: Mavsdk) {
+        CallbackRegistry.remove(id)
+        DispatchQueue.global(qos: .utility).async { [self] in
+            release(id)
+            withExtendedLifetime(mavsdk) {}
+        }
+    }
+
     // MARK: - Calls
 
     /// Subscribes `box`. `start` returns how to unsubscribe again.
@@ -187,8 +200,7 @@ final class NativeHandle<Raw>: ClosableHandle, @unchecked Sendable {
         AsyncStream { continuation in
             if let id = subscribe(StreamBox(continuation), start) {
                 continuation.onTermination = { [self] _ in
-                    release(id)
-                    withExtendedLifetime(mavsdk) {}
+                    releaseInBackground(id, keepingAlive: mavsdk)
                 }
             }
         }
