@@ -21,7 +21,7 @@ public final class Mavsdk: @unchecked Sendable {
     // an object with its own plugin cache — and a second set of plugins on the
     // same target. For a server plugin that means two of them answering the
     // same request.
-    private var systemCache: [UInt8: Weak<System>] = [:]
+    private var systemCache: [UInt32: Weak<System>] = [:]
     private var serverComponentCache: [ServerComponentKey: Weak<ServerComponent>] = [:]
     private let cacheLock = NSLock()
 
@@ -208,7 +208,7 @@ public final class Mavsdk: @unchecked Sendable {
     }
 
     /// A server component, for the server-side plugins.
-    public func serverComponent(instance: UInt32 = 1) -> ServerComponent {
+    public func serverComponent(instance: UInt32 = 0) -> ServerComponent {
         serverComponent(ServerComponentKey(componentType: nil, instance: instance)) {
             mavsdk_server_component(handle, instance)
         }
@@ -217,7 +217,7 @@ public final class Mavsdk: @unchecked Sendable {
     /// A server component of a specific type.
     public func serverComponent(
         componentType: ComponentType,
-        instance: UInt32 = 1
+        instance: UInt32 = 0
     ) -> ServerComponent {
         serverComponent(ServerComponentKey(componentType: componentType, instance: instance)) {
             mavsdk_server_component_by_type(handle, componentType.cValue, instance)

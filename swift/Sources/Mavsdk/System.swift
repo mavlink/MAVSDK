@@ -69,7 +69,7 @@ public final class System: @unchecked Sendable {
         mavsdk_system_is_connected(handle)
     }
 
-    public var systemID: UInt8 {
+    public var systemID: UInt32 {
         mavsdk_system_get_system_id(handle)
     }
 
@@ -174,6 +174,10 @@ public final class ServerComponent: @unchecked Sendable {
     init(handle: mavsdk_server_component_t, mavsdk: Mavsdk) {
         self.handle = handle
         self.mavsdk = mavsdk
+    }
+
+    deinit {
+        mavsdk_server_component_destroy(handle)
     }
 
     /// Returns the plugin of the given type, creating it on first access.

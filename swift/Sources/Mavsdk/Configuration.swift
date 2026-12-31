@@ -11,7 +11,7 @@ public final class Configuration: @unchecked Sendable {
         handle = mavsdk_configuration_create_with_component_type(componentType.cValue)
     }
 
-    public init(systemID: UInt8, componentID: UInt8, alwaysSendHeartbeats: Bool) {
+    public init(systemID: UInt32, componentID: UInt8, alwaysSendHeartbeats: Bool) {
         handle = mavsdk_configuration_create_manual(
             systemID,
             componentID,
@@ -23,7 +23,7 @@ public final class Configuration: @unchecked Sendable {
         mavsdk_configuration_destroy(handle)
     }
 
-    public var systemID: UInt8 {
+    public var systemID: UInt32 {
         get { mavsdk_configuration_get_system_id(handle) }
         set { mavsdk_configuration_set_system_id(handle, newValue) }
     }
