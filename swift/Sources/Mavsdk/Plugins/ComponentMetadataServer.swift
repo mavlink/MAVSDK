@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Provide component metadata json definitions, such as parameters.
-public final class ComponentMetadataServer: @unchecked Sendable {
-    let handle: mavsdk_component_metadata_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct ComponentMetadataServer: Sendable {
+    let handle: NativeHandle<mavsdk_component_metadata_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_component_metadata_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_component_metadata_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_component_metadata_server_create($0) },
+            destroy: { mavsdk_component_metadata_server_destroy($0) }
+        )
     }
 }
 
 extension ServerComponent {
     /// Provide component metadata json definitions, such as parameters.
     public var componentMetadataServer: ComponentMetadataServer {
-        plugin(ComponentMetadataServer.init(serverComponent:))
+        ComponentMetadataServer(serverComponent: self)
     }
 }
 
@@ -58,9 +56,9 @@ extension ComponentMetadataServer {
         public var jsonMetadata: String
 
         public init(
-            type: MetadataType,
+            type: MetadataType = .parameter,
 
-            jsonMetadata: String
+            jsonMetadata: String = ""
 
         ) {
             self.type = type
@@ -80,13 +78,15 @@ extension ComponentMetadataServer {
         }
     }
 }
-
 extension ComponentMetadataServer {
     /// Provide metadata (can only be called once)
     public func setMetadata(metadata: [Metadata]) {
         let scope = CScope()
-        mavsdk_component_metadata_server_set_metadata(
-            handle, scope.constArray(metadata.map { $0.toC(scope) }), metadata.count)
+        defer { scope.free() }
+        handle.use { raw in
+            mavsdk_component_metadata_server_set_metadata(
+                raw, scope.constArray(metadata.map { $0.toC(scope) }), metadata.count)
+        }
     }
 
 }

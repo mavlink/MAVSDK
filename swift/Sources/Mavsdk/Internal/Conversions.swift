@@ -55,10 +55,10 @@ extension Data {
 /// Owns the C memory backing the arguments of a single call.
 ///
 /// MAVSDK copies string and array arguments into C++ types before the wrapper
-/// returns — including for the `_async` entry points, which forward to the C++
-/// plugin synchronously — so everything allocated here can be freed as soon as
-/// the call completes. Declaring a `CScope` local to the calling function does
-/// exactly that.
+/// returns, also for the `_async` functions, so everything allocated here can be
+/// freed as soon as the call returns. That is done explicitly with `free()`,
+/// because Swift may release an object right after its last use, which would be
+/// before the call.
 final class CScope {
     private var allocations: [UnsafeMutableRawPointer] = []
 
@@ -99,9 +99,8 @@ final class CScope {
         array(elements).map { UnsafePointer($0) }
     }
 
-    deinit {
-        for allocation in allocations {
-            allocation.deallocate()
-        }
+    func free() {
+        allocations.forEach { $0.deallocate() }
+        allocations = []
     }
 }

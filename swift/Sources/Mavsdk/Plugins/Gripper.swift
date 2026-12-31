@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Allows users to send gripper actions.
-public final class Gripper: @unchecked Sendable {
-    let handle: mavsdk_gripper_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Gripper: Sendable {
+    let handle: NativeHandle<mavsdk_gripper_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_gripper_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_gripper_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_gripper_create($0) },
+            destroy: { mavsdk_gripper_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Allows users to send gripper actions.
     public var gripper: Gripper {
-        plugin(Gripper.init(system:))
+        Gripper(system: self)
     }
 }
 
@@ -58,8 +56,8 @@ extension Gripper {
 
     /// A gripper call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -67,7 +65,7 @@ extension Gripper {
 
 extension Gripper.Failure: CustomStringConvertible {
     public var description: String {
-        "Gripper.\(method) failed: \(result)"
+        "Gripper.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -91,59 +89,48 @@ extension Gripper {
         }
     }
 }
-
 extension Gripper {
     /// Gripper grab cargo.
     ///
-    /// - Throws: ``Gripper/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Gripper/Failure`` if it does not succeed.
     public func grab(instance: UInt32) async throws(Gripper.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_gripper_grab_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "grab"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_gripper_grab_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "grab"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "grab") }
         try outcome.get()
     }
 
     /// Gripper release cargo.
     ///
-    /// - Throws: ``Gripper/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Gripper/Failure`` if it does not succeed.
     public func release(instance: UInt32) async throws(Gripper.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_gripper_release_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "release"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_gripper_release_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "release"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "release") }
         try outcome.get()
     }
 

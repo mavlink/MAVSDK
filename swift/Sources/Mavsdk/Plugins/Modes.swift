@@ -14,19 +14,17 @@ import Foundation
 ///  Modes are identified by name. Standard modes have a fixed name, e.g.
 ///  "Position" or "Mission", other modes use the name reported by the vehicle.
 ///  Setting a mode works the same way for both.
-public final class Modes: @unchecked Sendable {
-    let handle: mavsdk_modes_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Modes: Sendable {
+    let handle: NativeHandle<mavsdk_modes_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_modes_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_modes_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_modes_create($0) },
+            destroy: { mavsdk_modes_destroy($0) }
+        )
     }
 }
 
@@ -41,7 +39,7 @@ extension System {
     ///  "Position" or "Mission", other modes use the name reported by the vehicle.
     ///  Setting a mode works the same way for both.
     public var modes: Modes {
-        plugin(Modes.init(system:))
+        Modes(system: self)
     }
 }
 
@@ -82,8 +80,8 @@ extension Modes {
 
     /// A modes call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -91,7 +89,7 @@ extension Modes {
 
 extension Modes.Failure: CustomStringConvertible {
     public var description: String {
-        "Modes.\(method) failed: \(result)"
+        "Modes.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -112,17 +110,17 @@ extension Modes {
         public var isAutoMode: Bool
 
         public init(
-            name: String,
+            name: String = "",
 
-            customMode: UInt32,
+            customMode: UInt32 = 0,
 
-            isStandard: Bool,
+            isStandard: Bool = false,
 
-            isUserSelectable: Bool,
+            isUserSelectable: Bool = false,
 
-            isAdvanced: Bool,
+            isAdvanced: Bool = false,
 
-            isAutoMode: Bool
+            isAutoMode: Bool = false
 
         ) {
             self.name = name
@@ -154,7 +152,6 @@ extension Modes {
         }
     }
 }
-
 extension Modes {
     /// Subscribe to the list of available modes.
     ///
@@ -162,40 +159,33 @@ extension Modes {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentAvailableModes() -> [Mode] {
-        var out: UnsafeMutablePointer<mavsdk_modes_mode_t>?
-        var outSize = 0
-        mavsdk_modes_available_modes(handle, &out, &outSize)
-        let value = Array(mavsdk: out, count: Int(outSize)) { Mode($0) }
-        mavsdk_modes_mode_array_destroy(&out, outSize)
-        return value
+        return handle.use { raw in
+            var out: UnsafeMutablePointer<mavsdk_modes_mode_t>?
+            var outSize = 0
+            mavsdk_modes_available_modes(raw, &out, &outSize)
+            let value = Array(mavsdk: out, count: Int(outSize)) { Mode($0) }
+            mavsdk_modes_mode_array_destroy(&out, outSize)
+            return value
+        } ?? []
     }
 
     /// Subscribe to the list of available modes.
     ///
     ///  The list is updated whenever the vehicle reports that its modes have changed.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var availableModes: AsyncStream<[Mode]> {
-        AsyncStream { continuation in
-            let box = StreamBox<[Mode]>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_modes_subscribe_available_modes(
-                    handle,
-                    { cValue, cValueSize, userData in
-                        var mutableValue = UnsafeMutablePointer(mutating: cValue)
-                        let value = Array(mavsdk: mutableValue, count: Int(cValueSize)) { Mode($0) }
-                        mavsdk_modes_mode_array_destroy(&mutableValue, cValueSize)
-                        StreamBox<[Mode]>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_modes_unsubscribe_available_modes(handle, subscription.value)
-                StreamBox<[Mode]>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_modes_subscribe_available_modes(
+                raw,
+                { cValue, cValueSize, userData in
+                    var mutableValue = UnsafeMutablePointer(mutating: cValue)
+                    let value = Array(mavsdk: mutableValue, count: Int(cValueSize)) { Mode($0) }
+                    mavsdk_modes_mode_array_destroy(&mutableValue, cValueSize)
+                    StreamBox<[Mode]>.yield(userData, value)
+                }, userData)
+            return { mavsdk_modes_unsubscribe_available_modes($0, subscription) }
         }
     }
 
@@ -203,37 +193,30 @@ extension Modes {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentCurrentMode() -> Mode {
-        var out = mavsdk_modes_mode_t()
-        mavsdk_modes_current_mode(handle, &out)
-        let value = Mode(out)
-        mavsdk_modes_mode_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_modes_mode_t()
+            mavsdk_modes_current_mode(raw, &out)
+            let value = Mode(out)
+            mavsdk_modes_mode_destroy(&out)
+            return value
+        } ?? Mode()
     }
 
     /// Subscribe to the current mode.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var currentMode: AsyncStream<Mode> {
-        AsyncStream { continuation in
-            let box = StreamBox<Mode>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_modes_subscribe_current_mode(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Mode(mutableValue)
-                        mavsdk_modes_mode_destroy(&mutableValue)
-                        StreamBox<Mode>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_modes_unsubscribe_current_mode(handle, subscription.value)
-                StreamBox<Mode>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_modes_subscribe_current_mode(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Mode(mutableValue)
+                    mavsdk_modes_mode_destroy(&mutableValue)
+                    StreamBox<Mode>.yield(userData, value)
+                }, userData)
+            return { mavsdk_modes_unsubscribe_current_mode($0, subscription) }
         }
     }
 
@@ -241,29 +224,25 @@ extension Modes {
     ///
     ///  The name needs to match exactly (case-sensitive) the name of one of the available modes.
     ///
-    /// - Throws: ``Modes/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Modes/Failure`` if it does not succeed.
     public func setMode(name: String) async throws(Modes.Failure) {
         let scope = CScope()
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_modes_set_mode_async(
-                    handle,
-                    scope.cString(name),
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setMode"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_modes_set_mode_async(
+                raw, scope.cString(name),
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setMode"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setMode") }
         try outcome.get()
     }
 

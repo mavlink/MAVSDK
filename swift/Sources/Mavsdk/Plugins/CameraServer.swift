@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Provides handling of camera interface
-public final class CameraServer: @unchecked Sendable {
-    let handle: mavsdk_camera_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct CameraServer: Sendable {
+    let handle: NativeHandle<mavsdk_camera_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_camera_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_camera_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_camera_server_create($0) },
+            destroy: { mavsdk_camera_server_destroy($0) }
+        )
     }
 }
 
 extension ServerComponent {
     /// Provides handling of camera interface
     public var cameraServer: CameraServer {
-        plugin(CameraServer.init(serverComponent:))
+        CameraServer(serverComponent: self)
     }
 }
 
@@ -62,8 +60,8 @@ extension CameraServer {
 
     /// A camera_server call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -71,7 +69,7 @@ extension CameraServer {
 
 extension CameraServer.Failure: CustomStringConvertible {
     public var description: String {
-        "CameraServer.\(method) failed: \(result)"
+        "CameraServer.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -236,31 +234,31 @@ extension CameraServer {
         public var videoInImageModeSupported: Bool
 
         public init(
-            vendorName: String,
+            vendorName: String = "",
 
-            modelName: String,
+            modelName: String = "",
 
-            firmwareVersion: String,
+            firmwareVersion: String = "",
 
-            focalLengthMm: Float,
+            focalLengthMm: Float = 0,
 
-            horizontalSensorSizeMm: Float,
+            horizontalSensorSizeMm: Float = 0,
 
-            verticalSensorSizeMm: Float,
+            verticalSensorSizeMm: Float = 0,
 
-            horizontalResolutionPx: UInt32,
+            horizontalResolutionPx: UInt32 = 0,
 
-            verticalResolutionPx: UInt32,
+            verticalResolutionPx: UInt32 = 0,
 
-            lensId: UInt32,
+            lensId: UInt32 = 0,
 
-            definitionFileVersion: UInt32,
+            definitionFileVersion: UInt32 = 0,
 
-            definitionFileUri: String,
+            definitionFileUri: String = "",
 
-            imageInVideoModeSupported: Bool,
+            imageInVideoModeSupported: Bool = false,
 
-            videoInImageModeSupported: Bool
+            videoInImageModeSupported: Bool = false
 
         ) {
             self.vendorName = vendorName
@@ -323,9 +321,9 @@ extension CameraServer {
         public var rtspUri: String
 
         public init(
-            hasRtspServer: Bool,
+            hasRtspServer: Bool = false,
 
-            rtspUri: String
+            rtspUri: String = ""
 
         ) {
             self.hasRtspServer = hasRtspServer
@@ -359,13 +357,13 @@ extension CameraServer {
         public var relativeAltitudeM: Float
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = 0,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = 0,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = 0,
 
-            relativeAltitudeM: Float
+            relativeAltitudeM: Float = 0
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -412,13 +410,13 @@ extension CameraServer {
         public var z: Float
 
         public init(
-            w: Float,
+            w: Float = 0,
 
-            x: Float,
+            x: Float = 0,
 
-            y: Float,
+            y: Float = 0,
 
-            z: Float
+            z: Float = 0
 
         ) {
             self.w = w
@@ -462,17 +460,17 @@ extension CameraServer {
         public var fileUrl: String
 
         public init(
-            position: Position,
+            position: Position = Position(),
 
-            attitudeQuaternion: Quaternion,
+            attitudeQuaternion: Quaternion = Quaternion(),
 
-            timeUtcUs: UInt64,
+            timeUtcUs: UInt64 = 0,
 
-            isSuccess: Bool,
+            isSuccess: Bool = false,
 
-            index: Int32,
+            index: Int32 = 0,
 
-            fileUrl: String
+            fileUrl: String = ""
 
         ) {
             self.position = position
@@ -526,21 +524,21 @@ extension CameraServer {
         public var writeSpeedMibS: Float
 
         public init(
-            usedStorageMib: Float,
+            usedStorageMib: Float = 0,
 
-            availableStorageMib: Float,
+            availableStorageMib: Float = 0,
 
-            totalStorageMib: Float,
+            totalStorageMib: Float = 0,
 
-            storageStatus: StorageStatus,
+            storageStatus: StorageStatus = .notAvailable,
 
-            storageId: UInt32,
+            storageId: UInt32 = 0,
 
-            storageType: StorageType,
+            storageType: StorageType = .unknown,
 
-            readSpeedMibS: Float,
+            readSpeedMibS: Float = 0,
 
-            writeSpeedMibS: Float
+            writeSpeedMibS: Float = 0
 
         ) {
             self.usedStorageMib = usedStorageMib
@@ -596,17 +594,17 @@ extension CameraServer {
         public var imageCount: Int32
 
         public init(
-            imageIntervalS: Float,
+            imageIntervalS: Float = 0,
 
-            recordingTimeS: Float,
+            recordingTimeS: Float = 0,
 
-            availableCapacityMib: Float,
+            availableCapacityMib: Float = 0,
 
-            imageStatus: ImageStatus,
+            imageStatus: ImageStatus = .idle,
 
-            videoStatus: VideoStatus,
+            videoStatus: VideoStatus = .idle,
 
-            imageCount: Int32
+            imageCount: Int32 = 0
 
         ) {
             self.imageIntervalS = imageIntervalS
@@ -650,11 +648,11 @@ extension CameraServer {
         public var radius: Float
 
         public init(
-            pointX: Float,
+            pointX: Float = 0,
 
-            pointY: Float,
+            pointY: Float = 0,
 
-            radius: Float
+            radius: Float = 0
 
         ) {
             self.pointX = pointX
@@ -691,13 +689,13 @@ extension CameraServer {
         public var bottomRightCornerY: Float
 
         public init(
-            topLeftCornerX: Float,
+            topLeftCornerX: Float = 0,
 
-            topLeftCornerY: Float,
+            topLeftCornerY: Float = 0,
 
-            bottomRightCornerX: Float,
+            bottomRightCornerX: Float = 0,
 
-            bottomRightCornerY: Float
+            bottomRightCornerY: Float = 0
 
         ) {
             self.topLeftCornerX = topLeftCornerX
@@ -723,13 +721,14 @@ extension CameraServer {
         }
     }
 }
-
 extension CameraServer {
     /// Sets the camera information. This must be called as soon as the camera server is created.
     public func setInformation(information: Information) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_camera_server_set_information(handle, information.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_set_information(raw, information.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setInformation")
         }
@@ -738,8 +737,10 @@ extension CameraServer {
     /// Sets video streaming settings.
     public func setVideoStreaming(videoStreaming: VideoStreaming) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_camera_server_set_video_streaming(handle, videoStreaming.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_set_video_streaming(raw, videoStreaming.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setVideoStreaming")
         }
@@ -747,8 +748,9 @@ extension CameraServer {
 
     /// Sets image capture in progress status flags. This should be set to true when the camera is busy taking a photo and false when it is done.
     public func setInProgress(inProgress: Bool) throws(Failure) {
-        let cResult = mavsdk_camera_server_set_in_progress(handle, inProgress)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_set_in_progress(raw, inProgress))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setInProgress")
         }
@@ -756,26 +758,17 @@ extension CameraServer {
 
     /// Subscribe to image capture requests. Each request received should respond to using RespondTakePhoto.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var takePhoto: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_take_photo(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_take_photo(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_take_photo(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_take_photo($0, subscription) }
         }
     }
 
@@ -784,9 +777,12 @@ extension CameraServer {
         takePhotoFeedback: CameraFeedback, captureInfo: CaptureInfo
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_camera_server_respond_take_photo(
-            handle, takePhotoFeedback.cValue, captureInfo.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_camera_server_respond_take_photo(
+                    raw, takePhotoFeedback.cValue, captureInfo.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondTakePhoto")
         }
@@ -794,33 +790,25 @@ extension CameraServer {
 
     /// Subscribe to start video requests. Each request received should respond to using RespondStartVideo
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var startVideo: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_start_video(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_start_video(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_start_video(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_start_video($0, subscription) }
         }
     }
 
     /// Respond to start video request from SubscribeStartVideo.
     public func respondStartVideo(startVideoFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_start_video(handle, startVideoFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_start_video(raw, startVideoFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondStartVideo")
         }
@@ -828,33 +816,25 @@ extension CameraServer {
 
     /// Subscribe to stop video requests. Each request received should response to using RespondStopVideo
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var stopVideo: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_stop_video(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_stop_video(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_stop_video(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_stop_video($0, subscription) }
         }
     }
 
     /// Respond to stop video request from SubscribeStopVideo.
     public func respondStopVideo(stopVideoFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_stop_video(handle, stopVideoFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_stop_video(raw, stopVideoFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondStopVideo")
         }
@@ -862,26 +842,17 @@ extension CameraServer {
 
     /// Subscribe to start video streaming requests. Each request received should response to using RespondStartVideoStreaming
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var startVideoStreaming: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_start_video_streaming(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_start_video_streaming(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_start_video_streaming(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_start_video_streaming($0, subscription) }
         }
     }
 
@@ -889,9 +860,11 @@ extension CameraServer {
     public func respondStartVideoStreaming(
         startVideoStreamingFeedback: CameraFeedback
     ) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_start_video_streaming(
-            handle, startVideoStreamingFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_camera_server_respond_start_video_streaming(
+                    raw, startVideoStreamingFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondStartVideoStreaming")
         }
@@ -899,26 +872,17 @@ extension CameraServer {
 
     /// Subscribe to stop video streaming requests. Each request received should response to using RespondStopVideoStreaming
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var stopVideoStreaming: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_stop_video_streaming(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_stop_video_streaming(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_stop_video_streaming(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_stop_video_streaming($0, subscription) }
         }
     }
 
@@ -926,9 +890,11 @@ extension CameraServer {
     public func respondStopVideoStreaming(
         stopVideoStreamingFeedback: CameraFeedback
     ) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_stop_video_streaming(
-            handle, stopVideoStreamingFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_camera_server_respond_stop_video_streaming(
+                    raw, stopVideoStreamingFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondStopVideoStreaming")
         }
@@ -936,33 +902,25 @@ extension CameraServer {
 
     /// Subscribe to set camera mode requests. Each request received should response to using RespondSetMode
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var setMode: AsyncStream<Mode> {
-        AsyncStream { continuation in
-            let box = StreamBox<Mode>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_set_mode(
-                    handle,
-                    { cValue, userData in
-                        let value = Mode(cValue)
-                        StreamBox<Mode>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_set_mode(handle, subscription.value)
-                StreamBox<Mode>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_set_mode(
+                raw,
+                { cValue, userData in
+                    let value = Mode(cValue)
+                    StreamBox<Mode>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_set_mode($0, subscription) }
         }
     }
 
     /// Respond to set camera mode from SubscribeSetMode.
     public func respondSetMode(setModeFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_set_mode(handle, setModeFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_set_mode(raw, setModeFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondSetMode")
         }
@@ -970,26 +928,17 @@ extension CameraServer {
 
     /// Subscribe to camera storage information requests. Each request received should response to using RespondStorageInformation
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var storageInformation: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_storage_information(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_storage_information(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_storage_information(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_storage_information($0, subscription) }
         }
     }
 
@@ -998,9 +947,12 @@ extension CameraServer {
         storageInformationFeedback: CameraFeedback, storageInformation: StorageInformation
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_camera_server_respond_storage_information(
-            handle, storageInformationFeedback.cValue, storageInformation.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_camera_server_respond_storage_information(
+                    raw, storageInformationFeedback.cValue, storageInformation.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondStorageInformation")
         }
@@ -1008,26 +960,17 @@ extension CameraServer {
 
     /// Subscribe to camera capture status requests. Each request received should response to using RespondCaptureStatus
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var captureStatus: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_capture_status(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_capture_status(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_capture_status(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_capture_status($0, subscription) }
         }
     }
 
@@ -1036,9 +979,12 @@ extension CameraServer {
         captureStatusFeedback: CameraFeedback, captureStatus: CaptureStatus
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_camera_server_respond_capture_status(
-            handle, captureStatusFeedback.cValue, captureStatus.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_camera_server_respond_capture_status(
+                    raw, captureStatusFeedback.cValue, captureStatus.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondCaptureStatus")
         }
@@ -1046,34 +992,25 @@ extension CameraServer {
 
     /// Subscribe to format storage requests. Each request received should response to using RespondFormatStorage
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var formatStorage: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_format_storage(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_format_storage(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_format_storage(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_format_storage($0, subscription) }
         }
     }
 
     /// Respond to format storage from SubscribeFormatStorage.
     public func respondFormatStorage(formatStorageFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_format_storage(
-            handle, formatStorageFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_format_storage(raw, formatStorageFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFormatStorage")
         }
@@ -1081,34 +1018,25 @@ extension CameraServer {
 
     /// Subscribe to reset settings requests. Each request received should response to using RespondResetSettings
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var resetSettings: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_reset_settings(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_reset_settings(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_reset_settings(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_reset_settings($0, subscription) }
         }
     }
 
     /// Respond to reset settings from SubscribeResetSettings.
     public func respondResetSettings(resetSettingsFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_reset_settings(
-            handle, resetSettingsFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_reset_settings(raw, resetSettingsFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondResetSettings")
         }
@@ -1116,33 +1044,25 @@ extension CameraServer {
 
     /// Subscribe to zoom in start command
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var zoomInStart: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_zoom_in_start(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_zoom_in_start(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_zoom_in_start(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_zoom_in_start($0, subscription) }
         }
     }
 
     /// Respond to zoom in start.
     public func respondZoomInStart(zoomInStartFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_zoom_in_start(handle, zoomInStartFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_zoom_in_start(raw, zoomInStartFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondZoomInStart")
         }
@@ -1150,34 +1070,25 @@ extension CameraServer {
 
     /// Subscribe to zoom out start command
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var zoomOutStart: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_zoom_out_start(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_zoom_out_start(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_zoom_out_start(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_zoom_out_start($0, subscription) }
         }
     }
 
     /// Respond to zoom out start.
     public func respondZoomOutStart(zoomOutStartFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_zoom_out_start(
-            handle, zoomOutStartFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_zoom_out_start(raw, zoomOutStartFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondZoomOutStart")
         }
@@ -1185,33 +1096,25 @@ extension CameraServer {
 
     /// Subscribe to zoom stop command
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var zoomStop: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_zoom_stop(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_zoom_stop(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_zoom_stop(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_zoom_stop($0, subscription) }
         }
     }
 
     /// Respond to zoom stop.
     public func respondZoomStop(zoomStopFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_zoom_stop(handle, zoomStopFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_zoom_stop(raw, zoomStopFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondZoomStop")
         }
@@ -1219,33 +1122,25 @@ extension CameraServer {
 
     /// Subscribe to zoom range command
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var zoomRange: AsyncStream<Float> {
-        AsyncStream { continuation in
-            let box = StreamBox<Float>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_zoom_range(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Float>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_zoom_range(handle, subscription.value)
-                StreamBox<Float>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_zoom_range(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Float>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_zoom_range($0, subscription) }
         }
     }
 
     /// Respond to zoom range.
     public func respondZoomRange(zoomRangeFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_zoom_range(handle, zoomRangeFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_zoom_range(raw, zoomRangeFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondZoomRange")
         }
@@ -1253,33 +1148,25 @@ extension CameraServer {
 
     /// Subscribe to focus in step command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusInStep: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_in_step(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_in_step(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_in_step(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_in_step($0, subscription) }
         }
     }
 
     /// Respond to focus in step.
     public func respondFocusInStep(focusInStepFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_in_step(handle, focusInStepFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_focus_in_step(raw, focusInStepFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusInStep")
         }
@@ -1287,34 +1174,25 @@ extension CameraServer {
 
     /// Subscribe to focus out step command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusOutStep: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_out_step(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_out_step(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_out_step(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_out_step($0, subscription) }
         }
     }
 
     /// Respond to focus out step.
     public func respondFocusOutStep(focusOutStepFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_out_step(
-            handle, focusOutStepFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_focus_out_step(raw, focusOutStepFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusOutStep")
         }
@@ -1322,34 +1200,25 @@ extension CameraServer {
 
     /// Subscribe to focus in start command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusInStart: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_in_start(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_in_start(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_in_start(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_in_start($0, subscription) }
         }
     }
 
     /// Respond to focus in start.
     public func respondFocusInStart(focusInStartFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_in_start(
-            handle, focusInStartFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_focus_in_start(raw, focusInStartFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusInStart")
         }
@@ -1357,34 +1226,25 @@ extension CameraServer {
 
     /// Subscribe to focus out start command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusOutStart: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_out_start(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_out_start(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_out_start(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_out_start($0, subscription) }
         }
     }
 
     /// Respond to focus out start.
     public func respondFocusOutStart(focusOutStartFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_out_start(
-            handle, focusOutStartFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_focus_out_start(raw, focusOutStartFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusOutStart")
         }
@@ -1392,33 +1252,25 @@ extension CameraServer {
 
     /// Subscribe to focus stop command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusStop: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_stop(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_stop(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_stop(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_stop($0, subscription) }
         }
     }
 
     /// Respond to focus stop.
     public func respondFocusStop(focusStopFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_stop(handle, focusStopFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_focus_stop(raw, focusStopFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusStop")
         }
@@ -1426,33 +1278,25 @@ extension CameraServer {
 
     /// Subscribe to focus range command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusRange: AsyncStream<Float> {
-        AsyncStream { continuation in
-            let box = StreamBox<Float>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_range(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Float>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_range(handle, subscription.value)
-                StreamBox<Float>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_range(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Float>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_range($0, subscription) }
         }
     }
 
     /// Respond to focus range.
     public func respondFocusRange(focusRangeFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_range(handle, focusRangeFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_focus_range(raw, focusRangeFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusRange")
         }
@@ -1460,33 +1304,25 @@ extension CameraServer {
 
     /// Subscribe to focus meters command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusMeters: AsyncStream<Float> {
-        AsyncStream { continuation in
-            let box = StreamBox<Float>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_meters(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Float>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_meters(handle, subscription.value)
-                StreamBox<Float>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_meters(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Float>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_meters($0, subscription) }
         }
     }
 
     /// Respond to focus meters.
     public func respondFocusMeters(focusMetersFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_meters(handle, focusMetersFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_focus_meters(raw, focusMetersFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusMeters")
         }
@@ -1494,33 +1330,25 @@ extension CameraServer {
 
     /// Subscribe to focus auto command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusAuto: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_auto(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_auto(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_auto(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_auto($0, subscription) }
         }
     }
 
     /// Respond to focus auto.
     public func respondFocusAuto(focusAutoFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_auto(handle, focusAutoFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_focus_auto(raw, focusAutoFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusAuto")
         }
@@ -1528,34 +1356,26 @@ extension CameraServer {
 
     /// Subscribe to focus auto single command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusAutoSingle: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_auto_single(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_auto_single(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_auto_single(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_auto_single($0, subscription) }
         }
     }
 
     /// Respond to focus auto single.
     public func respondFocusAutoSingle(focusAutoSingleFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_auto_single(
-            handle, focusAutoSingleFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_camera_server_respond_focus_auto_single(raw, focusAutoSingleFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusAutoSingle")
         }
@@ -1563,26 +1383,17 @@ extension CameraServer {
 
     /// Subscribe to focus auto continuous command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var focusAutoContinuous: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_focus_auto_continuous(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_focus_auto_continuous(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_focus_auto_continuous(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_focus_auto_continuous($0, subscription) }
         }
     }
 
@@ -1590,9 +1401,11 @@ extension CameraServer {
     public func respondFocusAutoContinuous(
         focusAutoContinuousFeedback: CameraFeedback
     ) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_focus_auto_continuous(
-            handle, focusAutoContinuousFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_camera_server_respond_focus_auto_continuous(
+                    raw, focusAutoContinuousFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondFocusAutoContinuous")
         }
@@ -1601,99 +1414,77 @@ extension CameraServer {
     /// Set/update the current rectangle tracking status.
     public func setTrackingRectangleStatus(trackedRectangle: TrackRectangle) {
         let scope = CScope()
-        mavsdk_camera_server_set_tracking_rectangle_status(handle, trackedRectangle.toC(scope))
+        defer { scope.free() }
+        handle.use { raw in
+            mavsdk_camera_server_set_tracking_rectangle_status(raw, trackedRectangle.toC(scope))
+        }
     }
 
     /// Set the current tracking status to off.
     public func setTrackingOffStatus() {
-        mavsdk_camera_server_set_tracking_off_status(handle)
+        handle.use { raw in
+            mavsdk_camera_server_set_tracking_off_status(raw)
+        }
     }
 
     /// Subscribe to incoming tracking point command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var trackingPointCommand: AsyncStream<TrackPoint> {
-        AsyncStream { continuation in
-            let box = StreamBox<TrackPoint>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_tracking_point_command(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = TrackPoint(mutableValue)
-                        mavsdk_camera_server_track_point_destroy(&mutableValue)
-                        StreamBox<TrackPoint>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_tracking_point_command(handle, subscription.value)
-                StreamBox<TrackPoint>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_tracking_point_command(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = TrackPoint(mutableValue)
+                    mavsdk_camera_server_track_point_destroy(&mutableValue)
+                    StreamBox<TrackPoint>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_tracking_point_command($0, subscription) }
         }
     }
 
     /// Subscribe to incoming tracking rectangle command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var trackingRectangleCommand: AsyncStream<TrackRectangle> {
-        AsyncStream { continuation in
-            let box = StreamBox<TrackRectangle>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_tracking_rectangle_command(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = TrackRectangle(mutableValue)
-                        mavsdk_camera_server_track_rectangle_destroy(&mutableValue)
-                        StreamBox<TrackRectangle>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_tracking_rectangle_command(
-                    handle, subscription.value)
-                StreamBox<TrackRectangle>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_tracking_rectangle_command(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = TrackRectangle(mutableValue)
+                    mavsdk_camera_server_track_rectangle_destroy(&mutableValue)
+                    StreamBox<TrackRectangle>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_tracking_rectangle_command($0, subscription) }
         }
     }
 
     /// Subscribe to incoming tracking off command.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var trackingOffCommand: AsyncStream<Int32> {
-        AsyncStream { continuation in
-            let box = StreamBox<Int32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_server_subscribe_tracking_off_command(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Int32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_server_unsubscribe_tracking_off_command(handle, subscription.value)
-                StreamBox<Int32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_server_subscribe_tracking_off_command(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Int32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_server_unsubscribe_tracking_off_command($0, subscription) }
         }
     }
 
     /// Respond to an incoming tracking point command.
     public func respondTrackingPointCommand(stopVideoFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_tracking_point_command(
-            handle, stopVideoFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_camera_server_respond_tracking_point_command(raw, stopVideoFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondTrackingPointCommand")
         }
@@ -1701,9 +1492,11 @@ extension CameraServer {
 
     /// Respond to an incoming tracking rectangle command.
     public func respondTrackingRectangleCommand(stopVideoFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_tracking_rectangle_command(
-            handle, stopVideoFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_camera_server_respond_tracking_rectangle_command(
+                    raw, stopVideoFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondTrackingRectangleCommand")
         }
@@ -1711,9 +1504,9 @@ extension CameraServer {
 
     /// Respond to an incoming tracking off command.
     public func respondTrackingOffCommand(stopVideoFeedback: CameraFeedback) throws(Failure) {
-        let cResult = mavsdk_camera_server_respond_tracking_off_command(
-            handle, stopVideoFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_respond_tracking_off_command(raw, stopVideoFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondTrackingOffCommand")
         }
@@ -1722,8 +1515,10 @@ extension CameraServer {
     /// Set the camera's GPS position.
     public func setPosition(position: Position) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_camera_server_set_position(handle, position.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_set_position(raw, position.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setPosition")
         }
@@ -1732,9 +1527,10 @@ extension CameraServer {
     /// Set the camera's attitude quaternion.
     public func setAttitudeQuaternion(attitudeQuaternion: Quaternion) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_camera_server_set_attitude_quaternion(
-            handle, attitudeQuaternion.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_set_attitude_quaternion(raw, attitudeQuaternion.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setAttitudeQuaternion")
         }
@@ -1742,8 +1538,9 @@ extension CameraServer {
 
     /// Set the camera's zoom factor for CAMERA_FOV_STATUS reporting.
     public func setZoomFactor(zoomFactor: Float) throws(Failure) {
-        let cResult = mavsdk_camera_server_set_zoom_factor(handle, zoomFactor)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_set_zoom_factor(raw, zoomFactor))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setZoomFactor")
         }
@@ -1751,9 +1548,9 @@ extension CameraServer {
 
     /// Set the field of view explicitly, for cameras that do not report a zoom factor.
     public func setFieldOfView(horizontalFovDeg: Float, verticalFovDeg: Float) throws(Failure) {
-        let cResult = mavsdk_camera_server_set_field_of_view(
-            handle, horizontalFovDeg, verticalFovDeg)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_camera_server_set_field_of_view(raw, horizontalFovDeg, verticalFovDeg))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setFieldOfView")
         }

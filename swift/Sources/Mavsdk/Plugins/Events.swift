@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Get event notifications, such as takeoff, or arming checks
-public final class Events: @unchecked Sendable {
-    let handle: mavsdk_events_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Events: Sendable {
+    let handle: NativeHandle<mavsdk_events_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_events_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_events_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_events_create($0) },
+            destroy: { mavsdk_events_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Get event notifications, such as takeoff, or arming checks
     public var events: Events {
-        plugin(Events.init(system:))
+        Events(system: self)
     }
 }
 
@@ -62,8 +60,8 @@ extension Events {
 
     /// A events call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -71,7 +69,7 @@ extension Events {
 
 extension Events.Failure: CustomStringConvertible {
     public var description: String {
-        "Events.\(method) failed: \(result)"
+        "Events.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -122,17 +120,17 @@ extension Events {
         public var eventName: String
 
         public init(
-            compid: UInt32,
+            compid: UInt32 = 0,
 
-            message: String,
+            message: String = "",
 
-            description: String,
+            description: String = "",
 
-            logLevel: LogLevel,
+            logLevel: LogLevel = .emergency,
 
-            eventNamespace: String,
+            eventNamespace: String = "",
 
-            eventName: String
+            eventName: String = ""
 
         ) {
             self.compid = compid
@@ -178,13 +176,13 @@ extension Events {
         public var healthComponent: String
 
         public init(
-            message: String,
+            message: String = "",
 
-            description: String,
+            description: String = "",
 
-            logLevel: LogLevel,
+            logLevel: LogLevel = .emergency,
 
-            healthComponent: String
+            healthComponent: String = ""
 
         ) {
             self.message = message
@@ -222,9 +220,9 @@ extension Events {
         public var problems: [HealthAndArmingCheckProblem]
 
         public init(
-            modeName: String,
+            modeName: String = "",
 
-            canArmOrRun: Bool,
+            canArmOrRun: Bool = false,
 
             problems: [HealthAndArmingCheckProblem] = []
 
@@ -268,15 +266,15 @@ extension Events {
         public var hasWarning: Bool
 
         public init(
-            name: String,
+            name: String = "",
 
-            label: String,
+            label: String = "",
 
-            isPresent: Bool,
+            isPresent: Bool = false,
 
-            hasError: Bool,
+            hasError: Bool = false,
 
-            hasWarning: Bool
+            hasWarning: Bool = false
 
         ) {
             self.name = name
@@ -317,7 +315,7 @@ extension Events {
         public var allProblems: [HealthAndArmingCheckProblem]
 
         public init(
-            currentModeIntention: HealthAndArmingCheckMode,
+            currentModeIntention: HealthAndArmingCheckMode = HealthAndArmingCheckMode(),
 
             healthComponents: [HealthComponentReport] = [],
 
@@ -350,59 +348,40 @@ extension Events {
         }
     }
 }
-
 extension Events {
     /// Subscribe to event updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var events: AsyncStream<Event> {
-        AsyncStream { continuation in
-            let box = StreamBox<Event>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_events_subscribe_events(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Event(mutableValue)
-                        mavsdk_events_event_destroy(&mutableValue)
-                        StreamBox<Event>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_events_unsubscribe_events(handle, subscription.value)
-                StreamBox<Event>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_events_subscribe_events(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Event(mutableValue)
+                    mavsdk_events_event_destroy(&mutableValue)
+                    StreamBox<Event>.yield(userData, value)
+                }, userData)
+            return { mavsdk_events_unsubscribe_events($0, subscription) }
         }
     }
 
     /// Subscribe to arming check updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var healthAndArmingChecks: AsyncStream<HealthAndArmingCheckReport> {
-        AsyncStream { continuation in
-            let box = StreamBox<HealthAndArmingCheckReport>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_events_subscribe_health_and_arming_checks(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = HealthAndArmingCheckReport(mutableValue)
-                        mavsdk_events_health_and_arming_check_report_destroy(&mutableValue)
-                        StreamBox<HealthAndArmingCheckReport>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_events_unsubscribe_health_and_arming_checks(handle, subscription.value)
-                StreamBox<HealthAndArmingCheckReport>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_events_subscribe_health_and_arming_checks(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = HealthAndArmingCheckReport(mutableValue)
+                    mavsdk_events_health_and_arming_check_report_destroy(&mutableValue)
+                    StreamBox<HealthAndArmingCheckReport>.yield(userData, value)
+                }, userData)
+            return { mavsdk_events_unsubscribe_health_and_arming_checks($0, subscription) }
         }
     }
 
@@ -410,13 +389,15 @@ extension Events {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getHealthAndArmingChecksReport() throws(Failure) -> HealthAndArmingCheckReport {
-        var out = mavsdk_events_health_and_arming_check_report_t()
-        let cResult = mavsdk_events_get_health_and_arming_checks_report(handle, &out)
-        let value = HealthAndArmingCheckReport(out)
-        mavsdk_events_health_and_arming_check_report_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getHealthAndArmingChecksReport")
+        let returned = handle.use { raw in
+            var out = mavsdk_events_health_and_arming_check_report_t()
+            let cResult = mavsdk_events_get_health_and_arming_checks_report(raw, &out)
+            let value = HealthAndArmingCheckReport(out)
+            mavsdk_events_health_and_arming_check_report_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getHealthAndArmingChecksReport")
         }
         return value
     }

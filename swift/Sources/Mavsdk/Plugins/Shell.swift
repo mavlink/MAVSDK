@@ -11,19 +11,17 @@ import Foundation
 ///  SERIAL_CONTROL_DEV_SHELL. Callers can pass another SERIAL_CONTROL_DEV on
 ///  Send (and observe the device on Receive) when the same framing is used for
 ///  non-nsh serial bridges (for example TELEM2).
-public final class Shell: @unchecked Sendable {
-    let handle: mavsdk_shell_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Shell: Sendable {
+    let handle: NativeHandle<mavsdk_shell_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_shell_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_shell_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_shell_create($0) },
+            destroy: { mavsdk_shell_destroy($0) }
+        )
     }
 }
 
@@ -35,7 +33,7 @@ extension System {
     ///  Send (and observe the device on Receive) when the same framing is used for
     ///  non-nsh serial bridges (for example TELEM2).
     public var shell: Shell {
-        plugin(Shell.init(system:))
+        Shell(system: self)
     }
 }
 
@@ -68,8 +66,8 @@ extension Shell {
 
     /// A shell call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -77,7 +75,7 @@ extension Shell {
 
 extension Shell.Failure: CustomStringConvertible {
     public var description: String {
-        "Shell.\(method) failed: \(result)"
+        "Shell.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -134,9 +132,9 @@ extension Shell {
         public var device: Device
 
         public init(
-            data: String,
+            data: String = "",
 
-            device: Device
+            device: Device = .telem1
 
         ) {
             self.data = data
@@ -156,13 +154,14 @@ extension Shell {
         }
     }
 }
-
 extension Shell {
     /// Send a command line.
     public func send(command: String, device: Device) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_shell_send(handle, scope.cString(command), device.cValue)
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_shell_send(raw, scope.cString(command), device.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "send")
         }
@@ -172,28 +171,19 @@ extension Shell {
     ///
     ///  This subscription needs to be made before a command line is sent, otherwise, no response will be sent.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var receive: AsyncStream<Receive> {
-        AsyncStream { continuation in
-            let box = StreamBox<Receive>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_shell_subscribe_receive(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Receive(mutableValue)
-                        mavsdk_shell_receive_destroy(&mutableValue)
-                        StreamBox<Receive>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_shell_unsubscribe_receive(handle, subscription.value)
-                StreamBox<Receive>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_shell_subscribe_receive(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Receive(mutableValue)
+                    mavsdk_shell_receive_destroy(&mutableValue)
+                    StreamBox<Receive>.yield(userData, value)
+                }, userData)
+            return { mavsdk_shell_unsubscribe_receive($0, subscription) }
         }
     }
 

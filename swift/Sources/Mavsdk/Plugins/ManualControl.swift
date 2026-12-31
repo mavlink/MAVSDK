@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Enable manual control using e.g. a joystick or gamepad.
-public final class ManualControl: @unchecked Sendable {
-    let handle: mavsdk_manual_control_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct ManualControl: Sendable {
+    let handle: NativeHandle<mavsdk_manual_control_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_manual_control_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_manual_control_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_manual_control_create($0) },
+            destroy: { mavsdk_manual_control_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Enable manual control using e.g. a joystick or gamepad.
     public var manualControl: ManualControl {
-        plugin(ManualControl.init(system:))
+        ManualControl(system: self)
     }
 }
 
@@ -62,8 +60,8 @@ extension ManualControl {
 
     /// A manual_control call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -71,37 +69,32 @@ extension ManualControl {
 
 extension ManualControl.Failure: CustomStringConvertible {
     public var description: String {
-        "ManualControl.\(method) failed: \(result)"
+        "ManualControl.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
-
 extension ManualControl {
     /// Start position control using e.g. joystick input.
     ///
     ///  Requires manual control input to be sent regularly already.
     ///  Requires a valid position using e.g. GPS, external vision, or optical flow.
     ///
-    /// - Throws: ``ManualControl/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``ManualControl/Failure`` if it does not succeed.
     public func startPositionControl() async throws(ManualControl.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_manual_control_start_position_control_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "startPositionControl"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_manual_control_start_position_control_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "startPositionControl"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "startPositionControl") }
         try outcome.get()
     }
 
@@ -110,27 +103,23 @@ extension ManualControl {
     ///  Requires manual control input to be sent regularly already.
     ///  Does not require a  valid position e.g. GPS.
     ///
-    /// - Throws: ``ManualControl/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``ManualControl/Failure`` if it does not succeed.
     public func startAltitudeControl() async throws(ManualControl.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_manual_control_start_altitude_control_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "startAltitudeControl"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_manual_control_start_altitude_control_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "startAltitudeControl"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "startAltitudeControl") }
         try outcome.get()
     }
 
@@ -139,8 +128,9 @@ extension ManualControl {
     ///  The manual control input needs to be sent at a rate high enough to prevent
     ///  triggering of RC loss, a good minimum rate is 10 Hz.
     public func setManualControlInput(x: Float, y: Float, z: Float, r: Float) throws(Failure) {
-        let cResult = mavsdk_manual_control_set_manual_control_input(handle, x, y, z, r)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_manual_control_set_manual_control_input(raw, x, y, z, r))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setManualControlInput")
         }

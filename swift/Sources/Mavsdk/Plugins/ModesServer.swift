@@ -13,19 +13,17 @@ import Foundation
 ///  Once modes are set, this plugin also handles mode change requests
 ///  (MAV_CMD_DO_SET_STANDARD_MODE, MAV_CMD_DO_SET_MODE and SET_MODE) for those
 ///  modes, instead of the deprecated flight mode API of the ActionServer plugin.
-public final class ModesServer: @unchecked Sendable {
-    let handle: mavsdk_modes_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct ModesServer: Sendable {
+    let handle: NativeHandle<mavsdk_modes_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_modes_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_modes_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_modes_server_create($0) },
+            destroy: { mavsdk_modes_server_destroy($0) }
+        )
     }
 }
 
@@ -39,7 +37,7 @@ extension ServerComponent {
     ///  (MAV_CMD_DO_SET_STANDARD_MODE, MAV_CMD_DO_SET_MODE and SET_MODE) for those
     ///  modes, instead of the deprecated flight mode API of the ActionServer plugin.
     public var modesServer: ModesServer {
-        plugin(ModesServer.init(serverComponent:))
+        ModesServer(serverComponent: self)
     }
 }
 
@@ -70,8 +68,8 @@ extension ModesServer {
 
     /// A modes_server call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -79,7 +77,7 @@ extension ModesServer {
 
 extension ModesServer.Failure: CustomStringConvertible {
     public var description: String {
-        "ModesServer.\(method) failed: \(result)"
+        "ModesServer.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -124,17 +122,17 @@ extension ModesServer {
         public var isAutoMode: Bool
 
         public init(
-            name: String,
+            name: String = "",
 
-            customMode: UInt32,
+            customMode: UInt32 = 0,
 
-            isStandard: Bool,
+            isStandard: Bool = false,
 
-            isUserSelectable: Bool,
+            isUserSelectable: Bool = false,
 
-            isAdvanced: Bool,
+            isAdvanced: Bool = false,
 
-            isAutoMode: Bool
+            isAutoMode: Bool = false
 
         ) {
             self.name = name
@@ -166,7 +164,6 @@ extension ModesServer {
         }
     }
 }
-
 extension ModesServer {
     /// Set the modes the vehicle provides.
     ///
@@ -174,9 +171,12 @@ extension ModesServer {
     ///  From then on, mode change requests are handled by this plugin.
     public func setAvailableModes(modes: [Mode]) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_modes_server_set_available_modes(
-            handle, scope.constArray(modes.map { $0.toC(scope) }), modes.count)
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_modes_server_set_available_modes(
+                    raw, scope.constArray(modes.map { $0.toC(scope) }), modes.count))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setAvailableModes")
         }
@@ -188,28 +188,19 @@ extension ModesServer {
     ///  answered with RespondModeRequested. Until then, the ground station is
     ///  told that the request is in progress.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var modeRequested: AsyncStream<Mode> {
-        AsyncStream { continuation in
-            let box = StreamBox<Mode>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_modes_server_subscribe_mode_requested(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Mode(mutableValue)
-                        mavsdk_modes_server_mode_destroy(&mutableValue)
-                        StreamBox<Mode>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_modes_server_unsubscribe_mode_requested(handle, subscription.value)
-                StreamBox<Mode>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_modes_server_subscribe_mode_requested(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Mode(mutableValue)
+                    mavsdk_modes_server_mode_destroy(&mutableValue)
+                    StreamBox<Mode>.yield(userData, value)
+                }, userData)
+            return { mavsdk_modes_server_unsubscribe_mode_requested($0, subscription) }
         }
     }
 
@@ -219,8 +210,9 @@ extension ModesServer {
     ///  Otherwise the vehicle stays in its current mode, e.g. if it can't switch
     ///  to Position without GPS.
     public func respondModeRequested(modeFeedback: ModeFeedback) throws(Failure) {
-        let cResult = mavsdk_modes_server_respond_mode_requested(handle, modeFeedback.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_modes_server_respond_mode_requested(raw, modeFeedback.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "respondModeRequested")
         }
@@ -229,8 +221,10 @@ extension ModesServer {
     /// Set the mode the vehicle is in.
     public func setCurrentMode(name: String) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_modes_server_set_current_mode(handle, scope.cString(name))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_modes_server_set_current_mode(raw, scope.cString(name)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setCurrentMode")
         }

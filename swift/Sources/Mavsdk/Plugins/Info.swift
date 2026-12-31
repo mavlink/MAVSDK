@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Provide information about the hardware and/or software of a system.
-public final class Info: @unchecked Sendable {
-    let handle: mavsdk_info_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Info: Sendable {
+    let handle: NativeHandle<mavsdk_info_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_info_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_info_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_info_create($0) },
+            destroy: { mavsdk_info_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Provide information about the hardware and/or software of a system.
     public var info: Info {
-        plugin(Info.init(system:))
+        Info(system: self)
     }
 }
 
@@ -52,8 +50,8 @@ extension Info {
 
     /// A info call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -61,7 +59,7 @@ extension Info {
 
 extension Info.Failure: CustomStringConvertible {
     public var description: String {
-        "Info.\(method) failed: \(result)"
+        "Info.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -104,13 +102,13 @@ extension Info {
         public var durationSinceTakeoffMs: UInt32
 
         public init(
-            timeBootMs: UInt32,
+            timeBootMs: UInt32 = 0,
 
-            flightUid: UInt64,
+            flightUid: UInt64 = 0,
 
-            durationSinceArmingMs: UInt32,
+            durationSinceArmingMs: UInt32 = 0,
 
-            durationSinceTakeoffMs: UInt32
+            durationSinceTakeoffMs: UInt32 = 0
 
         ) {
             self.timeBootMs = timeBootMs
@@ -146,9 +144,9 @@ extension Info {
         public var legacyUid: UInt64
 
         public init(
-            hardwareUid: String,
+            hardwareUid: String = "",
 
-            legacyUid: UInt64
+            legacyUid: UInt64 = 0
 
         ) {
             self.hardwareUid = hardwareUid
@@ -182,13 +180,13 @@ extension Info {
         public var productName: String
 
         public init(
-            vendorId: Int32,
+            vendorId: Int32 = 0,
 
-            vendorName: String,
+            vendorName: String = "",
 
-            productId: Int32,
+            productId: Int32 = 0,
 
-            productName: String
+            productName: String = ""
 
         ) {
             self.vendorId = vendorId
@@ -244,29 +242,29 @@ extension Info {
         public var flightSwVersionType: FlightSoftwareVersionType
 
         public init(
-            flightSwMajor: Int32,
+            flightSwMajor: Int32 = 0,
 
-            flightSwMinor: Int32,
+            flightSwMinor: Int32 = 0,
 
-            flightSwPatch: Int32,
+            flightSwPatch: Int32 = 0,
 
-            flightSwVendorMajor: Int32,
+            flightSwVendorMajor: Int32 = 0,
 
-            flightSwVendorMinor: Int32,
+            flightSwVendorMinor: Int32 = 0,
 
-            flightSwVendorPatch: Int32,
+            flightSwVendorPatch: Int32 = 0,
 
-            osSwMajor: Int32,
+            osSwMajor: Int32 = 0,
 
-            osSwMinor: Int32,
+            osSwMinor: Int32 = 0,
 
-            osSwPatch: Int32,
+            osSwPatch: Int32 = 0,
 
-            flightSwGitHash: String,
+            flightSwGitHash: String = "",
 
-            osSwGitHash: String,
+            osSwGitHash: String = "",
 
-            flightSwVersionType: FlightSoftwareVersionType
+            flightSwVersionType: FlightSoftwareVersionType = .unknown
 
         ) {
             self.flightSwMajor = flightSwMajor
@@ -316,19 +314,20 @@ extension Info {
         }
     }
 }
-
 extension Info {
     /// Get the identification of the system.
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getIdentification() throws(Failure) -> Identification {
-        var out = mavsdk_info_identification_t()
-        let cResult = mavsdk_info_get_identification(handle, &out)
-        let value = Identification(out)
-        mavsdk_info_identification_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getIdentification")
+        let returned = handle.use { raw in
+            var out = mavsdk_info_identification_t()
+            let cResult = mavsdk_info_get_identification(raw, &out)
+            let value = Identification(out)
+            mavsdk_info_identification_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getIdentification")
         }
         return value
     }
@@ -337,13 +336,15 @@ extension Info {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getProduct() throws(Failure) -> Product {
-        var out = mavsdk_info_product_t()
-        let cResult = mavsdk_info_get_product(handle, &out)
-        let value = Product(out)
-        mavsdk_info_product_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getProduct")
+        let returned = handle.use { raw in
+            var out = mavsdk_info_product_t()
+            let cResult = mavsdk_info_get_product(raw, &out)
+            let value = Product(out)
+            mavsdk_info_product_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getProduct")
         }
         return value
     }
@@ -352,13 +353,15 @@ extension Info {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getVersion() throws(Failure) -> Version {
-        var out = mavsdk_info_version_t()
-        let cResult = mavsdk_info_get_version(handle, &out)
-        let value = Version(out)
-        mavsdk_info_version_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getVersion")
+        let returned = handle.use { raw in
+            var out = mavsdk_info_version_t()
+            let cResult = mavsdk_info_get_version(raw, &out)
+            let value = Version(out)
+            mavsdk_info_version_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getVersion")
         }
         return value
     }
@@ -367,40 +370,33 @@ extension Info {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getSpeedFactor() throws(Failure) -> Double {
-        var out = Double()
-        let cResult = mavsdk_info_get_speed_factor(handle, &out)
-        let value = out
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getSpeedFactor")
+        let returned = handle.use { raw in
+            var out = Double()
+            let cResult = mavsdk_info_get_speed_factor(raw, &out)
+            let value = out
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getSpeedFactor")
         }
         return value
     }
 
     /// Subscribe to 'flight information' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var flightInformation: AsyncStream<FlightInfo> {
-        AsyncStream { continuation in
-            let box = StreamBox<FlightInfo>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_info_subscribe_flight_information(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = FlightInfo(mutableValue)
-                        mavsdk_info_flight_info_destroy(&mutableValue)
-                        StreamBox<FlightInfo>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_info_unsubscribe_flight_information(handle, subscription.value)
-                StreamBox<FlightInfo>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_info_subscribe_flight_information(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = FlightInfo(mutableValue)
+                    mavsdk_info_flight_info_destroy(&mutableValue)
+                    StreamBox<FlightInfo>.yield(userData, value)
+                }, userData)
+            return { mavsdk_info_unsubscribe_flight_information($0, subscription) }
         }
     }
 

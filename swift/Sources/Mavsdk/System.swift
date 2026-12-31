@@ -1,196 +1,168 @@
 import CMavsdk
 import Foundation
 
-/// A MAVLink system — typically a drone.
+/// A MAVLink system, typically a drone.
 ///
-/// Plugins are reached as properties, each created on first use and reused
-/// afterwards, so `drone.telemetry` refers to the same instance every time and
-/// subscriptions taken from it share one underlying MAVSDK plugin:
+/// Plugins are properties. They are created on first use and live as long as the
+/// ``Mavsdk`` they belong to, so what one `drone.offboard` sets is still there
+/// for the next one:
 ///
 /// ```swift
-/// try await drone.action.arm()
-/// for await position in drone.telemetry.position { ... }
+/// try drone.offboard.setVelocityNed(velocityNedYaw: .init())
+/// try await drone.offboard.start()
 /// ```
-public final class System: @unchecked Sendable {
-    let handle: mavsdk_system_t
+public struct System: Sendable, Hashable {
+    let handle: NativeHandle<mavsdk_system_t>
+    let mavsdk: Mavsdk
 
-    /// Keeps the owning instance alive: a system handle is only meaningful for
-    /// as long as the `Mavsdk` that produced it exists.
-    private let mavsdk: Mavsdk
-
-    private var plugins: [ObjectIdentifier: Weak<AnyObject>] = [:]
-    private let pluginLock = NSLock()
-
-    init(handle: mavsdk_system_t, mavsdk: Mavsdk) {
-        self.handle = handle
-        self.mavsdk = mavsdk
+    public static func == (lhs: System, rhs: System) -> Bool {
+        lhs.handle === rhs.handle
     }
 
-    deinit {
-        // Plugins hold a reference back to this system, so by the time deinit
-        // runs they have all been released and their handles destroyed.
-        mavsdk_system_destroy(handle)
-    }
-
-    /// Returns the plugin of the given type, creating it on first access.
-    func plugin<Plugin: AnyObject>(_ make: (System) -> Plugin) -> Plugin {
-        pluginLock.lock()
-        defer { pluginLock.unlock() }
-
-        let key = ObjectIdentifier(Plugin.self)
-        if let existing = plugins[key]?.value as? Plugin {
-            return existing
-        }
-        let created = make(self)
-        plugins[key] = Weak(created)
-        return created
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(ObjectIdentifier(handle))
     }
 
     // MARK: - Queries
 
+    // Once the `Mavsdk` is closed, these answer as for a system that was never
+    // connected.
+
     public var hasAutopilot: Bool {
-        mavsdk_system_has_autopilot(handle)
+        handle.use { mavsdk_system_has_autopilot($0) } ?? false
     }
 
     public var isStandalone: Bool {
-        mavsdk_system_is_standalone(handle)
+        handle.use { mavsdk_system_is_standalone($0) } ?? false
     }
 
     /// Whether the system has a camera. Pass `nil` to ask about any camera.
     public func hasCamera(id: Int32? = nil) -> Bool {
-        mavsdk_system_has_camera(handle, id ?? -1)
+        handle.use { mavsdk_system_has_camera($0, id ?? -1) } ?? false
     }
 
     public var hasGimbal: Bool {
-        mavsdk_system_has_gimbal(handle)
+        handle.use { mavsdk_system_has_gimbal($0) } ?? false
     }
 
     public var isConnected: Bool {
-        mavsdk_system_is_connected(handle)
+        handle.use { mavsdk_system_is_connected($0) } ?? false
     }
 
     public var systemID: UInt32 {
-        mavsdk_system_get_system_id(handle)
+        handle.use { mavsdk_system_get_system_id($0) } ?? 0
     }
 
     public var componentIDs: [UInt8] {
-        var count = 0
-        guard let ids = mavsdk_system_component_ids(handle, &count) else { return [] }
-        defer { mavsdk_system_free_component_ids(ids) }
-        return Array(UnsafeBufferPointer(start: ids, count: count))
+        handle.use { raw in
+            var count = 0
+            guard let ids = mavsdk_system_component_ids(raw, &count) else { return [] }
+            defer { mavsdk_system_free_component_ids(ids) }
+            return Array(UnsafeBufferPointer(start: ids, count: count))
+        } ?? []
     }
 
     public var autopilotType: Autopilot {
-        Autopilot(mavsdk_system_autopilot_type(handle))
+        handle.use { Autopilot(mavsdk_system_autopilot_type($0)) } ?? .unknown
     }
 
     public var vehicleType: Vehicle {
-        Vehicle(mavsdk_system_vehicle_type(handle))
+        handle.use { Vehicle(mavsdk_system_vehicle_type($0)) } ?? .unknown
     }
 
+    // MARK: - Time synchronisation
+
     public func enableTimesync() {
-        mavsdk_system_enable_timesync(handle)
+        handle.use { mavsdk_system_enable_timesync($0) }
+    }
+
+    /// The state of the time synchronisation, see ``enableTimesync()``.
+    public func currentTimesyncStatus() -> TimesyncStatus {
+        handle.use { TimesyncStatus(mavsdk_system_timesync_status($0)) } ?? TimesyncStatus()
+    }
+
+    /// The state of the time synchronisation, for every answer of the system and
+    /// when it disconnects.
+    public var timesyncStatus: AsyncStream<TimesyncStatus> {
+        handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_system_subscribe_timesync_status(
+                raw,
+                { status, userData in StreamBox.yield(userData, TimesyncStatus(status)) },
+                userData
+            )
+            return { mavsdk_system_unsubscribe_timesync_status($0, subscription) }
+        }
     }
 
     // MARK: - Subscriptions
 
     /// Connection state, emitted whenever it changes.
     public var connectionState: AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let box = StreamBox<Bool>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_system_subscribe_is_connected(
-                    handle,
-                    { isConnected, userData in
-                        StreamBox<Bool>.borrow(userData)?.yield(isConnected)
-                    },
-                    userData.value
-                )
+        handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_system_subscribe_is_connected(
+                raw,
+                { isConnected, userData in StreamBox.yield(userData, isConnected) },
+                userData
             )
-            continuation.onTermination = { [self] _ in
-                mavsdk_system_unsubscribe_is_connected(handle, subscription.value)
-                StreamBox<Bool>.release(userData.value)
-            }
+            return { mavsdk_system_unsubscribe_is_connected($0, subscription) }
         }
     }
 
     /// Components as they are discovered.
     public var discoveredComponents: AsyncStream<ComponentType> {
-        AsyncStream { continuation in
-            let box = StreamBox<ComponentType>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_system_subscribe_component_discovered(
-                    handle,
-                    { componentType, userData in
-                        StreamBox<ComponentType>.borrow(userData)?
-                            .yield(ComponentType(componentType))
-                    },
-                    userData.value
-                )
+        handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_system_subscribe_component_discovered(
+                raw,
+                { type, userData in StreamBox.yield(userData, ComponentType(type)) },
+                userData
             )
-            continuation.onTermination = { [self] _ in
-                mavsdk_system_unsubscribe_component_discovered(handle, subscription.value)
-                StreamBox<ComponentType>.release(userData.value)
-            }
+            return { mavsdk_system_unsubscribe_component_discovered($0, subscription) }
         }
     }
 
     /// Components as they are discovered, with their component ID.
     public var discoveredComponentsWithID: AsyncStream<(ComponentType, UInt8)> {
-        AsyncStream { continuation in
-            let box = StreamBox<(ComponentType, UInt8)>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_system_subscribe_component_discovered_id(
-                    handle,
-                    { componentType, componentID, userData in
-                        StreamBox<(ComponentType, UInt8)>.borrow(userData)?
-                            .yield((ComponentType(componentType), componentID))
-                    },
-                    userData.value
-                )
+        handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_system_subscribe_component_discovered_id(
+                raw,
+                { type, id, userData in StreamBox.yield(userData, (ComponentType(type), id)) },
+                userData
             )
-            continuation.onTermination = { [self] _ in
-                mavsdk_system_unsubscribe_component_discovered_id(handle, subscription.value)
-                StreamBox<(ComponentType, UInt8)>.release(userData.value)
-            }
+            return { mavsdk_system_unsubscribe_component_discovered_id($0, subscription) }
         }
+    }
+}
+
+/// The state of the time synchronisation with a ``System``.
+///
+/// The time of the autopilot is the local time plus `offsetNs`.
+public struct TimesyncStatus: Sendable, Equatable {
+    public var synced = false
+    public var offsetNs: Int64 = 0
+    public var rttNs: Int64 = 0
+
+    public init() {}
+
+    init(_ c: mavsdk_timesync_status_t) {
+        synced = c.synced
+        offsetNs = c.offset_ns
+        rttNs = c.rtt_ns
     }
 }
 
 /// A server-side component, used by the `*Server` plugins to answer requests
 /// rather than send them.
-public final class ServerComponent: @unchecked Sendable {
-    let handle: mavsdk_server_component_t
+///
+/// As for ``System``, its plugins live as long as the ``Mavsdk``.
+public struct ServerComponent: Sendable, Hashable {
+    let handle: NativeHandle<mavsdk_server_component_t>
+    let mavsdk: Mavsdk
 
-    /// Keeps the owning instance alive; the handle belongs to it.
-    private let mavsdk: Mavsdk
-
-    private var plugins: [ObjectIdentifier: Weak<AnyObject>] = [:]
-    private let pluginLock = NSLock()
-
-    init(handle: mavsdk_server_component_t, mavsdk: Mavsdk) {
-        self.handle = handle
-        self.mavsdk = mavsdk
+    public static func == (lhs: ServerComponent, rhs: ServerComponent) -> Bool {
+        lhs.handle === rhs.handle
     }
 
-    deinit {
-        mavsdk_server_component_destroy(handle)
-    }
-
-    /// Returns the plugin of the given type, creating it on first access.
-    func plugin<Plugin: AnyObject>(_ make: (ServerComponent) -> Plugin) -> Plugin {
-        pluginLock.lock()
-        defer { pluginLock.unlock() }
-
-        let key = ObjectIdentifier(Plugin.self)
-        if let existing = plugins[key]?.value as? Plugin {
-            return existing
-        }
-        let created = make(self)
-        plugins[key] = Weak(created)
-        return created
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(ObjectIdentifier(handle))
     }
 }

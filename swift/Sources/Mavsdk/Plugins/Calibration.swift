@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Enable to calibrate sensors of a drone such as gyro, accelerometer, and magnetometer.
-public final class Calibration: @unchecked Sendable {
-    let handle: mavsdk_calibration_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Calibration: Sendable {
+    let handle: NativeHandle<mavsdk_calibration_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_calibration_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_calibration_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_calibration_create($0) },
+            destroy: { mavsdk_calibration_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Enable to calibrate sensors of a drone such as gyro, accelerometer, and magnetometer.
     public var calibration: Calibration {
-        plugin(Calibration.init(system:))
+        Calibration(system: self)
     }
 }
 
@@ -68,8 +66,8 @@ extension Calibration {
 
     /// A calibration call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -77,7 +75,7 @@ extension Calibration {
 
 extension Calibration.Failure: CustomStringConvertible {
     public var description: String {
-        "Calibration.\(method) failed: \(result)"
+        "Calibration.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -98,15 +96,15 @@ extension Calibration {
         public var awaitingConfirmation: Bool
 
         public init(
-            hasProgress: Bool,
+            hasProgress: Bool = false,
 
-            progress: Float,
+            progress: Float = .nan,
 
-            hasStatusText: Bool,
+            hasStatusText: Bool = false,
 
-            statusText: String,
+            statusText: String = "",
 
-            awaitingConfirmation: Bool
+            awaitingConfirmation: Bool = false
 
         ) {
             self.hasProgress = hasProgress
@@ -135,17 +133,19 @@ extension Calibration {
         }
     }
 }
-
 extension Calibration {
     /// Perform gyro calibration.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``Calibration/Failure`` if it fails.
+    /// finishes, or throws ``Calibration/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func calibrateGyro() -> AsyncThrowingStream<ProgressData, Swift.Error> {
-        AsyncThrowingStream { continuation in
-            let box = ThrowingStreamBox<ProgressData>(continuation, keepAlive: self)
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "calibrateGyro")
+        ) { raw, userData in
             mavsdk_calibration_calibrate_gyro_async(
-                handle,
+                raw,
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressData(mutableValue)
@@ -158,24 +158,25 @@ extension Calibration {
                                 ? nil
                                 : Failure(result: result, method: "calibrateGyro")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressData>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressData>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
     /// Perform accelerometer calibration.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``Calibration/Failure`` if it fails.
+    /// finishes, or throws ``Calibration/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func calibrateAccelerometer() -> AsyncThrowingStream<ProgressData, Swift.Error> {
-        AsyncThrowingStream { continuation in
-            let box = ThrowingStreamBox<ProgressData>(continuation, keepAlive: self)
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "calibrateAccelerometer")
+        ) { raw, userData in
             mavsdk_calibration_calibrate_accelerometer_async(
-                handle,
+                raw,
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressData(mutableValue)
@@ -188,24 +189,25 @@ extension Calibration {
                                 ? nil
                                 : Failure(result: result, method: "calibrateAccelerometer")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressData>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressData>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
     /// Perform magnetometer calibration.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``Calibration/Failure`` if it fails.
+    /// finishes, or throws ``Calibration/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func calibrateMagnetometer() -> AsyncThrowingStream<ProgressData, Swift.Error> {
-        AsyncThrowingStream { continuation in
-            let box = ThrowingStreamBox<ProgressData>(continuation, keepAlive: self)
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "calibrateMagnetometer")
+        ) { raw, userData in
             mavsdk_calibration_calibrate_magnetometer_async(
-                handle,
+                raw,
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressData(mutableValue)
@@ -218,24 +220,25 @@ extension Calibration {
                                 ? nil
                                 : Failure(result: result, method: "calibrateMagnetometer")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressData>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressData>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
     /// Perform board level horizon calibration.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``Calibration/Failure`` if it fails.
+    /// finishes, or throws ``Calibration/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func calibrateLevelHorizon() -> AsyncThrowingStream<ProgressData, Swift.Error> {
-        AsyncThrowingStream { continuation in
-            let box = ThrowingStreamBox<ProgressData>(continuation, keepAlive: self)
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "calibrateLevelHorizon")
+        ) { raw, userData in
             mavsdk_calibration_calibrate_level_horizon_async(
-                handle,
+                raw,
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressData(mutableValue)
@@ -248,24 +251,25 @@ extension Calibration {
                                 ? nil
                                 : Failure(result: result, method: "calibrateLevelHorizon")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressData>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressData>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
     /// Perform gimbal accelerometer calibration.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``Calibration/Failure`` if it fails.
+    /// finishes, or throws ``Calibration/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func calibrateGimbalAccelerometer() -> AsyncThrowingStream<ProgressData, Swift.Error> {
-        AsyncThrowingStream { continuation in
-            let box = ThrowingStreamBox<ProgressData>(continuation, keepAlive: self)
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "calibrateGimbalAccelerometer")
+        ) { raw, userData in
             mavsdk_calibration_calibrate_gimbal_accelerometer_async(
-                handle,
+                raw,
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressData(mutableValue)
@@ -278,19 +282,18 @@ extension Calibration {
                                 ? nil
                                 : Failure(result: result, method: "calibrateGimbalAccelerometer")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressData>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressData>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
     /// Cancel ongoing calibration process.
     public func cancel() throws(Failure) {
-        let cResult = mavsdk_calibration_cancel(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_calibration_cancel(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "cancel")
         }
@@ -303,8 +306,9 @@ extension Calibration {
     ///
     ///  Not used for PX4, which detects the vehicle position by itself. Returns 'Unsupported' there.
     public func confirmVehiclePosition() throws(Failure) {
-        let cResult = mavsdk_calibration_confirm_vehicle_position(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_calibration_confirm_vehicle_position(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "confirmVehiclePosition")
         }

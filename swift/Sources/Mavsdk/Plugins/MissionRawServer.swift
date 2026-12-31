@@ -7,19 +7,17 @@ import Foundation
 
 /// Acts as a vehicle and receives incoming missions from GCS (in raw MAVLINK format).
 ///  Provides current mission item state, so the server can progress through missions.
-public final class MissionRawServer: @unchecked Sendable {
-    let handle: mavsdk_mission_raw_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct MissionRawServer: Sendable {
+    let handle: NativeHandle<mavsdk_mission_raw_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_mission_raw_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_mission_raw_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_mission_raw_server_create($0) },
+            destroy: { mavsdk_mission_raw_server_destroy($0) }
+        )
     }
 }
 
@@ -27,7 +25,7 @@ extension ServerComponent {
     /// Acts as a vehicle and receives incoming missions from GCS (in raw MAVLINK format).
     ///  Provides current mission item state, so the server can progress through missions.
     public var missionRawServer: MissionRawServer {
-        plugin(MissionRawServer.init(serverComponent:))
+        MissionRawServer(serverComponent: self)
     }
 }
 
@@ -72,8 +70,8 @@ extension MissionRawServer {
 
     /// A mission_raw_server call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -81,7 +79,7 @@ extension MissionRawServer {
 
 extension MissionRawServer.Failure: CustomStringConvertible {
     public var description: String {
-        "MissionRawServer.\(method) failed: \(result)"
+        "MissionRawServer.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -116,31 +114,31 @@ extension MissionRawServer {
         public var missionType: UInt32
 
         public init(
-            seq: UInt32,
+            seq: UInt32 = 0,
 
-            frame: UInt32,
+            frame: UInt32 = 0,
 
-            command: UInt32,
+            command: UInt32 = 0,
 
-            current: UInt32,
+            current: UInt32 = 0,
 
-            autocontinue: UInt32,
+            autocontinue: UInt32 = 0,
 
-            param1: Float,
+            param1: Float = 0,
 
-            param2: Float,
+            param2: Float = 0,
 
-            param3: Float,
+            param3: Float = 0,
 
-            param4: Float,
+            param4: Float = 0,
 
-            x: Int32,
+            x: Int32 = 0,
 
-            y: Int32,
+            y: Int32 = 0,
 
-            z: Float,
+            z: Float = 0,
 
-            missionType: UInt32
+            missionType: UInt32 = 0
 
         ) {
             self.seq = seq
@@ -231,9 +229,9 @@ extension MissionRawServer {
         public var total: Int32
 
         public init(
-            current: Int32,
+            current: Int32 = 0,
 
-            total: Int32
+            total: Int32 = 0
 
         ) {
             self.current = current
@@ -253,90 +251,63 @@ extension MissionRawServer {
         }
     }
 }
-
 extension MissionRawServer {
     /// Subscribe to when a new mission is uploaded (asynchronous).
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var incomingMission: AsyncStream<MissionPlan> {
-        AsyncStream { continuation in
-            let box = StreamBox<MissionPlan>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_mission_raw_server_subscribe_incoming_mission(
-                    handle,
-                    { _, cValue, userData in
-                        var mutableValue = cValue
-                        let value = MissionPlan(mutableValue)
-                        mavsdk_mission_raw_server_mission_plan_destroy(&mutableValue)
-                        StreamBox<MissionPlan>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_mission_raw_server_unsubscribe_incoming_mission(handle, subscription.value)
-                StreamBox<MissionPlan>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_mission_raw_server_subscribe_incoming_mission(
+                raw,
+                { _, cValue, userData in
+                    var mutableValue = cValue
+                    let value = MissionPlan(mutableValue)
+                    mavsdk_mission_raw_server_mission_plan_destroy(&mutableValue)
+                    StreamBox<MissionPlan>.yield(userData, value)
+                }, userData)
+            return { mavsdk_mission_raw_server_unsubscribe_incoming_mission($0, subscription) }
         }
     }
 
     /// Subscribe to when a new current item is set
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var currentItemChanged: AsyncStream<MissionItem> {
-        AsyncStream { continuation in
-            let box = StreamBox<MissionItem>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_mission_raw_server_subscribe_current_item_changed(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = MissionItem(mutableValue)
-                        mavsdk_mission_raw_server_mission_item_destroy(&mutableValue)
-                        StreamBox<MissionItem>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_mission_raw_server_unsubscribe_current_item_changed(
-                    handle, subscription.value)
-                StreamBox<MissionItem>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_mission_raw_server_subscribe_current_item_changed(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = MissionItem(mutableValue)
+                    mavsdk_mission_raw_server_mission_item_destroy(&mutableValue)
+                    StreamBox<MissionItem>.yield(userData, value)
+                }, userData)
+            return { mavsdk_mission_raw_server_unsubscribe_current_item_changed($0, subscription) }
         }
     }
 
     /// Set Current item as completed
     public func setCurrentItemComplete() {
-        mavsdk_mission_raw_server_set_current_item_complete(handle)
+        handle.use { raw in
+            mavsdk_mission_raw_server_set_current_item_complete(raw)
+        }
     }
 
     /// Subscribe when a MISSION_CLEAR_ALL is received
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var clearAll: AsyncStream<UInt32> {
-        AsyncStream { continuation in
-            let box = StreamBox<UInt32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_mission_raw_server_subscribe_clear_all(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<UInt32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_mission_raw_server_unsubscribe_clear_all(handle, subscription.value)
-                StreamBox<UInt32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_mission_raw_server_subscribe_clear_all(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<UInt32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_mission_raw_server_unsubscribe_clear_all($0, subscription) }
         }
     }
 

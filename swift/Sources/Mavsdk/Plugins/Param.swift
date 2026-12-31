@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Provide raw access to get and set parameters.
-public final class Param: @unchecked Sendable {
-    let handle: mavsdk_param_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Param: Sendable {
+    let handle: NativeHandle<mavsdk_param_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_param_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_param_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_param_create($0) },
+            destroy: { mavsdk_param_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Provide raw access to get and set parameters.
     public var param: Param {
-        plugin(Param.init(system:))
+        Param(system: self)
     }
 }
 
@@ -78,8 +76,8 @@ extension Param {
 
     /// A param call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -87,7 +85,7 @@ extension Param {
 
 extension Param.Failure: CustomStringConvertible {
     public var description: String {
-        "Param.\(method) failed: \(result)"
+        "Param.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -122,13 +120,13 @@ extension Param {
         public var hasDefaultValue: Bool
 
         public init(
-            name: String,
+            name: String = "",
 
-            value: Int32,
+            value: Int32 = 0,
 
-            defaultValue: Int32,
+            defaultValue: Int32 = 0,
 
-            hasDefaultValue: Bool
+            hasDefaultValue: Bool = false
 
         ) {
             self.name = name
@@ -168,13 +166,13 @@ extension Param {
         public var hasDefaultValue: Bool
 
         public init(
-            name: String,
+            name: String = "",
 
-            value: Float,
+            value: Float = 0,
 
-            defaultValue: Float,
+            defaultValue: Float = 0,
 
-            hasDefaultValue: Bool
+            hasDefaultValue: Bool = false
 
         ) {
             self.name = name
@@ -210,9 +208,9 @@ extension Param {
         public var value: String
 
         public init(
-            name: String,
+            name: String = "",
 
-            value: String
+            value: String = ""
 
         ) {
             self.name = name
@@ -278,7 +276,6 @@ extension Param {
         }
     }
 }
-
 extension Param {
     /// Get an int parameter.
     ///
@@ -287,12 +284,15 @@ extension Param {
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getParamInt(name: String) throws(Failure) -> Int32 {
         let scope = CScope()
-        var out = Int32()
-        let cResult = mavsdk_param_get_param_int(handle, scope.cString(name), &out)
-        let value = out
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getParamInt")
+        defer { scope.free() }
+        let returned = handle.use { raw in
+            var out = Int32()
+            let cResult = mavsdk_param_get_param_int(raw, scope.cString(name), &out)
+            let value = out
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getParamInt")
         }
         return value
     }
@@ -302,8 +302,10 @@ extension Param {
     ///  If the type is wrong, the result will be `WRONG_TYPE`.
     public func setParamInt(name: String, value: Int32) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_param_set_param_int(handle, scope.cString(name), value)
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_param_set_param_int(raw, scope.cString(name), value))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setParamInt")
         }
@@ -316,12 +318,15 @@ extension Param {
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getParamFloat(name: String) throws(Failure) -> Float {
         let scope = CScope()
-        var out = Float()
-        let cResult = mavsdk_param_get_param_float(handle, scope.cString(name), &out)
-        let value = out
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getParamFloat")
+        defer { scope.free() }
+        let returned = handle.use { raw in
+            var out = Float()
+            let cResult = mavsdk_param_get_param_float(raw, scope.cString(name), &out)
+            let value = out
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getParamFloat")
         }
         return value
     }
@@ -331,8 +336,10 @@ extension Param {
     ///  If the type is wrong, the result will be `WRONG_TYPE`.
     public func setParamFloat(name: String, value: Float) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_param_set_param_float(handle, scope.cString(name), value)
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_param_set_param_float(raw, scope.cString(name), value))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setParamFloat")
         }
@@ -345,13 +352,16 @@ extension Param {
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getParamCustom(name: String) throws(Failure) -> String {
         let scope = CScope()
-        var out = UnsafeMutablePointer<CChar>?(nil)
-        let cResult = mavsdk_param_get_param_custom(handle, scope.cString(name), &out)
-        let value = String(mavsdk: out)
-        mavsdk_param_string_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getParamCustom")
+        defer { scope.free() }
+        let returned = handle.use { raw in
+            var out = UnsafeMutablePointer<CChar>?(nil)
+            let cResult = mavsdk_param_get_param_custom(raw, scope.cString(name), &out)
+            let value = String(mavsdk: out)
+            mavsdk_param_string_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getParamCustom")
         }
         return value
     }
@@ -361,9 +371,10 @@ extension Param {
     ///  If the type is wrong, the result will be `WRONG_TYPE`.
     public func setParamCustom(name: String, value: String) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_param_set_param_custom(
-            handle, scope.cString(name), scope.cString(value))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_param_set_param_custom(raw, scope.cString(name), scope.cString(value)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setParamCustom")
         }
@@ -373,11 +384,13 @@ extension Param {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getAllParams() -> AllParams {
-        var out = mavsdk_param_all_params_t()
-        mavsdk_param_get_all_params(handle, &out)
-        let value = AllParams(out)
-        mavsdk_param_all_params_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_param_all_params_t()
+            mavsdk_param_get_all_params(raw, &out)
+            let value = AllParams(out)
+            mavsdk_param_all_params_destroy(&out)
+            return value
+        } ?? AllParams()
     }
 
     /// Select component ID of parameter component to talk to and param protocol version.
@@ -386,8 +399,9 @@ extension Param {
     public func selectComponent(
         componentId: Int32, protocolVersion: ProtocolVersion
     ) throws(Failure) {
-        let cResult = mavsdk_param_select_component(handle, componentId, protocolVersion.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_param_select_component(raw, componentId, protocolVersion.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "selectComponent")
         }
@@ -399,8 +413,9 @@ extension Param {
     ///  if they have not changed. After clearing the cache, the next GetAllParams
     ///  downloads all parameters from the vehicle again.
     public func clearCache() throws(Failure) {
-        let cResult = mavsdk_param_clear_cache(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_param_clear_cache(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "clearCache")
         }

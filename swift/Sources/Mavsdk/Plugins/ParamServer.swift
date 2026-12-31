@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Provide raw access to retrieve and provide server parameters.
-public final class ParamServer: @unchecked Sendable {
-    let handle: mavsdk_param_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct ParamServer: Sendable {
+    let handle: NativeHandle<mavsdk_param_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_param_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_param_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_param_server_create($0) },
+            destroy: { mavsdk_param_server_destroy($0) }
+        )
     }
 }
 
 extension ServerComponent {
     /// Provide raw access to retrieve and provide server parameters.
     public var paramServer: ParamServer {
-        plugin(ParamServer.init(serverComponent:))
+        ParamServer(serverComponent: self)
     }
 }
 
@@ -60,8 +58,8 @@ extension ParamServer {
 
     /// A param_server call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -69,7 +67,7 @@ extension ParamServer {
 
 extension ParamServer.Failure: CustomStringConvertible {
     public var description: String {
-        "ParamServer.\(method) failed: \(result)"
+        "ParamServer.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -82,9 +80,9 @@ extension ParamServer {
         public var value: Int32
 
         public init(
-            name: String,
+            name: String = "",
 
-            value: Int32
+            value: Int32 = 0
 
         ) {
             self.name = name
@@ -114,9 +112,9 @@ extension ParamServer {
         public var value: Float
 
         public init(
-            name: String,
+            name: String = "",
 
-            value: Float
+            value: Float = 0
 
         ) {
             self.name = name
@@ -146,9 +144,9 @@ extension ParamServer {
         public var value: String
 
         public init(
-            name: String,
+            name: String = "",
 
-            value: String
+            value: String = ""
 
         ) {
             self.name = name
@@ -214,7 +212,6 @@ extension ParamServer {
         }
     }
 }
-
 extension ParamServer {
     /// Set param protocol.
     ///
@@ -222,8 +219,9 @@ extension ParamServer {
     ///
     ///  Note that camera definition files are meant to implement/use the extended protocol.
     public func setProtocol(extendedProtocol: Bool) throws(Failure) {
-        let cResult = mavsdk_param_server_set_protocol(handle, extendedProtocol)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_param_server_set_protocol(raw, extendedProtocol))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setProtocol")
         }
@@ -236,12 +234,15 @@ extension ParamServer {
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func retrieveParamInt(name: String) throws(Failure) -> Int32 {
         let scope = CScope()
-        var out = Int32()
-        let cResult = mavsdk_param_server_retrieve_param_int(handle, scope.cString(name), &out)
-        let value = out
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "retrieveParamInt")
+        defer { scope.free() }
+        let returned = handle.use { raw in
+            var out = Int32()
+            let cResult = mavsdk_param_server_retrieve_param_int(raw, scope.cString(name), &out)
+            let value = out
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "retrieveParamInt")
         }
         return value
     }
@@ -256,8 +257,10 @@ extension ParamServer {
     ///  and announces the change to connected clients.
     public func provideParamInt(name: String, value: Int32) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_param_server_provide_param_int(handle, scope.cString(name), value)
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_param_server_provide_param_int(raw, scope.cString(name), value))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "provideParamInt")
         }
@@ -270,12 +273,15 @@ extension ParamServer {
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func retrieveParamFloat(name: String) throws(Failure) -> Float {
         let scope = CScope()
-        var out = Float()
-        let cResult = mavsdk_param_server_retrieve_param_float(handle, scope.cString(name), &out)
-        let value = out
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "retrieveParamFloat")
+        defer { scope.free() }
+        let returned = handle.use { raw in
+            var out = Float()
+            let cResult = mavsdk_param_server_retrieve_param_float(raw, scope.cString(name), &out)
+            let value = out
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "retrieveParamFloat")
         }
         return value
     }
@@ -290,8 +296,10 @@ extension ParamServer {
     ///  and announces the change to connected clients.
     public func provideParamFloat(name: String, value: Float) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_param_server_provide_param_float(handle, scope.cString(name), value)
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_param_server_provide_param_float(raw, scope.cString(name), value))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "provideParamFloat")
         }
@@ -304,13 +312,16 @@ extension ParamServer {
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func retrieveParamCustom(name: String) throws(Failure) -> String {
         let scope = CScope()
-        var out = UnsafeMutablePointer<CChar>?(nil)
-        let cResult = mavsdk_param_server_retrieve_param_custom(handle, scope.cString(name), &out)
-        let value = String(mavsdk: out)
-        mavsdk_param_server_string_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "retrieveParamCustom")
+        defer { scope.free() }
+        let returned = handle.use { raw in
+            var out = UnsafeMutablePointer<CChar>?(nil)
+            let cResult = mavsdk_param_server_retrieve_param_custom(raw, scope.cString(name), &out)
+            let value = String(mavsdk: out)
+            mavsdk_param_server_string_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "retrieveParamCustom")
         }
         return value
     }
@@ -325,9 +336,12 @@ extension ParamServer {
     ///  and announces the change to connected clients.
     public func provideParamCustom(name: String, value: String) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_param_server_provide_param_custom(
-            handle, scope.cString(name), scope.cString(value))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_param_server_provide_param_custom(
+                    raw, scope.cString(name), scope.cString(value)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "provideParamCustom")
         }
@@ -337,91 +351,66 @@ extension ParamServer {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func retrieveAllParams() -> AllParams {
-        var out = mavsdk_param_server_all_params_t()
-        mavsdk_param_server_retrieve_all_params(handle, &out)
-        let value = AllParams(out)
-        mavsdk_param_server_all_params_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_param_server_all_params_t()
+            mavsdk_param_server_retrieve_all_params(raw, &out)
+            let value = AllParams(out)
+            mavsdk_param_server_all_params_destroy(&out)
+            return value
+        } ?? AllParams()
     }
 
     /// Subscribe to changed int param.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var changedParamInt: AsyncStream<IntParam> {
-        AsyncStream { continuation in
-            let box = StreamBox<IntParam>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_param_server_subscribe_changed_param_int(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = IntParam(mutableValue)
-                        mavsdk_param_server_int_param_destroy(&mutableValue)
-                        StreamBox<IntParam>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_param_server_unsubscribe_changed_param_int(handle, subscription.value)
-                StreamBox<IntParam>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_param_server_subscribe_changed_param_int(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = IntParam(mutableValue)
+                    mavsdk_param_server_int_param_destroy(&mutableValue)
+                    StreamBox<IntParam>.yield(userData, value)
+                }, userData)
+            return { mavsdk_param_server_unsubscribe_changed_param_int($0, subscription) }
         }
     }
 
     /// Subscribe to changed float param.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var changedParamFloat: AsyncStream<FloatParam> {
-        AsyncStream { continuation in
-            let box = StreamBox<FloatParam>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_param_server_subscribe_changed_param_float(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = FloatParam(mutableValue)
-                        mavsdk_param_server_float_param_destroy(&mutableValue)
-                        StreamBox<FloatParam>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_param_server_unsubscribe_changed_param_float(handle, subscription.value)
-                StreamBox<FloatParam>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_param_server_subscribe_changed_param_float(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = FloatParam(mutableValue)
+                    mavsdk_param_server_float_param_destroy(&mutableValue)
+                    StreamBox<FloatParam>.yield(userData, value)
+                }, userData)
+            return { mavsdk_param_server_unsubscribe_changed_param_float($0, subscription) }
         }
     }
 
     /// Subscribe to changed custom param.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var changedParamCustom: AsyncStream<CustomParam> {
-        AsyncStream { continuation in
-            let box = StreamBox<CustomParam>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_param_server_subscribe_changed_param_custom(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = CustomParam(mutableValue)
-                        mavsdk_param_server_custom_param_destroy(&mutableValue)
-                        StreamBox<CustomParam>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_param_server_unsubscribe_changed_param_custom(handle, subscription.value)
-                StreamBox<CustomParam>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_param_server_subscribe_changed_param_custom(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = CustomParam(mutableValue)
+                    mavsdk_param_server_custom_param_destroy(&mutableValue)
+                    StreamBox<CustomParam>.yield(userData, value)
+                }, userData)
+            return { mavsdk_param_server_unsubscribe_changed_param_custom($0, subscription) }
         }
     }
 

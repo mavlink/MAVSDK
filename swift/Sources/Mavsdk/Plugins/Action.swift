@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Enable simple actions such as arming, taking off, and landing.
-public final class Action: @unchecked Sendable {
-    let handle: mavsdk_action_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Action: Sendable {
+    let handle: NativeHandle<mavsdk_action_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_action_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_action_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_action_create($0) },
+            destroy: { mavsdk_action_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Enable simple actions such as arming, taking off, and landing.
     public var action: Action {
-        plugin(Action.init(system:))
+        Action(system: self)
     }
 }
 
@@ -74,8 +72,8 @@ extension Action {
 
     /// A action call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -83,7 +81,7 @@ extension Action {
 
 extension Action.Failure: CustomStringConvertible {
     public var description: String {
-        "Action.\(method) failed: \(result)"
+        "Action.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -128,34 +126,29 @@ extension Action {
         }
     }
 }
-
 extension Action {
     /// Send command to arm the drone.
     ///
     ///  Arming a drone normally causes motors to spin at idle.
     ///  Before arming take all safety precautions and stand clear of the drone!
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func arm() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_arm_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "arm"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_arm_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "arm"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "arm") }
         try outcome.get()
     }
 
@@ -166,27 +159,23 @@ extension Action {
     ///  Arming a drone normally causes motors to spin at idle.
     ///  Before arming take all safety precautions and stand clear of the drone!
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func armForce() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_arm_force_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "armForce"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_arm_force_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "armForce"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "armForce") }
         try outcome.get()
     }
 
@@ -195,27 +184,23 @@ extension Action {
     ///  This will disarm a drone that considers itself landed. If flying, the drone should
     ///  reject the disarm command. Disarming means that all motors will stop.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func disarm() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_disarm_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "disarm"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_disarm_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "disarm"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "disarm") }
         try outcome.get()
     }
 
@@ -226,27 +211,23 @@ extension Action {
     ///
     ///  Note that the vehicle must be armed before it can take off.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func takeoff() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_takeoff_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "takeoff"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_takeoff_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "takeoff"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "takeoff") }
         try outcome.get()
     }
 
@@ -254,27 +235,23 @@ extension Action {
     ///
     ///  This switches the drone to 'Land' flight mode.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func land() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_land_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "land"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_land_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "land"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "land") }
         try outcome.get()
     }
 
@@ -282,27 +259,23 @@ extension Action {
     ///
     ///  This will reboot the autopilot, companion computer, camera and gimbal.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func reboot() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_reboot_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "reboot"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_reboot_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "reboot"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "reboot") }
         try outcome.get()
     }
 
@@ -312,27 +285,23 @@ extension Action {
     ///  This command should only be used when the autopilot is disarmed and autopilots commonly
     ///  reject it if they are not already ready to shut down.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func shutdown() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_shutdown_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "shutdown"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_shutdown_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "shutdown"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "shutdown") }
         try outcome.get()
     }
 
@@ -340,27 +309,23 @@ extension Action {
     ///
     ///  This will run the terminate routine as configured on the drone (e.g. disarm and open the parachute).
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func terminate() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_terminate_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "terminate"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_terminate_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "terminate"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "terminate") }
         try outcome.get()
     }
 
@@ -369,27 +334,23 @@ extension Action {
     ///  This will disarm a drone irrespective of whether it is landed or flying.
     ///  Note that the drone will fall out of the sky if this command is used while flying.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func kill() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_kill_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "kill"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_kill_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "kill"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "kill") }
         try outcome.get()
     }
 
@@ -399,27 +360,23 @@ extension Action {
     ///  generally means it will rise up to a certain altitude to clear any obstacles before heading
     ///  back to the launch (takeoff) position and land there.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func returnToLaunch() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_return_to_launch_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "returnToLaunch"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_return_to_launch_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "returnToLaunch"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "returnToLaunch") }
         try outcome.get()
     }
 
@@ -430,30 +387,25 @@ extension Action {
     ///
     ///  The yaw angle is in degrees (frame is NED, 0 is North, positive is clockwise).
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func gotoLocation(
         latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float, yawDeg: Float
     ) async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_goto_location_async(
-                    handle,
-                    latitudeDeg, longitudeDeg, absoluteAltitudeM, yawDeg,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "gotoLocation"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_goto_location_async(
+                raw, latitudeDeg, longitudeDeg, absoluteAltitudeM, yawDeg,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "gotoLocation"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "gotoLocation") }
         try outcome.get()
     }
 
@@ -468,30 +420,25 @@ extension Action {
     ///  controls the direction: positive is clockwise, negative is counter-clockwise.
     ///  A value of 0 is ignored by the autopilot.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func gotoLocationFixedwing(
         latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float, loiterRadiusM: Float
     ) async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_goto_location_fixedwing_async(
-                    handle,
-                    latitudeDeg, longitudeDeg, absoluteAltitudeM, loiterRadiusM,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "gotoLocationFixedwing"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_goto_location_fixedwing_async(
+                raw, latitudeDeg, longitudeDeg, absoluteAltitudeM, loiterRadiusM,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "gotoLocationFixedwing"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "gotoLocationFixedwing") }
         try outcome.get()
     }
 
@@ -499,32 +446,27 @@ extension Action {
     ///
     ///  This will run the orbit routine with the given parameters.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func doOrbit(
         radiusM: Float, velocityMs: Float, yawBehavior: OrbitYawBehavior, latitudeDeg: Double,
         longitudeDeg: Double, absoluteAltitudeM: Double
     ) async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_do_orbit_async(
-                    handle,
-                    radiusM, velocityMs, yawBehavior.cValue, latitudeDeg, longitudeDeg,
-                    absoluteAltitudeM,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "doOrbit"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_do_orbit_async(
+                raw, radiusM, velocityMs, yawBehavior.cValue, latitudeDeg, longitudeDeg,
+                absoluteAltitudeM,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "doOrbit"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "doOrbit") }
         try outcome.get()
     }
 
@@ -536,27 +478,23 @@ extension Action {
     ///  Note: this command is specific to the PX4 Autopilot flight stack as
     ///  it implies a change to a PX4-specific mode.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func hold() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_hold_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "hold"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_hold_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "hold"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "hold") }
         try outcome.get()
     }
 
@@ -564,28 +502,23 @@ extension Action {
     ///
     ///  Note that the index of the actuator starts at 1 and that the value goes from -1 to 1.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func setActuator(index: Int32, value: Float) async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_set_actuator_async(
-                    handle,
-                    index, value,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setActuator"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_set_actuator_async(
+                raw, index, value,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setActuator"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setActuator") }
         try outcome.get()
     }
 
@@ -594,28 +527,23 @@ extension Action {
     ///  The index of the relay starts at 0.
     ///  For the relay value, 1=on, 0=off, others possible depending on system hardware
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func setRelay(index: Int32, setting: RelayCommand) async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_set_relay_async(
-                    handle,
-                    index, setting.cValue,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRelay"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_set_relay_async(
+                raw, index, setting.cValue,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRelay"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRelay") }
         try outcome.get()
     }
 
@@ -625,27 +553,23 @@ extension Action {
     ///  command will fail). The command will succeed if called when the vehicle
     ///  is already in fixedwing mode.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func transitionToFixedwing() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_transition_to_fixedwing_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "transitionToFixedwing"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_transition_to_fixedwing_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "transitionToFixedwing"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "transitionToFixedwing") }
         try outcome.get()
     }
 
@@ -655,136 +579,113 @@ extension Action {
     ///  command will fail). The command will succeed if called when the vehicle
     ///  is already in multicopter mode.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func transitionToMulticopter() async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_transition_to_multicopter_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(
-                                    Failure(result: result, method: "transitionToMulticopter"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_transition_to_multicopter_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "transitionToMulticopter"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "transitionToMulticopter") }
         try outcome.get()
     }
 
     /// Get the takeoff altitude (in meters above ground).
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func getTakeoffAltitude() async throws(Action.Failure) -> Float {
-        let outcome: Swift.Result<Float, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Float, Failure>(continuation, keepAlive: self)
-                mavsdk_action_get_takeoff_altitude_async(
-                    handle,
-                    { cResult, cValue, userData in
-                        let value = cValue
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Float, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "getTakeoffAltitude"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Float, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_get_takeoff_altitude_async(
+                raw,
+                { cResult, cValue, userData in
+                    let value = cValue
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Float, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "getTakeoffAltitude"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "getTakeoffAltitude") }
         return try outcome.get()
     }
 
     /// Set takeoff altitude (in meters above ground).
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func setTakeoffAltitude(altitude: Float) async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_set_takeoff_altitude_async(
-                    handle,
-                    altitude,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setTakeoffAltitude"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_set_takeoff_altitude_async(
+                raw, altitude,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setTakeoffAltitude"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setTakeoffAltitude") }
         try outcome.get()
     }
 
     /// Get the return to launch minimum return altitude (in meters).
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func getReturnToLaunchAltitude() async throws(Action.Failure) -> Float {
-        let outcome: Swift.Result<Float, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Float, Failure>(continuation, keepAlive: self)
-                mavsdk_action_get_return_to_launch_altitude_async(
-                    handle,
-                    { cResult, cValue, userData in
-                        let value = cValue
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Float, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(
-                                    Failure(result: result, method: "getReturnToLaunchAltitude"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Float, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_get_return_to_launch_altitude_async(
+                raw,
+                { cResult, cValue, userData in
+                    let value = cValue
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Float, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "getReturnToLaunchAltitude"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "getReturnToLaunchAltitude") }
         return try outcome.get()
     }
 
     /// Set the return to launch minimum return altitude (in meters).
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func setReturnToLaunchAltitude(relativeAltitudeM: Float) async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_set_return_to_launch_altitude_async(
-                    handle,
-                    relativeAltitudeM,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(
-                                    Failure(result: result, method: "setReturnToLaunchAltitude"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_set_return_to_launch_altitude_async(
+                raw, relativeAltitudeM,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setReturnToLaunchAltitude"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setReturnToLaunchAltitude") }
         try outcome.get()
     }
 
@@ -793,28 +694,23 @@ extension Action {
     ///  This will set the speed during a mission, reposition, and similar.
     ///  It is ephemeral, so not stored on the drone and does not survive a reboot.
     ///
-    /// - Throws: ``Action/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Action/Failure`` if it does not succeed.
     public func setCurrentSpeed(speedMS: Float) async throws(Action.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_action_set_current_speed_async(
-                    handle,
-                    speedMS,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setCurrentSpeed"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_action_set_current_speed_async(
+                raw, speedMS,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setCurrentSpeed"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setCurrentSpeed") }
         try outcome.get()
     }
 
@@ -824,9 +720,11 @@ extension Action {
     public func setGpsGlobalOrigin(
         latitudeDeg: Double, longitudeDeg: Double, absoluteAltitudeM: Float
     ) throws(Failure) {
-        let cResult = mavsdk_action_set_gps_global_origin(
-            handle, latitudeDeg, longitudeDeg, absoluteAltitudeM)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_action_set_gps_global_origin(
+                    raw, latitudeDeg, longitudeDeg, absoluteAltitudeM))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setGpsGlobalOrigin")
         }
@@ -839,9 +737,11 @@ extension Action {
         useCurrentLocation: Bool, latitudeDeg: Double, longitudeDeg: Double,
         absoluteAltitudeM: Float
     ) throws(Failure) {
-        let cResult = mavsdk_action_set_home(
-            handle, useCurrentLocation, latitudeDeg, longitudeDeg, absoluteAltitudeM)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_action_set_home(
+                    raw, useCurrentLocation, latitudeDeg, longitudeDeg, absoluteAltitudeM))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setHome")
         }

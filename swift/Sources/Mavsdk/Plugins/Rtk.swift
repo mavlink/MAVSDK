@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Service to send RTK corrections to the vehicle.
-public final class Rtk: @unchecked Sendable {
-    let handle: mavsdk_rtk_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Rtk: Sendable {
+    let handle: NativeHandle<mavsdk_rtk_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_rtk_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_rtk_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_rtk_create($0) },
+            destroy: { mavsdk_rtk_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Service to send RTK corrections to the vehicle.
     public var rtk: Rtk {
-        plugin(Rtk.init(system:))
+        Rtk(system: self)
     }
 }
 
@@ -54,8 +52,8 @@ extension Rtk {
 
     /// A rtk call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -63,7 +61,7 @@ extension Rtk {
 
 extension Rtk.Failure: CustomStringConvertible {
     public var description: String {
-        "Rtk.\(method) failed: \(result)"
+        "Rtk.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -74,7 +72,7 @@ extension Rtk {
         public var dataBase64: String
 
         public init(
-            dataBase64: String
+            dataBase64: String = ""
 
         ) {
             self.dataBase64 = dataBase64
@@ -91,13 +89,14 @@ extension Rtk {
         }
     }
 }
-
 extension Rtk {
     /// Send RTCM data.
     public func sendRtcmData(rtcmData: RtcmData) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_rtk_send_rtcm_data(handle, rtcmData.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_rtk_send_rtcm_data(raw, rtcmData.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "sendRtcmData")
         }

@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Allows users to send winch actions, as well as receive status information from winch systems.
-public final class Winch: @unchecked Sendable {
-    let handle: mavsdk_winch_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Winch: Sendable {
+    let handle: NativeHandle<mavsdk_winch_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_winch_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_winch_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_winch_create($0) },
+            destroy: { mavsdk_winch_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Allows users to send winch actions, as well as receive status information from winch systems.
     public var winch: Winch {
-        plugin(Winch.init(system:))
+        Winch(system: self)
     }
 }
 
@@ -58,8 +56,8 @@ extension Winch {
 
     /// A winch call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -67,7 +65,7 @@ extension Winch {
 
 extension Winch.Failure: CustomStringConvertible {
     public var description: String {
-        "Winch.\(method) failed: \(result)"
+        "Winch.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -144,33 +142,33 @@ extension Winch {
         public var loadPayload: Bool
 
         public init(
-            healthy: Bool,
+            healthy: Bool = false,
 
-            fullyRetracted: Bool,
+            fullyRetracted: Bool = false,
 
-            moving: Bool,
+            moving: Bool = false,
 
-            clutchEngaged: Bool,
+            clutchEngaged: Bool = false,
 
-            locked: Bool,
+            locked: Bool = false,
 
-            dropping: Bool,
+            dropping: Bool = false,
 
-            arresting: Bool,
+            arresting: Bool = false,
 
-            groundSense: Bool,
+            groundSense: Bool = false,
 
-            retracting: Bool,
+            retracting: Bool = false,
 
-            redeliver: Bool,
+            redeliver: Bool = false,
 
-            abandonLine: Bool,
+            abandonLine: Bool = false,
 
-            locking: Bool,
+            locking: Bool = false,
 
-            loadLine: Bool,
+            loadLine: Bool = false,
 
-            loadPayload: Bool
+            loadPayload: Bool = false
 
         ) {
             self.healthy = healthy
@@ -248,21 +246,21 @@ extension Winch {
         public var statusFlags: StatusFlags
 
         public init(
-            timeUsec: UInt64,
+            timeUsec: UInt64 = 0,
 
-            lineLengthM: Float,
+            lineLengthM: Float = 0,
 
-            speedMS: Float,
+            speedMS: Float = 0,
 
-            tensionKg: Float,
+            tensionKg: Float = 0,
 
-            voltageV: Float,
+            voltageV: Float = 0,
 
-            currentA: Float,
+            currentA: Float = 0,
 
-            temperatureC: Int32,
+            temperatureC: Int32 = 0,
 
-            statusFlags: StatusFlags
+            statusFlags: StatusFlags = StatusFlags()
 
         ) {
             self.timeUsec = timeUsec
@@ -300,234 +298,191 @@ extension Winch {
         }
     }
 }
-
 extension Winch {
     /// Subscribe to 'winch status' updates.
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentStatus() -> Status {
-        var out = mavsdk_winch_status_t()
-        mavsdk_winch_status(handle, &out)
-        let value = Status(out)
-        mavsdk_winch_status_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_winch_status_t()
+            mavsdk_winch_status(raw, &out)
+            let value = Status(out)
+            mavsdk_winch_status_destroy(&out)
+            return value
+        } ?? Status()
     }
 
     /// Subscribe to 'winch status' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var status: AsyncStream<Status> {
-        AsyncStream { continuation in
-            let box = StreamBox<Status>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_winch_subscribe_status(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Status(mutableValue)
-                        mavsdk_winch_status_destroy(&mutableValue)
-                        StreamBox<Status>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_winch_unsubscribe_status(handle, subscription.value)
-                StreamBox<Status>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_winch_subscribe_status(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Status(mutableValue)
+                    mavsdk_winch_status_destroy(&mutableValue)
+                    StreamBox<Status>.yield(userData, value)
+                }, userData)
+            return { mavsdk_winch_unsubscribe_status($0, subscription) }
         }
     }
 
     /// Allow motor to freewheel.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func relax(instance: UInt32) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_relax_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "relax"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_relax_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "relax"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "relax") }
         try outcome.get()
     }
 
     /// Wind or unwind specified length of line, optionally using specified rate.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func relativeLengthControl(
         instance: UInt32, lengthM: Float, rateMS: Float
     ) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_relative_length_control_async(
-                    handle,
-                    instance, lengthM, rateMS,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "relativeLengthControl"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_relative_length_control_async(
+                raw, instance, lengthM, rateMS,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "relativeLengthControl"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "relativeLengthControl") }
         try outcome.get()
     }
 
     /// Wind or unwind line at specified rate.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func rateControl(instance: UInt32, rateMS: Float) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_rate_control_async(
-                    handle,
-                    instance, rateMS,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "rateControl"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_rate_control_async(
+                raw, instance, rateMS,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "rateControl"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "rateControl") }
         try outcome.get()
     }
 
     /// Perform the locking sequence to relieve motor while in the fully retracted position.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func lock(instance: UInt32) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_lock_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "lock"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_lock_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "lock"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "lock") }
         try outcome.get()
     }
 
     /// Sequence of drop, slow down, touch down, reel up, lock.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func deliver(instance: UInt32) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_deliver_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "deliver"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_deliver_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "deliver"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "deliver") }
         try outcome.get()
     }
 
     /// Engage motor and hold current position.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func hold(instance: UInt32) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_hold_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "hold"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_hold_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "hold"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "hold") }
         try outcome.get()
     }
 
     /// Return the reel to the fully retracted position.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func retract(instance: UInt32) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_retract_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "retract"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_retract_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "retract"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "retract") }
         try outcome.get()
     }
 
@@ -535,82 +490,67 @@ extension Winch {
     ///
     ///  The winch will calculate the total loaded length and stop when the tension exceeds a threshold.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func loadLine(instance: UInt32) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_load_line_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "loadLine"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_load_line_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "loadLine"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "loadLine") }
         try outcome.get()
     }
 
     /// Spool out the entire length of the line.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func abandonLine(instance: UInt32) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_abandon_line_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "abandonLine"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_abandon_line_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "abandonLine"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "abandonLine") }
         try outcome.get()
     }
 
     /// Spools out just enough to present the hook to the user to load the payload.
     ///
-    /// - Throws: ``Winch/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Winch/Failure`` if it does not succeed.
     public func loadPayload(instance: UInt32) async throws(Winch.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_winch_load_payload_async(
-                    handle,
-                    instance,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "loadPayload"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_winch_load_payload_async(
+                raw, instance,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "loadPayload"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "loadPayload") }
         try outcome.get()
     }
 

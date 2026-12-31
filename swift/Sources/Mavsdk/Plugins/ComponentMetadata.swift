@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Access component metadata json definitions, such as parameters.
-public final class ComponentMetadata: @unchecked Sendable {
-    let handle: mavsdk_component_metadata_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct ComponentMetadata: Sendable {
+    let handle: NativeHandle<mavsdk_component_metadata_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_component_metadata_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_component_metadata_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_component_metadata_create($0) },
+            destroy: { mavsdk_component_metadata_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Access component metadata json definitions, such as parameters.
     public var componentMetadata: ComponentMetadata {
-        plugin(ComponentMetadata.init(system:))
+        ComponentMetadata(system: self)
     }
 }
 
@@ -62,8 +60,8 @@ extension ComponentMetadata {
 
     /// A component_metadata call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -71,7 +69,7 @@ extension ComponentMetadata {
 
 extension ComponentMetadata.Failure: CustomStringConvertible {
     public var description: String {
-        "ComponentMetadata.\(method) failed: \(result)"
+        "ComponentMetadata.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -104,7 +102,7 @@ extension ComponentMetadata {
         public var jsonMetadata: String
 
         public init(
-            jsonMetadata: String
+            jsonMetadata: String = ""
 
         ) {
             self.jsonMetadata = jsonMetadata
@@ -133,11 +131,11 @@ extension ComponentMetadata {
         public var jsonMetadata: String
 
         public init(
-            compid: UInt32,
+            compid: UInt32 = 0,
 
-            type: MetadataType,
+            type: MetadataType = .allCompleted,
 
-            jsonMetadata: String
+            jsonMetadata: String = ""
 
         ) {
             self.compid = compid
@@ -160,44 +158,38 @@ extension ComponentMetadata {
         }
     }
 }
-
 extension ComponentMetadata {
     /// Request metadata from a specific component. This is used to start requesting metadata from a component.
     ///  The metadata can later be accessed via subscription (see below) or GetMetadata.
     public func requestComponent(compid: UInt32) {
-        mavsdk_component_metadata_request_component(handle, compid)
+        handle.use { raw in
+            mavsdk_component_metadata_request_component(raw, compid)
+        }
     }
 
     /// Request metadata from the autopilot component. This is used to start requesting metadata from the autopilot.
     ///  The metadata can later be accessed via subscription (see below) or GetMetadata.
     public func requestAutopilotComponent() {
-        mavsdk_component_metadata_request_autopilot_component(handle)
+        handle.use { raw in
+            mavsdk_component_metadata_request_autopilot_component(raw)
+        }
     }
 
     /// Register a callback that gets called when metadata is available
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var metadataAvailable: AsyncStream<MetadataUpdate> {
-        AsyncStream { continuation in
-            let box = StreamBox<MetadataUpdate>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_component_metadata_subscribe_metadata_available(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = MetadataUpdate(mutableValue)
-                        mavsdk_component_metadata_metadata_update_destroy(&mutableValue)
-                        StreamBox<MetadataUpdate>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_component_metadata_unsubscribe_metadata_available(handle, subscription.value)
-                StreamBox<MetadataUpdate>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_component_metadata_subscribe_metadata_available(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = MetadataUpdate(mutableValue)
+                    mavsdk_component_metadata_metadata_update_destroy(&mutableValue)
+                    StreamBox<MetadataUpdate>.yield(userData, value)
+                }, userData)
+            return { mavsdk_component_metadata_unsubscribe_metadata_available($0, subscription) }
         }
     }
 
@@ -208,14 +200,16 @@ extension ComponentMetadata {
     public func getMetadata(
         compid: UInt32, metadataType: MetadataType
     ) throws(Failure) -> MetadataData {
-        var out = mavsdk_component_metadata_metadata_data_t()
-        let cResult = mavsdk_component_metadata_get_metadata(
-            handle, compid, metadataType.cValue, &out)
-        let value = MetadataData(out)
-        mavsdk_component_metadata_metadata_data_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getMetadata")
+        let returned = handle.use { raw in
+            var out = mavsdk_component_metadata_metadata_data_t()
+            let cResult = mavsdk_component_metadata_get_metadata(
+                raw, compid, metadataType.cValue, &out)
+            let value = MetadataData(out)
+            mavsdk_component_metadata_metadata_data_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getMetadata")
         }
         return value
     }

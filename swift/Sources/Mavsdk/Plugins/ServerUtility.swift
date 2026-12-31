@@ -8,19 +8,17 @@ import Foundation
 /// Utility for onboard MAVSDK instances for common "server" tasks.
 ///
 ///  SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
-public final class ServerUtility: @unchecked Sendable {
-    let handle: mavsdk_server_utility_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct ServerUtility: Sendable {
+    let handle: NativeHandle<mavsdk_server_utility_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_server_utility_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_server_utility_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_server_utility_create($0) },
+            destroy: { mavsdk_server_utility_destroy($0) }
+        )
     }
 }
 
@@ -29,7 +27,7 @@ extension System {
     ///
     ///  SendStatusText is deprecated, use TelemetryServer.PublishStatusText instead.
     public var serverUtility: ServerUtility {
-        plugin(ServerUtility.init(system:))
+        ServerUtility(system: self)
     }
 }
 
@@ -58,8 +56,8 @@ extension ServerUtility {
 
     /// A server_utility call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -67,7 +65,7 @@ extension ServerUtility {
 
 extension ServerUtility.Failure: CustomStringConvertible {
     public var description: String {
-        "ServerUtility.\(method) failed: \(result)"
+        "ServerUtility.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -100,14 +98,15 @@ extension ServerUtility {
         }
     }
 }
-
 extension ServerUtility {
     /// Sends a statustext (deprecated, use TelemetryServer.PublishStatusText instead)
+    @available(*, deprecated)
     public func sendStatusText(type: StatusTextType, text: String) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_server_utility_send_status_text(
-            handle, type.cValue, scope.cString(text))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_server_utility_send_status_text(raw, type.cValue, scope.cString(text)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "sendStatusText")
         }

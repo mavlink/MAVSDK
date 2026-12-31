@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Provide files or directories to transfer.
-public final class FtpServer: @unchecked Sendable {
-    let handle: mavsdk_ftp_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct FtpServer: Sendable {
+    let handle: NativeHandle<mavsdk_ftp_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_ftp_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_ftp_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_ftp_server_create($0) },
+            destroy: { mavsdk_ftp_server_destroy($0) }
+        )
     }
 }
 
 extension ServerComponent {
     /// Provide files or directories to transfer.
     public var ftpServer: FtpServer {
-        plugin(FtpServer.init(serverComponent:))
+        FtpServer(serverComponent: self)
     }
 }
 
@@ -52,8 +50,8 @@ extension FtpServer {
 
     /// A ftp_server call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -61,10 +59,9 @@ extension FtpServer {
 
 extension FtpServer.Failure: CustomStringConvertible {
     public var description: String {
-        "FtpServer.\(method) failed: \(result)"
+        "FtpServer.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
-
 extension FtpServer {
     /// Set root directory.
     ///
@@ -78,8 +75,10 @@ extension FtpServer {
     ///  there if exposing their targets to a client is intended.
     public func setRootDir(path: String) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_ftp_server_set_root_dir(handle, scope.cString(path))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_ftp_server_set_root_dir(raw, scope.cString(path)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setRootDir")
         }

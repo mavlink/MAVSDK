@@ -8,19 +8,17 @@ import Foundation
 /// Allows interfacing a vehicle with a motion capture system in
 ///  order to allow navigation without global positioning sources available
 ///  (e.g. indoors, or when flying under a bridge. etc.).
-public final class Mocap: @unchecked Sendable {
-    let handle: mavsdk_mocap_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Mocap: Sendable {
+    let handle: NativeHandle<mavsdk_mocap_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_mocap_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_mocap_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_mocap_create($0) },
+            destroy: { mavsdk_mocap_destroy($0) }
+        )
     }
 }
 
@@ -29,7 +27,7 @@ extension System {
     ///  order to allow navigation without global positioning sources available
     ///  (e.g. indoors, or when flying under a bridge. etc.).
     public var mocap: Mocap {
-        plugin(Mocap.init(system:))
+        Mocap(system: self)
     }
 }
 
@@ -60,8 +58,8 @@ extension Mocap {
 
     /// A mocap call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -69,7 +67,7 @@ extension Mocap {
 
 extension Mocap.Failure: CustomStringConvertible {
     public var description: String {
-        "Mocap.\(method) failed: \(result)"
+        "Mocap.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -134,11 +132,11 @@ extension Mocap {
         public var zM: Float
 
         public init(
-            xM: Float,
+            xM: Float = 0,
 
-            yM: Float,
+            yM: Float = 0,
 
-            zM: Float
+            zM: Float = 0
 
         ) {
             self.xM = xM
@@ -173,11 +171,11 @@ extension Mocap {
         public var yawRad: Float
 
         public init(
-            rollRad: Float,
+            rollRad: Float = 0,
 
-            pitchRad: Float,
+            pitchRad: Float = 0,
 
-            yawRad: Float
+            yawRad: Float = 0
 
         ) {
             self.rollRad = rollRad
@@ -212,11 +210,11 @@ extension Mocap {
         public var zMS: Float
 
         public init(
-            xMS: Float,
+            xMS: Float = 0,
 
-            yMS: Float,
+            yMS: Float = 0,
 
-            zMS: Float
+            zMS: Float = 0
 
         ) {
             self.xMS = xMS
@@ -251,11 +249,11 @@ extension Mocap {
         public var downMS: Float
 
         public init(
-            northMS: Float,
+            northMS: Float = 0,
 
-            eastMS: Float,
+            eastMS: Float = 0,
 
-            downMS: Float
+            downMS: Float = 0
 
         ) {
             self.northMS = northMS
@@ -290,11 +288,11 @@ extension Mocap {
         public var yawRadS: Float
 
         public init(
-            rollRadS: Float,
+            rollRadS: Float = 0,
 
-            pitchRadS: Float,
+            pitchRadS: Float = 0,
 
-            yawRadS: Float
+            yawRadS: Float = 0
 
         ) {
             self.rollRadS = rollRadS
@@ -368,13 +366,13 @@ extension Mocap {
         public var z: Float
 
         public init(
-            w: Float,
+            w: Float = 0,
 
-            x: Float,
+            x: Float = 0,
 
-            y: Float,
+            y: Float = 0,
 
-            z: Float
+            z: Float = 0
 
         ) {
             self.w = w
@@ -416,15 +414,15 @@ extension Mocap {
         public var resetCounter: UInt32
 
         public init(
-            timeUsec: UInt64,
+            timeUsec: UInt64 = 0,
 
-            positionBody: PositionBody,
+            positionBody: PositionBody = PositionBody(),
 
-            angleBody: AngleBody,
+            angleBody: AngleBody = AngleBody(),
 
-            poseCovariance: Covariance,
+            poseCovariance: Covariance = Covariance(),
 
-            resetCounter: UInt32
+            resetCounter: UInt32 = 0
 
         ) {
             self.timeUsec = timeUsec
@@ -467,13 +465,13 @@ extension Mocap {
         public var resetCounter: UInt32
 
         public init(
-            timeUsec: UInt64,
+            timeUsec: UInt64 = 0,
 
-            speedNed: SpeedNed,
+            speedNed: SpeedNed = SpeedNed(),
 
-            speedCovariance: Covariance,
+            speedCovariance: Covariance = Covariance(),
 
-            resetCounter: UInt32
+            resetCounter: UInt32 = 0
 
         ) {
             self.timeUsec = timeUsec
@@ -513,13 +511,13 @@ extension Mocap {
         public var poseCovariance: Covariance
 
         public init(
-            timeUsec: UInt64,
+            timeUsec: UInt64 = 0,
 
-            q: Quaternion,
+            q: Quaternion = Quaternion(),
 
-            positionBody: PositionBody,
+            positionBody: PositionBody = PositionBody(),
 
-            poseCovariance: Covariance
+            poseCovariance: Covariance = Covariance()
 
         ) {
             self.timeUsec = timeUsec
@@ -573,27 +571,27 @@ extension Mocap {
         public var qualityPercent: Int32
 
         public init(
-            timeUsec: UInt64,
+            timeUsec: UInt64 = 0,
 
-            frameId: MavFrame,
+            frameId: MavFrame = .mocapNed,
 
-            positionBody: PositionBody,
+            positionBody: PositionBody = PositionBody(),
 
-            q: Quaternion,
+            q: Quaternion = Quaternion(),
 
-            speedBody: SpeedBody,
+            speedBody: SpeedBody = SpeedBody(),
 
-            angularVelocityBody: AngularVelocityBody,
+            angularVelocityBody: AngularVelocityBody = AngularVelocityBody(),
 
-            poseCovariance: Covariance,
+            poseCovariance: Covariance = Covariance(),
 
-            velocityCovariance: Covariance,
+            velocityCovariance: Covariance = Covariance(),
 
-            resetCounter: UInt32,
+            resetCounter: UInt32 = 0,
 
-            estimatorType: MavEstimatorType,
+            estimatorType: MavEstimatorType = .unknown,
 
-            qualityPercent: Int32
+            qualityPercent: Int32 = 0
 
         ) {
             self.timeUsec = timeUsec
@@ -640,16 +638,17 @@ extension Mocap {
         }
     }
 }
-
 extension Mocap {
     /// Send Global position/attitude estimate from a vision source.
     public func setVisionPositionEstimate(
         visionPositionEstimate: VisionPositionEstimate
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_mocap_set_vision_position_estimate(
-            handle, visionPositionEstimate.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_mocap_set_vision_position_estimate(raw, visionPositionEstimate.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setVisionPositionEstimate")
         }
@@ -658,8 +657,10 @@ extension Mocap {
     /// Send Global speed estimate from a vision source.
     public func setVisionSpeedEstimate(visionSpeedEstimate: VisionSpeedEstimate) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_mocap_set_vision_speed_estimate(handle, visionSpeedEstimate.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_mocap_set_vision_speed_estimate(raw, visionSpeedEstimate.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setVisionSpeedEstimate")
         }
@@ -670,9 +671,10 @@ extension Mocap {
         attitudePositionMocap: AttitudePositionMocap
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_mocap_set_attitude_position_mocap(
-            handle, attitudePositionMocap.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_mocap_set_attitude_position_mocap(raw, attitudePositionMocap.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setAttitudePositionMocap")
         }
@@ -681,8 +683,10 @@ extension Mocap {
     /// Send odometry information with an external interface.
     public func setOdometry(odometry: Odometry) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_mocap_set_odometry(handle, odometry.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_mocap_set_odometry(raw, odometry.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setOdometry")
         }

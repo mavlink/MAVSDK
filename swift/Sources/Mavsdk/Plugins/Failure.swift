@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Inject failures into system to test failsafes.
-public final class Failure: @unchecked Sendable {
-    let handle: mavsdk_failure_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Failure: Sendable {
+    let handle: NativeHandle<mavsdk_failure_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_failure_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_failure_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_failure_create($0) },
+            destroy: { mavsdk_failure_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Inject failures into system to test failsafes.
     public var failure: Failure {
-        plugin(Failure.init(system:))
+        Failure(system: self)
     }
 }
 
@@ -60,8 +58,8 @@ extension Failure {
 
     /// A failure call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -69,7 +67,7 @@ extension Failure {
 
 extension Failure.Failure: CustomStringConvertible {
     public var description: String {
-        "Failure.\(method) failed: \(result)"
+        "Failure.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -162,15 +160,14 @@ extension Failure {
         }
     }
 }
-
 extension Failure {
     /// Injects a failure.
     public func inject(
         failureUnit: FailureUnit, failureType: FailureType, instance: Int32
     ) throws(Failure) {
-        let cResult = mavsdk_failure_inject(
-            handle, failureUnit.cValue, failureType.cValue, instance)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_failure_inject(raw, failureUnit.cValue, failureType.cValue, instance))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "inject")
         }

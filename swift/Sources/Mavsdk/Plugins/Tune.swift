@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Enable creating and sending a tune to be played on the system.
-public final class Tune: @unchecked Sendable {
-    let handle: mavsdk_tune_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Tune: Sendable {
+    let handle: NativeHandle<mavsdk_tune_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_tune_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_tune_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_tune_create($0) },
+            destroy: { mavsdk_tune_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Enable creating and sending a tune to be played on the system.
     public var tune: Tune {
-        plugin(Tune.init(system:))
+        Tune(system: self)
     }
 }
 
@@ -56,8 +54,8 @@ extension Tune {
 
     /// A tune call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -65,7 +63,7 @@ extension Tune {
 
 extension Tune.Failure: CustomStringConvertible {
     public var description: String {
-        "Tune.\(method) failed: \(result)"
+        "Tune.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -136,7 +134,7 @@ extension Tune {
         public init(
             songElements: [SongElement] = [],
 
-            tempo: Int32
+            tempo: Int32 = 0
 
         ) {
             self.songElements = songElements
@@ -159,33 +157,28 @@ extension Tune {
         }
     }
 }
-
 extension Tune {
     /// Send a tune to be played by the system.
     ///
-    /// - Throws: ``Tune/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Tune/Failure`` if it does not succeed.
     public func playTune(tuneDescription: TuneDescription) async throws(Tune.Failure) {
         let scope = CScope()
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_tune_play_tune_async(
-                    handle,
-                    tuneDescription.toC(scope),
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "playTune"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_tune_play_tune_async(
+                raw, tuneDescription.toC(scope),
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "playTune"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "playTune") }
         try outcome.get()
     }
 

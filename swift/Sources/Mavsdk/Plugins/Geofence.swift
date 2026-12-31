@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Enable setting a geofence.
-public final class Geofence: @unchecked Sendable {
-    let handle: mavsdk_geofence_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Geofence: Sendable {
+    let handle: NativeHandle<mavsdk_geofence_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_geofence_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_geofence_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_geofence_create($0) },
+            destroy: { mavsdk_geofence_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Enable setting a geofence.
     public var geofence: Geofence {
-        plugin(Geofence.init(system:))
+        Geofence(system: self)
     }
 }
 
@@ -60,8 +58,8 @@ extension Geofence {
 
     /// A geofence call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -69,7 +67,7 @@ extension Geofence {
 
 extension Geofence.Failure: CustomStringConvertible {
     public var description: String {
-        "Geofence.\(method) failed: \(result)"
+        "Geofence.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -100,9 +98,9 @@ extension Geofence {
         public var longitudeDeg: Double
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = 0,
 
-            longitudeDeg: Double
+            longitudeDeg: Double = 0
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -134,7 +132,7 @@ extension Geofence {
         public init(
             points: [Point] = [],
 
-            fenceType: FenceType
+            fenceType: FenceType = .inclusion
 
         ) {
             self.points = points
@@ -167,11 +165,11 @@ extension Geofence {
         public var fenceType: FenceType
 
         public init(
-            point: Point,
+            point: Point = Point(),
 
-            radius: Float,
+            radius: Float = .nan,
 
-            fenceType: FenceType
+            fenceType: FenceType = .inclusion
 
         ) {
             self.point = point
@@ -228,36 +226,31 @@ extension Geofence {
         }
     }
 }
-
 extension Geofence {
     /// Upload geofences.
     ///
     ///  Polygon and Circular geofences are uploaded to a drone. Once uploaded, the geofence will remain
     ///  on the drone even if a connection is lost.
     ///
-    /// - Throws: ``Geofence/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Geofence/Failure`` if it does not succeed.
     public func uploadGeofence(geofenceData: GeofenceData) async throws(Geofence.Failure) {
         let scope = CScope()
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_geofence_upload_geofence_async(
-                    handle,
-                    geofenceData.toC(scope),
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "uploadGeofence"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_geofence_upload_geofence_async(
+                raw, geofenceData.toC(scope),
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "uploadGeofence"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "uploadGeofence") }
         try outcome.get()
     }
 
@@ -265,55 +258,48 @@ extension Geofence {
     ///
     ///  Downloads polygon and circular geofences from the vehicle.
     ///
-    /// - Throws: ``Geofence/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Geofence/Failure`` if it does not succeed.
     public func downloadGeofence() async throws(Geofence.Failure) -> GeofenceData {
-        let outcome: Swift.Result<GeofenceData, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<GeofenceData, Failure>(continuation, keepAlive: self)
-                mavsdk_geofence_download_geofence_async(
-                    handle,
-                    { cResult, cValue, userData in
-                        var mutableValue = cValue
-                        let value = GeofenceData(mutableValue)
-                        mavsdk_geofence_geofence_data_destroy(&mutableValue)
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<GeofenceData, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "downloadGeofence"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<GeofenceData, Failure>? = await handle.call { raw, userData in
+            mavsdk_geofence_download_geofence_async(
+                raw,
+                { cResult, cValue, userData in
+                    var mutableValue = cValue
+                    let value = GeofenceData(mutableValue)
+                    mavsdk_geofence_geofence_data_destroy(&mutableValue)
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<GeofenceData, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "downloadGeofence"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "downloadGeofence") }
         return try outcome.get()
     }
 
     /// Clear all geofences saved on the vehicle.
     ///
-    /// - Throws: ``Geofence/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Geofence/Failure`` if it does not succeed.
     public func clearGeofence() async throws(Geofence.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_geofence_clear_geofence_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "clearGeofence"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_geofence_clear_geofence_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "clearGeofence"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "clearGeofence") }
         try outcome.get()
     }
 

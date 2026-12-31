@@ -140,50 +140,59 @@ mavsdk_{{ plugin_name.lower_snake_case }}_{{ type_info.inner_name.lower_snake_ca
 {%- endif -%}
 {%- endmacro -%}
 
+{#- The value 0 of every enum, by name. -#}
+{%- set enum_zero = {} -%}
+{%- for enum in enums -%}
+{%- for value in enum.values if value.number == 0 -%}
+{%- set _ = enum_zero.update({enum.name.upper_camel_case: value.name.lower_camel_case}) -%}
+{%- endfor -%}
+{%- endfor -%}
+{%- for struct in structs -%}
+{%- for _, enum in struct.nested_enums.items() -%}
+{%- for value in enum.values if value.number == 0 -%}
+{%- set _ = enum_zero.update({enum.name.upper_camel_case: value.name.lower_camel_case}) -%}
+{%- endfor -%}
+{%- endfor -%}
+{%- endfor -%}
+
+{#- Same defaults as the C++ structs: the proto default_value if set, otherwise
+    zero or empty. -#}
+{%- macro default_value(type_info, value) -%}
+{%- if type_info.is_repeated -%}[]
+{%- elif value -%}{{ ".nan" if value | lower == "nan" else value.rstrip("f") }}
+{%- elif type_info.is_string -%}""
+{%- elif type_info.is_enum -%}.{{ enum_zero[type_info.inner_name.upper_camel_case] }}
+{%- elif not type_info.is_primitive -%}{{ inner_pub_type(type_info) }}()
+{%- elif type_info.inner_name == "Bool" -%}false
+{%- else -%}0
+{%- endif -%}
+{%- endmacro -%}
+
 {%- set plugin = plugin_name.upper_camel_case -%}
 {%- set c_plugin = plugin_name.lower_snake_case -%}
+{%- set owner = "ServerComponent" if is_server else "System" -%}
+{%- set owner_name = "serverComponent" if is_server else "system" -%}
 /// {{ class_description | replace('\n', '\n/// ') }}
-public final class {{ plugin }}: @unchecked Sendable {
-    let handle: mavsdk_{{ c_plugin }}_t
+public struct {{ plugin }}: Sendable {
+    let handle: NativeHandle<mavsdk_{{ c_plugin }}_t>
+    private let mavsdk: Mavsdk
 
-{% if is_server %}
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
-
-    init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_{{ c_plugin }}_create(serverComponent.handle)
-    }
-{% else %}
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
-
-    init(system: System) {
-        self.system = system
-        handle = mavsdk_{{ c_plugin }}_create(system.handle)
-    }
-{% endif %}
-
-    deinit {
-        mavsdk_{{ c_plugin }}_destroy(handle)
+    init({{ owner_name }}: {{ owner }}) {
+        mavsdk = {{ owner_name }}.mavsdk
+        handle = {{ owner_name }}.handle.plugin(
+            Self.self,
+            create: { mavsdk_{{ c_plugin }}_create($0) },
+            destroy: { mavsdk_{{ c_plugin }}_destroy($0) }
+        )
     }
 }
 
-{% if is_server %}
-extension ServerComponent {
+extension {{ owner }} {
     /// {{ class_description | replace('\n', '\n    /// ') }}
     public var {{ plugin_name.lower_camel_case }}: {{ plugin }} {
-        plugin({{ plugin }}.init(serverComponent:))
+        {{ plugin }}({{ owner_name }}: self)
     }
 }
-{% else %}
-extension System {
-    /// {{ class_description | replace('\n', '\n    /// ') }}
-    public var {{ plugin_name.lower_camel_case }}: {{ plugin }} {
-        plugin({{ plugin }}.init(system:))
-    }
-}
-{% endif %}
 {# ========================================================================= #}
 {# Result and failure                                                        #}
 {# ========================================================================= #}
@@ -221,8 +230,8 @@ extension {{ plugin }} {
 
     /// A {{ plugin_name.lower_readable if plugin_name.lower_readable is defined else plugin_name.lower_snake_case }} call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -230,7 +239,7 @@ extension {{ plugin }} {
 
 extension {{ plugin }}.Failure: CustomStringConvertible {
     public var description: String {
-        "{{ plugin }}.\(method) failed: \(result)"
+        "{{ plugin }}.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 {% endif %}
@@ -300,7 +309,7 @@ extension {{ plugin }} {
 
         public init(
 {% for field in struct.fields %}
-            {{ field.name.lower_camel_case }}: {{ pub_type(field.type_info) }}{% if field.type_info.is_repeated %} = []{% endif %}{{ "," if not loop.last else "" }}
+            {{ field.name.lower_camel_case }}: {{ pub_type(field.type_info) }} = {{ default_value(field.type_info, field.default_value) }}{{ "," if not loop.last else "" }}
 
 {% endfor %}
         ) {
@@ -349,76 +358,109 @@ extension {{ plugin }} {
 {# Methods                                                                   #}
 {# ========================================================================= #}
 
+{#- The arguments after the handle, each on its own line. -#}
+{%- macro more_args(method) -%}
+{%- if method.params %}, {{ c_args(method.params) }}{% endif -%}
+{%- endmacro -%}
+
+{%- macro docs(method) %}    /// {{ method.method_description | replace('\n', '\n    /// ') }}
+{%- endmacro -%}
+
+{#- Goes before the declaration, after the docs. -#}
+{%- macro attributes(method) -%}
+{%- if method.is_deprecated %}
+    @available(*, deprecated)
+{% endif -%}
+{%- endmacro -%}
+
+{%- macro scope(method) -%}
+{%- if needs_scope(method.params) %}
+        let scope = CScope()
+        defer { scope.free() }
+{% endif -%}
+{%- endmacro -%}
+
+{#- Parameters of a C callback. -#}
+{%- macro callback_params(method) -%}
+{%- if method.has_result -%}cResult, {% endif -%}
+{%- if method.return_type -%}cValue, {% if method.return_type.is_repeated %}cValueSize, {% endif %}{% endif -%}
+userData
+{%- endmacro -%}
+
+{#- Copies the value out of a C callback, and frees the original. It is
+    allocated for every callback, also when there was an error. -#}
+{%- macro take_value(method) -%}
+{%- if method.return_type -%}
+{%- if needs_destroy(method.return_type) == "true" %}
+                var mutableValue = {{ mutable_copy(method.return_type, "cValue") }}
+                let value = {{ from_c(method.return_type, "mutableValue", "cValueSize") }}
+                {{ destroy_c(method.return_type, "mutableValue", "cValueSize") }}
+{% else %}
+                let value = {{ from_c(method.return_type, "cValue", "cValueSize") }}
+{% endif -%}
+{%- endif -%}
+{%- endmacro -%}
+
 extension {{ plugin }} {
 {% for method in methods %}
 {% set method_name = method.name.lower_camel_case %}
 {% set c_method = method.name.lower_snake_case %}
 {# --------------------------------------------------------------------- #}
-{# Cached getter                                                          #}
+{# Synchronous call                                                       #}
 {# --------------------------------------------------------------------- #}
 {% if method.is_sync and not (method.is_async and not method.is_stream) %}
 {% if method.return_type %}
-    /// {{ method.method_description | replace('\n', '\n    /// ') }}
+{{ docs(method) }}
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
-    public func {{ getter_name(method) }}({{ params(method.params) }}){% if method.has_result %} throws(Failure){% endif %} -> {{ pub_type(method.return_type) }} {
-{% if needs_scope(method.params) %}
-        let scope = CScope()
+{{ attributes(method) }}    public func {{ getter_name(method) }}({{ params(method.params) }}){% if method.has_result %} throws(Failure){% endif %} -> {{ pub_type(method.return_type) }} {
+{{ scope(method) }}{% if method.has_result %}
+        let returned = handle.use { raw in
+{% else %}
+        return handle.use { raw in
 {% endif %}
 {% if method.return_type.is_repeated %}
-        var out: UnsafeMutablePointer<{% if method.return_type.is_primitive %}{{ inner_pub_type(method.return_type) }}{% else %}{{ c_type(method.return_type) }}{% endif %}>?
-        var outSize = 0
-{% if method.has_result %}
-        let cResult = mavsdk_{{ c_plugin }}_{{ c_method }}(handle{% if method.params %}, {{ c_args(method.params) }}{% endif %}, &out, &outSize)
+            var out: UnsafeMutablePointer<{% if method.return_type.is_primitive %}{{ inner_pub_type(method.return_type) }}{% else %}{{ c_type(method.return_type) }}{% endif %}>?
+            var outSize = 0
+            {% if method.has_result %}let cResult = {% endif %}mavsdk_{{ c_plugin }}_{{ c_method }}(raw{{ more_args(method) }}, &out, &outSize)
+            let value = {{ from_c(method.return_type, "out", "outSize") }}
 {% else %}
-        mavsdk_{{ c_plugin }}_{{ c_method }}(handle{% if method.params %}, {{ c_args(method.params) }}{% endif %}, &out, &outSize)
-{% endif %}
-        let value = {{ from_c(method.return_type, "out", "outSize") }}
-{% if needs_destroy(method.return_type) == "true" %}
-        {{ destroy_c(method.return_type, "out", "outSize") }}
-{% endif %}
-{% else %}
-        var out = {% if method.return_type.is_primitive and not method.return_type.is_string %}{{ inner_pub_type(method.return_type) }}(){% elif method.return_type.is_string %}UnsafeMutablePointer<CChar>?(nil){% elif method.return_type.is_enum %}{{ c_type(method.return_type) }}(0){% else %}{{ c_type(method.return_type) }}(){% endif %}
+            var out = {% if method.return_type.is_string %}UnsafeMutablePointer<CChar>?(nil){% elif method.return_type.is_primitive %}{{ inner_pub_type(method.return_type) }}(){% elif method.return_type.is_enum %}{{ c_type(method.return_type) }}(0){% else %}{{ c_type(method.return_type) }}(){% endif %}
 
-{% if method.has_result %}
-        let cResult = mavsdk_{{ c_plugin }}_{{ c_method }}(handle{% if method.params %}, {{ c_args(method.params) }}{% endif %}, &out)
-{% else %}
-        mavsdk_{{ c_plugin }}_{{ c_method }}(handle{% if method.params %}, {{ c_args(method.params) }}{% endif %}, &out)
+            {% if method.has_result %}let cResult = {% endif %}mavsdk_{{ c_plugin }}_{{ c_method }}(raw{{ more_args(method) }}, &out)
+            let value = {{ from_c(method.return_type, "out", "0") }}
 {% endif %}
-        let value = {{ from_c(method.return_type, "out", "0") }}
 {% if needs_destroy(method.return_type) == "true" %}
-        {{ destroy_c(method.return_type, "out", "0") }}
-{% endif %}
+            {{ destroy_c(method.return_type, "out", "outSize") }}
 {% endif %}
 {% if method.has_result %}
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "{{ method_name }}")
+            return (Result(cResult), value)
         }
-{% endif %}
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "{{ method_name }}")
+        }
         return value
-    }
-
-{% elif method.has_result %}
-    /// {{ method.method_description | replace('\n', '\n    /// ') }}
-    public func {{ getter_name(method) }}({{ params(method.params) }}) throws(Failure) {
-{% if needs_scope(method.params) %}
-        let scope = CScope()
+{% else %}
+            return value
+        } ?? {{ default_value(method.return_type, none) }}
 {% endif %}
-        let cResult = mavsdk_{{ c_plugin }}_{{ c_method }}(handle{% if method.params %}, {{ c_args(method.params) }}{% endif %})
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "{{ method_name }}")
-        }
     }
 
 {% else %}
-    /// {{ method.method_description | replace('\n', '\n    /// ') }}
-    public func {{ getter_name(method) }}({{ params(method.params) }}) {
-{% if needs_scope(method.params) %}
-        let scope = CScope()
+{{ docs(method) }}
+{{ attributes(method) }}    public func {{ getter_name(method) }}({{ params(method.params) }}){% if method.has_result %} throws(Failure){% endif %} {
+{{ scope(method) }}{% if method.has_result %}
+        let result = handle.use { raw in
+            Result(mavsdk_{{ c_plugin }}_{{ c_method }}(raw{{ more_args(method) }}))
+        }
+        guard result == .success else {
+            throw Failure(result: result, method: "{{ method_name }}")
+        }
+{% else %}
+        handle.use { raw in
+            mavsdk_{{ c_plugin }}_{{ c_method }}(raw{{ more_args(method) }})
+        }
 {% endif %}
-        mavsdk_{{ c_plugin }}_{{ c_method }}(handle{% if method.params %}, {{ c_args(method.params) }}{% endif %})
     }
 
 {% endif %}
@@ -428,53 +470,28 @@ extension {{ plugin }} {
 {# --------------------------------------------------------------------- #}
 {% if method.is_async and not method.is_stream %}
 {% set value_type = pub_type(method.return_type) if method.return_type else "Void" %}
-    /// {{ method.method_description | replace('\n', '\n    /// ') }}
-{% if method.has_result %}
+{{ docs(method) }}
     ///
-    /// - Throws: ``{{ plugin }}/Failure`` if the vehicle rejects the request.
-{% endif %}
-    public func {{ method_name }}({{ params(method.params) }}) async {% if method.has_result %}throws({{ plugin }}.Failure) {% endif %}{% if method.return_type %}-> {{ value_type }} {% endif %}{
-{% if needs_scope(method.params) %}
-        let scope = CScope()
-{% endif %}
-{% set failure_type = "Failure" if method.has_result else "Never" %}
-{# The continuation carries a Result rather than throwing, so the concrete
-   failure type survives to the `throws(...)` in the signature. #}
-        let outcome: Swift.Result<{{ value_type }}, {{ failure_type }}> =
-            await withCheckedContinuation { continuation in
-            let box = OneShot<{{ value_type }}, {{ failure_type }}>(continuation, keepAlive: self)
-            mavsdk_{{ c_plugin }}_{{ c_method }}_async(
-                handle{% if method.params %},
-                {{ c_args(method.params) }}{% endif %},
-                { {% if method.has_result %}cResult, {% endif %}{% if method.return_type %}cValue, {% if method.return_type.is_repeated %}cValueSize, {% endif %}{% endif %}userData in
-{% if method.return_type %}
-{% if needs_destroy(method.return_type) == "true" %}
-                    var mutableValue = {{ mutable_copy(method.return_type, "cValue") }}
-                    let value = {{ from_c(method.return_type, "mutableValue", "cValueSize") }}
-                    {{ destroy_c(method.return_type, "mutableValue", "cValueSize") }}
+    /// - Throws: ``{{ plugin }}/Failure`` if it does not succeed.
+{{ attributes(method) }}    public func {{ method_name }}({{ params(method.params) }}) async throws({{ plugin }}.Failure){% if method.return_type %} -> {{ value_type }}{% endif %} {
+{{ scope(method) }}        let outcome: Swift.Result<{{ value_type }}, Failure>? = await handle.call { raw, userData in
+            mavsdk_{{ c_plugin }}_{{ c_method }}_async(raw{{ more_args(method) }}, { {{ callback_params(method) }} in
+{{ take_value(method) }}{% if method.has_result %}
+                let result = Result(cResult)
+                guard result.isTerminal else { return }
+                OneShot<{{ value_type }}, Failure>.finish(
+                    userData,
+                    result == .success
+                        ? .success({{ "value" if method.return_type else "()" }})
+                        : .failure(Failure(result: result, method: "{{ method_name }}"))
+                )
 {% else %}
-                    let value = {{ from_c(method.return_type, "cValue", "cValueSize") }}
+                OneShot<{{ value_type }}, Failure>.finish(userData, .success({{ "value" if method.return_type else "()" }}))
 {% endif %}
-{% else %}
-                    let value: Void = ()
-{% endif %}
-{% if method.has_result %}
-                    let result = Result(cResult)
-                    guard result.isTerminal else { return }
-                    OneShot<{{ value_type }}, Failure>.finish(
-                        userData,
-                        result == .success
-                            ? .success(value)
-                            : .failure(Failure(result: result, method: "{{ method_name }}"))
-                    )
-{% else %}
-                    OneShot<{{ value_type }}, Never>.finish(userData, .success(value))
-{% endif %}
-                },
-                box.retainedPointer()
-            )
+            }, userData)
         }
-        {% if method.return_type %}return {% endif %}{% if method.has_result %}try {% endif %}outcome.get()
+        guard let outcome else { throw Failure(result: nil, method: "{{ method_name }}") }
+        {% if method.return_type %}return {% endif %}try outcome.get()
     }
 
 {% endif %}
@@ -483,48 +500,20 @@ extension {{ plugin }} {
 {# --------------------------------------------------------------------- #}
 {% if method.is_async and method.is_stream and not method.is_finite %}
 {% set element_type = pub_type(method.return_type) if method.return_type else ("Result" if method.has_result else "Void") %}
-    /// {{ method.method_description | replace('\n', '\n    /// ') }}
+{{ docs(method) }}
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
 {% if method.params %}
-    public func {{ method_name }}({{ params(method.params) }}) -> AsyncStream<{{ element_type }}> {
+{{ attributes(method) }}    public func {{ method_name }}({{ params(method.params) }}) -> AsyncStream<{{ element_type }}> {
 {% else %}
-    public var {{ method_name }}: AsyncStream<{{ element_type }}> {
+{{ attributes(method) }}    public var {{ method_name }}: AsyncStream<{{ element_type }}> {
 {% endif %}
-        AsyncStream { continuation in
-{% if needs_scope(method.params) %}
-            let scope = CScope()
-{% endif %}
-            let box = StreamBox<{{ element_type }}>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_{{ c_plugin }}_subscribe_{{ c_method }}(
-                    handle{% if method.params %},
-                    {{ c_args(method.params) }}{% endif %},
-                    { {% if method.has_result %}{% if method.return_type %}_{% else %}cResult{% endif %}, {% endif %}{% if method.return_type %}cValue, {% if method.return_type.is_repeated %}cValueSize, {% endif %}{% endif %}userData in
-{% if method.return_type %}
-{% if needs_destroy(method.return_type) == "true" %}
-                        var mutableValue = {{ mutable_copy(method.return_type, "cValue") }}
-                        let value = {{ from_c(method.return_type, "mutableValue", "cValueSize") }}
-                        {{ destroy_c(method.return_type, "mutableValue", "cValueSize") }}
-{% else %}
-                        let value = {{ from_c(method.return_type, "cValue", "cValueSize") }}
-{% endif %}
-{% elif method.has_result %}
-                        let value = Result(cResult)
-{% else %}
-                        let value: Void = ()
-{% endif %}
-                        StreamBox<{{ element_type }}>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_{{ c_plugin }}_unsubscribe_{{ c_method }}(handle, subscription.value)
-                StreamBox<{{ element_type }}>.release(userData.value)
-            }
+{{ scope(method) }}        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_{{ c_plugin }}_subscribe_{{ c_method }}(raw{{ more_args(method) }}, { {{ callback_params(method) | replace("cResult", "_" if method.return_type else "cResult") }} in
+{{ take_value(method) }}                StreamBox<{{ element_type }}>.yield(userData, {{ "value" if method.return_type else ("Result(cResult)" if method.has_result else "()") }})
+            }, userData)
+            return { mavsdk_{{ c_plugin }}_unsubscribe_{{ c_method }}($0, subscription) }
         }
     }
 
@@ -534,48 +523,29 @@ extension {{ plugin }} {
 {# --------------------------------------------------------------------- #}
 {% if method.is_async and method.is_stream and method.is_finite %}
 {% set element_type = pub_type(method.return_type) if method.return_type else "Result" %}
-    /// {{ method.method_description | replace('\n', '\n    /// ') }}
+{{ docs(method) }}
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``{{ plugin }}/Failure`` if it fails.
-    public func {{ method_name }}({{ params(method.params) }}) -> AsyncThrowingStream<{{ element_type }}, Swift.Error> {
-        AsyncThrowingStream { continuation in
-{% if needs_scope(method.params) %}
-            let scope = CScope()
-{% endif %}
-            let box = ThrowingStreamBox<{{ element_type }}>(continuation, keepAlive: self)
-            mavsdk_{{ c_plugin }}_{{ c_method }}_async(
-                handle{% if method.params %},
-                {{ c_args(method.params) }}{% endif %},
-                { {% if method.has_result %}cResult, {% endif %}{% if method.return_type %}cValue, {% if method.return_type.is_repeated %}cValueSize, {% endif %}{% endif %}userData in
-{# The payload is allocated for every callback, the terminal one included, so
-   it has to be taken over before deciding whether to finish the stream. #}
-{% if method.return_type %}
-{% if needs_destroy(method.return_type) == "true" %}
-                    var mutableValue = {{ mutable_copy(method.return_type, "cValue") }}
-                    let value = {{ from_c(method.return_type, "mutableValue", "cValueSize") }}
-                    {{ destroy_c(method.return_type, "mutableValue", "cValueSize") }}
-{% else %}
-                    let value = {{ from_c(method.return_type, "cValue", "cValueSize") }}
-{% endif %}
-{% endif %}
-                    let result = Result(cResult)
-{% if not method.return_type %}
-                    let value = result
-{% endif %}
-                    if result.isTerminal {
-                        ThrowingStreamBox<{{ element_type }}>.finish(
-                            userData,
-                            throwing: result == .success
-                                ? nil
-                                : Failure(result: result, method: "{{ method_name }}")
-                        )
-                        return
-                    }
-                    ThrowingStreamBox<{{ element_type }}>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+    /// finishes, or throws ``{{ plugin }}/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
+{{ attributes(method) }}    public func {{ method_name }}({{ params(method.params) }}) -> AsyncThrowingStream<{{ element_type }}, Swift.Error> {
+{{ scope(method) }}        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "{{ method_name }}")
+        ) { raw, userData in
+            mavsdk_{{ c_plugin }}_{{ c_method }}_async(raw{{ more_args(method) }}, { {{ callback_params(method) }} in
+{{ take_value(method) }}                let result = Result(cResult)
+                if result.isTerminal {
+                    ThrowingStreamBox<{{ element_type }}>.finish(
+                        userData,
+                        throwing: result == .success
+                            ? nil
+                            : Failure(result: result, method: "{{ method_name }}")
+                    )
+                } else {
+                    ThrowingStreamBox<{{ element_type }}>.yield(userData, {{ "value" if method.return_type else "result" }})
+                }
+            }, userData)
         }
     }
 

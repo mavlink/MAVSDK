@@ -8,19 +8,17 @@ import Foundation
 /// Allow users to get vehicle telemetry and state information
 ///  (e.g. battery, GPS, RC connection, flight mode etc.) and set telemetry update rates.
 ///  Certain Telemetry Topics such as, Position or Velocity_Ned require GPS Fix before data gets published.
-public final class Telemetry: @unchecked Sendable {
-    let handle: mavsdk_telemetry_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Telemetry: Sendable {
+    let handle: NativeHandle<mavsdk_telemetry_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_telemetry_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_telemetry_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_telemetry_create($0) },
+            destroy: { mavsdk_telemetry_destroy($0) }
+        )
     }
 }
 
@@ -29,7 +27,7 @@ extension System {
     ///  (e.g. battery, GPS, RC connection, flight mode etc.) and set telemetry update rates.
     ///  Certain Telemetry Topics such as, Position or Velocity_Ned require GPS Fix before data gets published.
     public var telemetry: Telemetry {
-        plugin(Telemetry.init(system:))
+        Telemetry(system: self)
     }
 }
 
@@ -64,8 +62,8 @@ extension Telemetry {
 
     /// A telemetry call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -73,7 +71,7 @@ extension Telemetry {
 
 extension Telemetry.Failure: CustomStringConvertible {
     public var description: String {
-        "Telemetry.\(method) failed: \(result)"
+        "Telemetry.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -289,13 +287,13 @@ extension Telemetry {
         public var relativeAltitudeM: Float
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = .nan,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = .nan,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = .nan,
 
-            relativeAltitudeM: Float
+            relativeAltitudeM: Float = .nan
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -329,7 +327,7 @@ extension Telemetry {
         public var headingDeg: Double
 
         public init(
-            headingDeg: Double
+            headingDeg: Double = .nan
 
         ) {
             self.headingDeg = headingDeg
@@ -369,15 +367,15 @@ extension Telemetry {
         public var timestampUs: UInt64
 
         public init(
-            w: Float,
+            w: Float = .nan,
 
-            x: Float,
+            x: Float = .nan,
 
-            y: Float,
+            y: Float = .nan,
 
-            z: Float,
+            z: Float = .nan,
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.w = w
@@ -439,29 +437,29 @@ extension Telemetry {
         public var approachDownM: Float
 
         public init(
-            timestampUs: UInt64,
+            timestampUs: UInt64 = 0,
 
-            latitudeDeg: Double,
+            latitudeDeg: Double = .nan,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = .nan,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = .nan,
 
-            relativeAltitudeM: Float,
+            relativeAltitudeM: Float = .nan,
 
-            localNorthM: Float,
+            localNorthM: Float = .nan,
 
-            localEastM: Float,
+            localEastM: Float = .nan,
 
-            localDownM: Float,
+            localDownM: Float = .nan,
 
-            q: Quaternion,
+            q: Quaternion = Quaternion(),
 
-            approachNorthM: Float,
+            approachNorthM: Float = .nan,
 
-            approachEastM: Float,
+            approachEastM: Float = .nan,
 
-            approachDownM: Float
+            approachDownM: Float = .nan
 
         ) {
             self.timestampUs = timestampUs
@@ -530,13 +528,13 @@ extension Telemetry {
         public var timestampUs: UInt64
 
         public init(
-            rollDeg: Float,
+            rollDeg: Float = .nan,
 
-            pitchDeg: Float,
+            pitchDeg: Float = .nan,
 
-            yawDeg: Float,
+            yawDeg: Float = .nan,
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.rollDeg = rollDeg
@@ -574,11 +572,11 @@ extension Telemetry {
         public var yawRadS: Float
 
         public init(
-            rollRadS: Float,
+            rollRadS: Float = .nan,
 
-            pitchRadS: Float,
+            pitchRadS: Float = .nan,
 
-            yawRadS: Float
+            yawRadS: Float = .nan
 
         ) {
             self.rollRadS = rollRadS
@@ -611,9 +609,9 @@ extension Telemetry {
         public var fixType: FixType
 
         public init(
-            numSatellites: Int32,
+            numSatellites: Int32 = 0,
 
-            fixType: FixType
+            fixType: FixType = .noGps
 
         ) {
             self.numSatellites = numSatellites
@@ -670,33 +668,33 @@ extension Telemetry {
         public var yawDeg: Float
 
         public init(
-            timestampUs: UInt64,
+            timestampUs: UInt64 = 0,
 
-            latitudeDeg: Double,
+            latitudeDeg: Double = 0,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = 0,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = 0,
 
-            hdop: Float,
+            hdop: Float = 0,
 
-            vdop: Float,
+            vdop: Float = 0,
 
-            velocityMS: Float,
+            velocityMS: Float = 0,
 
-            cogDeg: Float,
+            cogDeg: Float = 0,
 
-            altitudeEllipsoidM: Float,
+            altitudeEllipsoidM: Float = 0,
 
-            horizontalUncertaintyM: Float,
+            horizontalUncertaintyM: Float = 0,
 
-            verticalUncertaintyM: Float,
+            verticalUncertaintyM: Float = 0,
 
-            velocityUncertaintyMS: Float,
+            velocityUncertaintyMS: Float = 0,
 
-            headingUncertaintyDeg: Float,
+            headingUncertaintyDeg: Float = 0,
 
-            yawDeg: Float
+            yawDeg: Float = 0
 
         ) {
             self.timestampUs = timestampUs
@@ -774,21 +772,21 @@ extension Telemetry {
         public var batteryFunction: BatteryFunction
 
         public init(
-            id: UInt32,
+            id: UInt32 = 0,
 
-            temperatureDegc: Float,
+            temperatureDegc: Float = .nan,
 
-            voltageV: Float,
+            voltageV: Float = .nan,
 
-            currentBatteryA: Float,
+            currentBatteryA: Float = .nan,
 
-            capacityConsumedAh: Float,
+            capacityConsumedAh: Float = .nan,
 
-            remainingPercent: Float,
+            remainingPercent: Float = .nan,
 
-            timeRemainingS: Float,
+            timeRemainingS: Float = .nan,
 
-            batteryFunction: BatteryFunction
+            batteryFunction: BatteryFunction = .unknown
 
         ) {
             self.id = id
@@ -846,19 +844,19 @@ extension Telemetry {
         public var isArmable: Bool
 
         public init(
-            isGyrometerCalibrationOk: Bool,
+            isGyrometerCalibrationOk: Bool = false,
 
-            isAccelerometerCalibrationOk: Bool,
+            isAccelerometerCalibrationOk: Bool = false,
 
-            isMagnetometerCalibrationOk: Bool,
+            isMagnetometerCalibrationOk: Bool = false,
 
-            isLocalPositionOk: Bool,
+            isLocalPositionOk: Bool = false,
 
-            isGlobalPositionOk: Bool,
+            isGlobalPositionOk: Bool = false,
 
-            isHomePositionOk: Bool,
+            isHomePositionOk: Bool = false,
 
-            isArmable: Bool
+            isArmable: Bool = false
 
         ) {
             self.isGyrometerCalibrationOk = isGyrometerCalibrationOk
@@ -905,11 +903,11 @@ extension Telemetry {
         public var signalStrengthPercent: Float
 
         public init(
-            wasAvailableOnce: Bool,
+            wasAvailableOnce: Bool = false,
 
-            isAvailable: Bool,
+            isAvailable: Bool = false,
 
-            signalStrengthPercent: Float
+            signalStrengthPercent: Float = .nan
 
         ) {
             self.wasAvailableOnce = wasAvailableOnce
@@ -942,9 +940,9 @@ extension Telemetry {
         public var text: String
 
         public init(
-            type: StatusTextType,
+            type: StatusTextType = .debug,
 
-            text: String
+            text: String = ""
 
         ) {
             self.type = type
@@ -974,7 +972,7 @@ extension Telemetry {
         public var controls: [Float]
 
         public init(
-            group: Int32,
+            group: Int32 = 0,
 
             controls: [Float] = []
 
@@ -1007,7 +1005,7 @@ extension Telemetry {
         public var actuator: [Float]
 
         public init(
-            active: UInt32,
+            active: UInt32 = 0,
 
             actuator: [Float] = []
 
@@ -1073,11 +1071,11 @@ extension Telemetry {
         public var zMS: Float
 
         public init(
-            xMS: Float,
+            xMS: Float = 0,
 
-            yMS: Float,
+            yMS: Float = 0,
 
-            zMS: Float
+            zMS: Float = 0
 
         ) {
             self.xMS = xMS
@@ -1112,11 +1110,11 @@ extension Telemetry {
         public var zM: Float
 
         public init(
-            xM: Float,
+            xM: Float = 0,
 
-            yM: Float,
+            yM: Float = 0,
 
-            zM: Float
+            zM: Float = 0
 
         ) {
             self.xM = xM
@@ -1163,23 +1161,23 @@ extension Telemetry {
         public var velocityCovariance: Covariance
 
         public init(
-            timeUsec: UInt64,
+            timeUsec: UInt64 = 0,
 
-            frameId: MavFrame,
+            frameId: MavFrame = .undef,
 
-            childFrameId: MavFrame,
+            childFrameId: MavFrame = .undef,
 
-            positionBody: PositionBody,
+            positionBody: PositionBody = PositionBody(),
 
-            q: Quaternion,
+            q: Quaternion = Quaternion(),
 
-            velocityBody: VelocityBody,
+            velocityBody: VelocityBody = VelocityBody(),
 
-            angularVelocityBody: AngularVelocityBody,
+            angularVelocityBody: AngularVelocityBody = AngularVelocityBody(),
 
-            poseCovariance: Covariance,
+            poseCovariance: Covariance = Covariance(),
 
-            velocityCovariance: Covariance
+            velocityCovariance: Covariance = Covariance()
 
         ) {
             self.timeUsec = timeUsec
@@ -1234,13 +1232,13 @@ extension Telemetry {
         public var orientation: EulerAngle
 
         public init(
-            minimumDistanceM: Float,
+            minimumDistanceM: Float = .nan,
 
-            maximumDistanceM: Float,
+            maximumDistanceM: Float = .nan,
 
-            currentDistanceM: Float,
+            currentDistanceM: Float = .nan,
 
-            orientation: EulerAngle
+            orientation: EulerAngle = EulerAngle()
 
         ) {
             self.minimumDistanceM = minimumDistanceM
@@ -1282,15 +1280,15 @@ extension Telemetry {
         public var differentialPressureTemperatureDeg: Float
 
         public init(
-            timestampUs: UInt64,
+            timestampUs: UInt64 = 0,
 
-            absolutePressureHpa: Float,
+            absolutePressureHpa: Float = 0,
 
-            differentialPressureHpa: Float,
+            differentialPressureHpa: Float = 0,
 
-            temperatureDeg: Float,
+            temperatureDeg: Float = 0,
 
-            differentialPressureTemperatureDeg: Float
+            differentialPressureTemperatureDeg: Float = 0
 
         ) {
             self.timestampUs = timestampUs
@@ -1331,11 +1329,11 @@ extension Telemetry {
         public var downM: Float
 
         public init(
-            northM: Float,
+            northM: Float = .nan,
 
-            eastM: Float,
+            eastM: Float = .nan,
 
-            downM: Float
+            downM: Float = .nan
 
         ) {
             self.northM = northM
@@ -1370,11 +1368,11 @@ extension Telemetry {
         public var downMS: Float
 
         public init(
-            northMS: Float,
+            northMS: Float = 0,
 
-            eastMS: Float,
+            eastMS: Float = 0,
 
-            downMS: Float
+            downMS: Float = 0
 
         ) {
             self.northMS = northMS
@@ -1407,9 +1405,9 @@ extension Telemetry {
         public var velocity: VelocityNed
 
         public init(
-            position: PositionNed,
+            position: PositionNed = PositionNed(),
 
-            velocity: VelocityNed
+            velocity: VelocityNed = VelocityNed()
 
         ) {
             self.position = position
@@ -1443,13 +1441,13 @@ extension Telemetry {
         public var timestampUs: UInt64
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = .nan,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = .nan,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = .nan,
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -1493,17 +1491,17 @@ extension Telemetry {
         public var absoluteAltitudeM: Float
 
         public init(
-            airspeedMS: Float,
+            airspeedMS: Float = .nan,
 
-            throttlePercentage: Float,
+            throttlePercentage: Float = .nan,
 
-            climbRateMS: Float,
+            climbRateMS: Float = .nan,
 
-            groundspeedMS: Float,
+            groundspeedMS: Float = .nan,
 
-            headingDeg: Float,
+            headingDeg: Float = .nan,
 
-            absoluteAltitudeM: Float
+            absoluteAltitudeM: Float = .nan
 
         ) {
             self.airspeedMS = airspeedMS
@@ -1547,11 +1545,11 @@ extension Telemetry {
         public var downMS2: Float
 
         public init(
-            forwardMS2: Float,
+            forwardMS2: Float = .nan,
 
-            rightMS2: Float,
+            rightMS2: Float = .nan,
 
-            downMS2: Float
+            downMS2: Float = .nan
 
         ) {
             self.forwardMS2 = forwardMS2
@@ -1586,11 +1584,11 @@ extension Telemetry {
         public var downRadS: Float
 
         public init(
-            forwardRadS: Float,
+            forwardRadS: Float = .nan,
 
-            rightRadS: Float,
+            rightRadS: Float = .nan,
 
-            downRadS: Float
+            downRadS: Float = .nan
 
         ) {
             self.forwardRadS = forwardRadS
@@ -1625,11 +1623,11 @@ extension Telemetry {
         public var downGauss: Float
 
         public init(
-            forwardGauss: Float,
+            forwardGauss: Float = .nan,
 
-            rightGauss: Float,
+            rightGauss: Float = .nan,
 
-            downGauss: Float
+            downGauss: Float = .nan
 
         ) {
             self.forwardGauss = forwardGauss
@@ -1668,15 +1666,15 @@ extension Telemetry {
         public var timestampUs: UInt64
 
         public init(
-            accelerationFrd: AccelerationFrd,
+            accelerationFrd: AccelerationFrd = AccelerationFrd(),
 
-            angularVelocityFrd: AngularVelocityFrd,
+            angularVelocityFrd: AngularVelocityFrd = AngularVelocityFrd(),
 
-            magneticFieldFrd: MagneticFieldFrd,
+            magneticFieldFrd: MagneticFieldFrd = MagneticFieldFrd(),
 
-            temperatureDegc: Float,
+            temperatureDegc: Float = .nan,
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.accelerationFrd = accelerationFrd
@@ -1717,11 +1715,11 @@ extension Telemetry {
         public var altitudeM: Float
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = .nan,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = .nan,
 
-            altitudeM: Float
+            altitudeM: Float = .nan
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -1764,19 +1762,19 @@ extension Telemetry {
         public var timestampUs: UInt64
 
         public init(
-            altitudeMonotonicM: Float,
+            altitudeMonotonicM: Float = .nan,
 
-            altitudeAmslM: Float,
+            altitudeAmslM: Float = .nan,
 
-            altitudeLocalM: Float,
+            altitudeLocalM: Float = .nan,
 
-            altitudeRelativeM: Float,
+            altitudeRelativeM: Float = .nan,
 
-            altitudeTerrainM: Float,
+            altitudeTerrainM: Float = .nan,
 
-            bottomClearanceM: Float,
+            bottomClearanceM: Float = .nan,
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.altitudeMonotonicM = altitudeMonotonicM
@@ -1833,21 +1831,21 @@ extension Telemetry {
         public var verticalWindSpeedAccuracyMS: Float
 
         public init(
-            windXNedMS: Float,
+            windXNedMS: Float = .nan,
 
-            windYNedMS: Float,
+            windYNedMS: Float = .nan,
 
-            windZNedMS: Float,
+            windZNedMS: Float = .nan,
 
-            horizontalVariabilityStddevMS: Float,
+            horizontalVariabilityStddevMS: Float = .nan,
 
-            verticalVariabilityStddevMS: Float,
+            verticalVariabilityStddevMS: Float = .nan,
 
-            windAltitudeMslM: Float,
+            windAltitudeMslM: Float = .nan,
 
-            horizontalWindSpeedAccuracyMS: Float,
+            horizontalWindSpeedAccuracyMS: Float = .nan,
 
-            verticalWindSpeedAccuracyMS: Float
+            verticalWindSpeedAccuracyMS: Float = .nan
 
         ) {
             self.windXNedMS = windXNedMS
@@ -1885,43 +1883,35 @@ extension Telemetry {
         }
     }
 }
-
 extension Telemetry {
     /// Subscribe to 'position' updates.
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentPosition() -> Position {
-        var out = mavsdk_telemetry_position_t()
-        mavsdk_telemetry_position(handle, &out)
-        let value = Position(out)
-        mavsdk_telemetry_position_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_position_t()
+            mavsdk_telemetry_position(raw, &out)
+            let value = Position(out)
+            mavsdk_telemetry_position_destroy(&out)
+            return value
+        } ?? Position()
     }
 
     /// Subscribe to 'position' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var position: AsyncStream<Position> {
-        AsyncStream { continuation in
-            let box = StreamBox<Position>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_position(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Position(mutableValue)
-                        mavsdk_telemetry_position_destroy(&mutableValue)
-                        StreamBox<Position>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_position(handle, subscription.value)
-                StreamBox<Position>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_position(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Position(mutableValue)
+                    mavsdk_telemetry_position_destroy(&mutableValue)
+                    StreamBox<Position>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_position($0, subscription) }
         }
     }
 
@@ -1929,37 +1919,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentHome() -> HomePosition {
-        var out = mavsdk_telemetry_home_position_t()
-        mavsdk_telemetry_home(handle, &out)
-        let value = HomePosition(out)
-        mavsdk_telemetry_home_position_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_home_position_t()
+            mavsdk_telemetry_home(raw, &out)
+            let value = HomePosition(out)
+            mavsdk_telemetry_home_position_destroy(&out)
+            return value
+        } ?? HomePosition()
     }
 
     /// Subscribe to 'home position' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var home: AsyncStream<HomePosition> {
-        AsyncStream { continuation in
-            let box = StreamBox<HomePosition>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_home(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = HomePosition(mutableValue)
-                        mavsdk_telemetry_home_position_destroy(&mutableValue)
-                        StreamBox<HomePosition>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_home(handle, subscription.value)
-                StreamBox<HomePosition>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_home(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = HomePosition(mutableValue)
+                    mavsdk_telemetry_home_position_destroy(&mutableValue)
+                    StreamBox<HomePosition>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_home($0, subscription) }
         }
     }
 
@@ -1967,34 +1950,27 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentInAir() -> Bool {
-        var out = Bool()
-        mavsdk_telemetry_in_air(handle, &out)
-        let value = out
-        return value
+        return handle.use { raw in
+            var out = Bool()
+            mavsdk_telemetry_in_air(raw, &out)
+            let value = out
+            return value
+        } ?? false
     }
 
     /// Subscribe to in-air updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var inAir: AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let box = StreamBox<Bool>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_in_air(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Bool>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_in_air(handle, subscription.value)
-                StreamBox<Bool>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_in_air(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Bool>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_in_air($0, subscription) }
         }
     }
 
@@ -2002,34 +1978,27 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentLandedState() -> LandedState {
-        var out = mavsdk_telemetry_landed_state_t(0)
-        mavsdk_telemetry_landed_state(handle, &out)
-        let value = LandedState(out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_landed_state_t(0)
+            mavsdk_telemetry_landed_state(raw, &out)
+            let value = LandedState(out)
+            return value
+        } ?? .unknown
     }
 
     /// Subscribe to landed state updates
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var landedState: AsyncStream<LandedState> {
-        AsyncStream { continuation in
-            let box = StreamBox<LandedState>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_landed_state(
-                    handle,
-                    { cValue, userData in
-                        let value = LandedState(cValue)
-                        StreamBox<LandedState>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_landed_state(handle, subscription.value)
-                StreamBox<LandedState>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_landed_state(
+                raw,
+                { cValue, userData in
+                    let value = LandedState(cValue)
+                    StreamBox<LandedState>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_landed_state($0, subscription) }
         }
     }
 
@@ -2037,34 +2006,27 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentArmed() -> Bool {
-        var out = Bool()
-        mavsdk_telemetry_armed(handle, &out)
-        let value = out
-        return value
+        return handle.use { raw in
+            var out = Bool()
+            mavsdk_telemetry_armed(raw, &out)
+            let value = out
+            return value
+        } ?? false
     }
 
     /// Subscribe to armed updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var armed: AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let box = StreamBox<Bool>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_armed(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Bool>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_armed(handle, subscription.value)
-                StreamBox<Bool>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_armed(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Bool>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_armed($0, subscription) }
         }
     }
 
@@ -2072,34 +2034,27 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentVtolState() -> VtolState {
-        var out = mavsdk_telemetry_vtol_state_t(0)
-        mavsdk_telemetry_vtol_state(handle, &out)
-        let value = VtolState(out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_vtol_state_t(0)
+            mavsdk_telemetry_vtol_state(raw, &out)
+            let value = VtolState(out)
+            return value
+        } ?? .undefined
     }
 
     /// subscribe to vtol state Updates
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var vtolState: AsyncStream<VtolState> {
-        AsyncStream { continuation in
-            let box = StreamBox<VtolState>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_vtol_state(
-                    handle,
-                    { cValue, userData in
-                        let value = VtolState(cValue)
-                        StreamBox<VtolState>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_vtol_state(handle, subscription.value)
-                StreamBox<VtolState>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_vtol_state(
+                raw,
+                { cValue, userData in
+                    let value = VtolState(cValue)
+                    StreamBox<VtolState>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_vtol_state($0, subscription) }
         }
     }
 
@@ -2107,37 +2062,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentAttitudeQuaternion() -> Quaternion {
-        var out = mavsdk_telemetry_quaternion_t()
-        mavsdk_telemetry_attitude_quaternion(handle, &out)
-        let value = Quaternion(out)
-        mavsdk_telemetry_quaternion_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_quaternion_t()
+            mavsdk_telemetry_attitude_quaternion(raw, &out)
+            let value = Quaternion(out)
+            mavsdk_telemetry_quaternion_destroy(&out)
+            return value
+        } ?? Quaternion()
     }
 
     /// Subscribe to 'attitude' updates (quaternion).
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var attitudeQuaternion: AsyncStream<Quaternion> {
-        AsyncStream { continuation in
-            let box = StreamBox<Quaternion>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_attitude_quaternion(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Quaternion(mutableValue)
-                        mavsdk_telemetry_quaternion_destroy(&mutableValue)
-                        StreamBox<Quaternion>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_attitude_quaternion(handle, subscription.value)
-                StreamBox<Quaternion>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_attitude_quaternion(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Quaternion(mutableValue)
+                    mavsdk_telemetry_quaternion_destroy(&mutableValue)
+                    StreamBox<Quaternion>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_attitude_quaternion($0, subscription) }
         }
     }
 
@@ -2145,37 +2093,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentAttitudeEuler() -> EulerAngle {
-        var out = mavsdk_telemetry_euler_angle_t()
-        mavsdk_telemetry_attitude_euler(handle, &out)
-        let value = EulerAngle(out)
-        mavsdk_telemetry_euler_angle_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_euler_angle_t()
+            mavsdk_telemetry_attitude_euler(raw, &out)
+            let value = EulerAngle(out)
+            mavsdk_telemetry_euler_angle_destroy(&out)
+            return value
+        } ?? EulerAngle()
     }
 
     /// Subscribe to 'attitude' updates (Euler).
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var attitudeEuler: AsyncStream<EulerAngle> {
-        AsyncStream { continuation in
-            let box = StreamBox<EulerAngle>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_attitude_euler(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = EulerAngle(mutableValue)
-                        mavsdk_telemetry_euler_angle_destroy(&mutableValue)
-                        StreamBox<EulerAngle>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_attitude_euler(handle, subscription.value)
-                StreamBox<EulerAngle>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_attitude_euler(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = EulerAngle(mutableValue)
+                    mavsdk_telemetry_euler_angle_destroy(&mutableValue)
+                    StreamBox<EulerAngle>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_attitude_euler($0, subscription) }
         }
     }
 
@@ -2183,38 +2124,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentAttitudeAngularVelocityBody() -> AngularVelocityBody {
-        var out = mavsdk_telemetry_angular_velocity_body_t()
-        mavsdk_telemetry_attitude_angular_velocity_body(handle, &out)
-        let value = AngularVelocityBody(out)
-        mavsdk_telemetry_angular_velocity_body_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_angular_velocity_body_t()
+            mavsdk_telemetry_attitude_angular_velocity_body(raw, &out)
+            let value = AngularVelocityBody(out)
+            mavsdk_telemetry_angular_velocity_body_destroy(&out)
+            return value
+        } ?? AngularVelocityBody()
     }
 
     /// Subscribe to 'attitude' updates (angular velocity)
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var attitudeAngularVelocityBody: AsyncStream<AngularVelocityBody> {
-        AsyncStream { continuation in
-            let box = StreamBox<AngularVelocityBody>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_attitude_angular_velocity_body(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = AngularVelocityBody(mutableValue)
-                        mavsdk_telemetry_angular_velocity_body_destroy(&mutableValue)
-                        StreamBox<AngularVelocityBody>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_attitude_angular_velocity_body(
-                    handle, subscription.value)
-                StreamBox<AngularVelocityBody>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_attitude_angular_velocity_body(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = AngularVelocityBody(mutableValue)
+                    mavsdk_telemetry_angular_velocity_body_destroy(&mutableValue)
+                    StreamBox<AngularVelocityBody>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_attitude_angular_velocity_body($0, subscription) }
         }
     }
 
@@ -2222,37 +2155,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentVelocityNed() -> VelocityNed {
-        var out = mavsdk_telemetry_velocity_ned_t()
-        mavsdk_telemetry_velocity_ned(handle, &out)
-        let value = VelocityNed(out)
-        mavsdk_telemetry_velocity_ned_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_velocity_ned_t()
+            mavsdk_telemetry_velocity_ned(raw, &out)
+            let value = VelocityNed(out)
+            mavsdk_telemetry_velocity_ned_destroy(&out)
+            return value
+        } ?? VelocityNed()
     }
 
     /// Subscribe to 'ground speed' updates (NED).
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var velocityNed: AsyncStream<VelocityNed> {
-        AsyncStream { continuation in
-            let box = StreamBox<VelocityNed>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_velocity_ned(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = VelocityNed(mutableValue)
-                        mavsdk_telemetry_velocity_ned_destroy(&mutableValue)
-                        StreamBox<VelocityNed>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_velocity_ned(handle, subscription.value)
-                StreamBox<VelocityNed>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_velocity_ned(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = VelocityNed(mutableValue)
+                    mavsdk_telemetry_velocity_ned_destroy(&mutableValue)
+                    StreamBox<VelocityNed>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_velocity_ned($0, subscription) }
         }
     }
 
@@ -2260,37 +2186,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentGpsInfo() -> GpsInfo {
-        var out = mavsdk_telemetry_gps_info_t()
-        mavsdk_telemetry_gps_info(handle, &out)
-        let value = GpsInfo(out)
-        mavsdk_telemetry_gps_info_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_gps_info_t()
+            mavsdk_telemetry_gps_info(raw, &out)
+            let value = GpsInfo(out)
+            mavsdk_telemetry_gps_info_destroy(&out)
+            return value
+        } ?? GpsInfo()
     }
 
     /// Subscribe to 'GPS info' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var gpsInfo: AsyncStream<GpsInfo> {
-        AsyncStream { continuation in
-            let box = StreamBox<GpsInfo>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_gps_info(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = GpsInfo(mutableValue)
-                        mavsdk_telemetry_gps_info_destroy(&mutableValue)
-                        StreamBox<GpsInfo>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_gps_info(handle, subscription.value)
-                StreamBox<GpsInfo>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_gps_info(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = GpsInfo(mutableValue)
+                    mavsdk_telemetry_gps_info_destroy(&mutableValue)
+                    StreamBox<GpsInfo>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_gps_info($0, subscription) }
         }
     }
 
@@ -2298,37 +2217,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentRawGps() -> RawGps {
-        var out = mavsdk_telemetry_raw_gps_t()
-        mavsdk_telemetry_raw_gps(handle, &out)
-        let value = RawGps(out)
-        mavsdk_telemetry_raw_gps_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_raw_gps_t()
+            mavsdk_telemetry_raw_gps(raw, &out)
+            let value = RawGps(out)
+            mavsdk_telemetry_raw_gps_destroy(&out)
+            return value
+        } ?? RawGps()
     }
 
     /// Subscribe to 'Raw GPS' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var rawGps: AsyncStream<RawGps> {
-        AsyncStream { continuation in
-            let box = StreamBox<RawGps>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_raw_gps(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = RawGps(mutableValue)
-                        mavsdk_telemetry_raw_gps_destroy(&mutableValue)
-                        StreamBox<RawGps>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_raw_gps(handle, subscription.value)
-                StreamBox<RawGps>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_raw_gps(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = RawGps(mutableValue)
+                    mavsdk_telemetry_raw_gps_destroy(&mutableValue)
+                    StreamBox<RawGps>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_raw_gps($0, subscription) }
         }
     }
 
@@ -2336,37 +2248,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentBattery() -> Battery {
-        var out = mavsdk_telemetry_battery_t()
-        mavsdk_telemetry_battery(handle, &out)
-        let value = Battery(out)
-        mavsdk_telemetry_battery_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_battery_t()
+            mavsdk_telemetry_battery(raw, &out)
+            let value = Battery(out)
+            mavsdk_telemetry_battery_destroy(&out)
+            return value
+        } ?? Battery()
     }
 
     /// Subscribe to 'battery' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var battery: AsyncStream<Battery> {
-        AsyncStream { continuation in
-            let box = StreamBox<Battery>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_battery(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Battery(mutableValue)
-                        mavsdk_telemetry_battery_destroy(&mutableValue)
-                        StreamBox<Battery>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_battery(handle, subscription.value)
-                StreamBox<Battery>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_battery(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Battery(mutableValue)
+                    mavsdk_telemetry_battery_destroy(&mutableValue)
+                    StreamBox<Battery>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_battery($0, subscription) }
         }
     }
 
@@ -2374,34 +2279,27 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentFlightMode() -> FlightMode {
-        var out = mavsdk_telemetry_flight_mode_t(0)
-        mavsdk_telemetry_flight_mode(handle, &out)
-        let value = FlightMode(out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_flight_mode_t(0)
+            mavsdk_telemetry_flight_mode(raw, &out)
+            let value = FlightMode(out)
+            return value
+        } ?? .unknown
     }
 
     /// Subscribe to 'flight mode' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var flightMode: AsyncStream<FlightMode> {
-        AsyncStream { continuation in
-            let box = StreamBox<FlightMode>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_flight_mode(
-                    handle,
-                    { cValue, userData in
-                        let value = FlightMode(cValue)
-                        StreamBox<FlightMode>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_flight_mode(handle, subscription.value)
-                StreamBox<FlightMode>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_flight_mode(
+                raw,
+                { cValue, userData in
+                    let value = FlightMode(cValue)
+                    StreamBox<FlightMode>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_flight_mode($0, subscription) }
         }
     }
 
@@ -2409,37 +2307,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentHealth() -> Health {
-        var out = mavsdk_telemetry_health_t()
-        mavsdk_telemetry_health(handle, &out)
-        let value = Health(out)
-        mavsdk_telemetry_health_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_health_t()
+            mavsdk_telemetry_health(raw, &out)
+            let value = Health(out)
+            mavsdk_telemetry_health_destroy(&out)
+            return value
+        } ?? Health()
     }
 
     /// Subscribe to 'health' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var health: AsyncStream<Health> {
-        AsyncStream { continuation in
-            let box = StreamBox<Health>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_health(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Health(mutableValue)
-                        mavsdk_telemetry_health_destroy(&mutableValue)
-                        StreamBox<Health>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_health(handle, subscription.value)
-                StreamBox<Health>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_health(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Health(mutableValue)
+                    mavsdk_telemetry_health_destroy(&mutableValue)
+                    StreamBox<Health>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_health($0, subscription) }
         }
     }
 
@@ -2447,37 +2338,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentRcStatus() -> RcStatus {
-        var out = mavsdk_telemetry_rc_status_t()
-        mavsdk_telemetry_rc_status(handle, &out)
-        let value = RcStatus(out)
-        mavsdk_telemetry_rc_status_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_rc_status_t()
+            mavsdk_telemetry_rc_status(raw, &out)
+            let value = RcStatus(out)
+            mavsdk_telemetry_rc_status_destroy(&out)
+            return value
+        } ?? RcStatus()
     }
 
     /// Subscribe to 'RC status' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var rcStatus: AsyncStream<RcStatus> {
-        AsyncStream { continuation in
-            let box = StreamBox<RcStatus>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_rc_status(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = RcStatus(mutableValue)
-                        mavsdk_telemetry_rc_status_destroy(&mutableValue)
-                        StreamBox<RcStatus>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_rc_status(handle, subscription.value)
-                StreamBox<RcStatus>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_rc_status(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = RcStatus(mutableValue)
+                    mavsdk_telemetry_rc_status_destroy(&mutableValue)
+                    StreamBox<RcStatus>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_rc_status($0, subscription) }
         }
     }
 
@@ -2485,37 +2369,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentStatusText() -> StatusText {
-        var out = mavsdk_telemetry_status_text_t()
-        mavsdk_telemetry_status_text(handle, &out)
-        let value = StatusText(out)
-        mavsdk_telemetry_status_text_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_status_text_t()
+            mavsdk_telemetry_status_text(raw, &out)
+            let value = StatusText(out)
+            mavsdk_telemetry_status_text_destroy(&out)
+            return value
+        } ?? StatusText()
     }
 
     /// Subscribe to 'status text' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var statusText: AsyncStream<StatusText> {
-        AsyncStream { continuation in
-            let box = StreamBox<StatusText>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_status_text(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = StatusText(mutableValue)
-                        mavsdk_telemetry_status_text_destroy(&mutableValue)
-                        StreamBox<StatusText>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_status_text(handle, subscription.value)
-                StreamBox<StatusText>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_status_text(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = StatusText(mutableValue)
+                    mavsdk_telemetry_status_text_destroy(&mutableValue)
+                    StreamBox<StatusText>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_status_text($0, subscription) }
         }
     }
 
@@ -2523,37 +2400,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentActuatorControlTarget() -> ActuatorControlTarget {
-        var out = mavsdk_telemetry_actuator_control_target_t()
-        mavsdk_telemetry_actuator_control_target(handle, &out)
-        let value = ActuatorControlTarget(out)
-        mavsdk_telemetry_actuator_control_target_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_actuator_control_target_t()
+            mavsdk_telemetry_actuator_control_target(raw, &out)
+            let value = ActuatorControlTarget(out)
+            mavsdk_telemetry_actuator_control_target_destroy(&out)
+            return value
+        } ?? ActuatorControlTarget()
     }
 
     /// Subscribe to 'actuator control target' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var actuatorControlTarget: AsyncStream<ActuatorControlTarget> {
-        AsyncStream { continuation in
-            let box = StreamBox<ActuatorControlTarget>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_actuator_control_target(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = ActuatorControlTarget(mutableValue)
-                        mavsdk_telemetry_actuator_control_target_destroy(&mutableValue)
-                        StreamBox<ActuatorControlTarget>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_actuator_control_target(handle, subscription.value)
-                StreamBox<ActuatorControlTarget>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_actuator_control_target(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = ActuatorControlTarget(mutableValue)
+                    mavsdk_telemetry_actuator_control_target_destroy(&mutableValue)
+                    StreamBox<ActuatorControlTarget>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_actuator_control_target($0, subscription) }
         }
     }
 
@@ -2561,37 +2431,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentActuatorOutputStatus() -> ActuatorOutputStatus {
-        var out = mavsdk_telemetry_actuator_output_status_t()
-        mavsdk_telemetry_actuator_output_status(handle, &out)
-        let value = ActuatorOutputStatus(out)
-        mavsdk_telemetry_actuator_output_status_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_actuator_output_status_t()
+            mavsdk_telemetry_actuator_output_status(raw, &out)
+            let value = ActuatorOutputStatus(out)
+            mavsdk_telemetry_actuator_output_status_destroy(&out)
+            return value
+        } ?? ActuatorOutputStatus()
     }
 
     /// Subscribe to 'actuator output status' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var actuatorOutputStatus: AsyncStream<ActuatorOutputStatus> {
-        AsyncStream { continuation in
-            let box = StreamBox<ActuatorOutputStatus>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_actuator_output_status(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = ActuatorOutputStatus(mutableValue)
-                        mavsdk_telemetry_actuator_output_status_destroy(&mutableValue)
-                        StreamBox<ActuatorOutputStatus>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_actuator_output_status(handle, subscription.value)
-                StreamBox<ActuatorOutputStatus>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_actuator_output_status(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = ActuatorOutputStatus(mutableValue)
+                    mavsdk_telemetry_actuator_output_status_destroy(&mutableValue)
+                    StreamBox<ActuatorOutputStatus>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_actuator_output_status($0, subscription) }
         }
     }
 
@@ -2599,37 +2462,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentOdometry() -> Odometry {
-        var out = mavsdk_telemetry_odometry_t()
-        mavsdk_telemetry_odometry(handle, &out)
-        let value = Odometry(out)
-        mavsdk_telemetry_odometry_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_odometry_t()
+            mavsdk_telemetry_odometry(raw, &out)
+            let value = Odometry(out)
+            mavsdk_telemetry_odometry_destroy(&out)
+            return value
+        } ?? Odometry()
     }
 
     /// Subscribe to 'odometry' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var odometry: AsyncStream<Odometry> {
-        AsyncStream { continuation in
-            let box = StreamBox<Odometry>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_odometry(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Odometry(mutableValue)
-                        mavsdk_telemetry_odometry_destroy(&mutableValue)
-                        StreamBox<Odometry>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_odometry(handle, subscription.value)
-                StreamBox<Odometry>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_odometry(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Odometry(mutableValue)
+                    mavsdk_telemetry_odometry_destroy(&mutableValue)
+                    StreamBox<Odometry>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_odometry($0, subscription) }
         }
     }
 
@@ -2637,37 +2493,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentPositionVelocityNed() -> PositionVelocityNed {
-        var out = mavsdk_telemetry_position_velocity_ned_t()
-        mavsdk_telemetry_position_velocity_ned(handle, &out)
-        let value = PositionVelocityNed(out)
-        mavsdk_telemetry_position_velocity_ned_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_position_velocity_ned_t()
+            mavsdk_telemetry_position_velocity_ned(raw, &out)
+            let value = PositionVelocityNed(out)
+            mavsdk_telemetry_position_velocity_ned_destroy(&out)
+            return value
+        } ?? PositionVelocityNed()
     }
 
     /// Subscribe to 'position velocity' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var positionVelocityNed: AsyncStream<PositionVelocityNed> {
-        AsyncStream { continuation in
-            let box = StreamBox<PositionVelocityNed>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_position_velocity_ned(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = PositionVelocityNed(mutableValue)
-                        mavsdk_telemetry_position_velocity_ned_destroy(&mutableValue)
-                        StreamBox<PositionVelocityNed>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_position_velocity_ned(handle, subscription.value)
-                StreamBox<PositionVelocityNed>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_position_velocity_ned(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = PositionVelocityNed(mutableValue)
+                    mavsdk_telemetry_position_velocity_ned_destroy(&mutableValue)
+                    StreamBox<PositionVelocityNed>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_position_velocity_ned($0, subscription) }
         }
     }
 
@@ -2675,37 +2524,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentGroundTruth() -> GroundTruth {
-        var out = mavsdk_telemetry_ground_truth_t()
-        mavsdk_telemetry_ground_truth(handle, &out)
-        let value = GroundTruth(out)
-        mavsdk_telemetry_ground_truth_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_ground_truth_t()
+            mavsdk_telemetry_ground_truth(raw, &out)
+            let value = GroundTruth(out)
+            mavsdk_telemetry_ground_truth_destroy(&out)
+            return value
+        } ?? GroundTruth()
     }
 
     /// Subscribe to 'ground truth' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var groundTruth: AsyncStream<GroundTruth> {
-        AsyncStream { continuation in
-            let box = StreamBox<GroundTruth>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_ground_truth(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = GroundTruth(mutableValue)
-                        mavsdk_telemetry_ground_truth_destroy(&mutableValue)
-                        StreamBox<GroundTruth>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_ground_truth(handle, subscription.value)
-                StreamBox<GroundTruth>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_ground_truth(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = GroundTruth(mutableValue)
+                    mavsdk_telemetry_ground_truth_destroy(&mutableValue)
+                    StreamBox<GroundTruth>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_ground_truth($0, subscription) }
         }
     }
 
@@ -2713,37 +2555,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentFixedwingMetrics() -> FixedwingMetrics {
-        var out = mavsdk_telemetry_fixedwing_metrics_t()
-        mavsdk_telemetry_fixedwing_metrics(handle, &out)
-        let value = FixedwingMetrics(out)
-        mavsdk_telemetry_fixedwing_metrics_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_fixedwing_metrics_t()
+            mavsdk_telemetry_fixedwing_metrics(raw, &out)
+            let value = FixedwingMetrics(out)
+            mavsdk_telemetry_fixedwing_metrics_destroy(&out)
+            return value
+        } ?? FixedwingMetrics()
     }
 
     /// Subscribe to 'fixedwing metrics' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var fixedwingMetrics: AsyncStream<FixedwingMetrics> {
-        AsyncStream { continuation in
-            let box = StreamBox<FixedwingMetrics>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_fixedwing_metrics(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = FixedwingMetrics(mutableValue)
-                        mavsdk_telemetry_fixedwing_metrics_destroy(&mutableValue)
-                        StreamBox<FixedwingMetrics>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_fixedwing_metrics(handle, subscription.value)
-                StreamBox<FixedwingMetrics>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_fixedwing_metrics(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = FixedwingMetrics(mutableValue)
+                    mavsdk_telemetry_fixedwing_metrics_destroy(&mutableValue)
+                    StreamBox<FixedwingMetrics>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_fixedwing_metrics($0, subscription) }
         }
     }
 
@@ -2751,37 +2586,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentImu() -> Imu {
-        var out = mavsdk_telemetry_imu_t()
-        mavsdk_telemetry_imu(handle, &out)
-        let value = Imu(out)
-        mavsdk_telemetry_imu_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_imu_t()
+            mavsdk_telemetry_imu(raw, &out)
+            let value = Imu(out)
+            mavsdk_telemetry_imu_destroy(&out)
+            return value
+        } ?? Imu()
     }
 
     /// Subscribe to 'IMU' updates (in SI units in NED body frame).
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var imu: AsyncStream<Imu> {
-        AsyncStream { continuation in
-            let box = StreamBox<Imu>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_imu(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Imu(mutableValue)
-                        mavsdk_telemetry_imu_destroy(&mutableValue)
-                        StreamBox<Imu>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_imu(handle, subscription.value)
-                StreamBox<Imu>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_imu(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Imu(mutableValue)
+                    mavsdk_telemetry_imu_destroy(&mutableValue)
+                    StreamBox<Imu>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_imu($0, subscription) }
         }
     }
 
@@ -2789,37 +2617,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentScaledImu() -> Imu {
-        var out = mavsdk_telemetry_imu_t()
-        mavsdk_telemetry_scaled_imu(handle, &out)
-        let value = Imu(out)
-        mavsdk_telemetry_imu_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_imu_t()
+            mavsdk_telemetry_scaled_imu(raw, &out)
+            let value = Imu(out)
+            mavsdk_telemetry_imu_destroy(&out)
+            return value
+        } ?? Imu()
     }
 
     /// Subscribe to 'Scaled IMU' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var scaledImu: AsyncStream<Imu> {
-        AsyncStream { continuation in
-            let box = StreamBox<Imu>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_scaled_imu(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Imu(mutableValue)
-                        mavsdk_telemetry_imu_destroy(&mutableValue)
-                        StreamBox<Imu>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_scaled_imu(handle, subscription.value)
-                StreamBox<Imu>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_scaled_imu(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Imu(mutableValue)
+                    mavsdk_telemetry_imu_destroy(&mutableValue)
+                    StreamBox<Imu>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_scaled_imu($0, subscription) }
         }
     }
 
@@ -2827,37 +2648,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentRawImu() -> Imu {
-        var out = mavsdk_telemetry_imu_t()
-        mavsdk_telemetry_raw_imu(handle, &out)
-        let value = Imu(out)
-        mavsdk_telemetry_imu_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_imu_t()
+            mavsdk_telemetry_raw_imu(raw, &out)
+            let value = Imu(out)
+            mavsdk_telemetry_imu_destroy(&out)
+            return value
+        } ?? Imu()
     }
 
     /// Subscribe to 'Raw IMU' updates (note that units are are incorrect and "raw" as provided by the sensor)
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var rawImu: AsyncStream<Imu> {
-        AsyncStream { continuation in
-            let box = StreamBox<Imu>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_raw_imu(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Imu(mutableValue)
-                        mavsdk_telemetry_imu_destroy(&mutableValue)
-                        StreamBox<Imu>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_raw_imu(handle, subscription.value)
-                StreamBox<Imu>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_raw_imu(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Imu(mutableValue)
+                    mavsdk_telemetry_imu_destroy(&mutableValue)
+                    StreamBox<Imu>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_raw_imu($0, subscription) }
         }
     }
 
@@ -2865,34 +2679,27 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentHealthAllOk() -> Bool {
-        var out = Bool()
-        mavsdk_telemetry_health_all_ok(handle, &out)
-        let value = out
-        return value
+        return handle.use { raw in
+            var out = Bool()
+            mavsdk_telemetry_health_all_ok(raw, &out)
+            let value = out
+            return value
+        } ?? false
     }
 
     /// Subscribe to 'HealthAllOk' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var healthAllOk: AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let box = StreamBox<Bool>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_health_all_ok(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<Bool>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_health_all_ok(handle, subscription.value)
-                StreamBox<Bool>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_health_all_ok(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<Bool>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_health_all_ok($0, subscription) }
         }
     }
 
@@ -2900,34 +2707,27 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentUnixEpochTime() -> UInt64 {
-        var out = UInt64()
-        mavsdk_telemetry_unix_epoch_time(handle, &out)
-        let value = out
-        return value
+        return handle.use { raw in
+            var out = UInt64()
+            mavsdk_telemetry_unix_epoch_time(raw, &out)
+            let value = out
+            return value
+        } ?? 0
     }
 
     /// Subscribe to 'unix epoch time' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var unixEpochTime: AsyncStream<UInt64> {
-        AsyncStream { continuation in
-            let box = StreamBox<UInt64>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_unix_epoch_time(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<UInt64>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_unix_epoch_time(handle, subscription.value)
-                StreamBox<UInt64>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_unix_epoch_time(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<UInt64>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_unix_epoch_time($0, subscription) }
         }
     }
 
@@ -2935,37 +2735,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentDistanceSensor() -> DistanceSensor {
-        var out = mavsdk_telemetry_distance_sensor_t()
-        mavsdk_telemetry_distance_sensor(handle, &out)
-        let value = DistanceSensor(out)
-        mavsdk_telemetry_distance_sensor_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_distance_sensor_t()
+            mavsdk_telemetry_distance_sensor(raw, &out)
+            let value = DistanceSensor(out)
+            mavsdk_telemetry_distance_sensor_destroy(&out)
+            return value
+        } ?? DistanceSensor()
     }
 
     /// Subscribe to 'Distance Sensor' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var distanceSensor: AsyncStream<DistanceSensor> {
-        AsyncStream { continuation in
-            let box = StreamBox<DistanceSensor>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_distance_sensor(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = DistanceSensor(mutableValue)
-                        mavsdk_telemetry_distance_sensor_destroy(&mutableValue)
-                        StreamBox<DistanceSensor>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_distance_sensor(handle, subscription.value)
-                StreamBox<DistanceSensor>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_distance_sensor(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = DistanceSensor(mutableValue)
+                    mavsdk_telemetry_distance_sensor_destroy(&mutableValue)
+                    StreamBox<DistanceSensor>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_distance_sensor($0, subscription) }
         }
     }
 
@@ -2973,37 +2766,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentScaledPressure() -> ScaledPressure {
-        var out = mavsdk_telemetry_scaled_pressure_t()
-        mavsdk_telemetry_scaled_pressure(handle, &out)
-        let value = ScaledPressure(out)
-        mavsdk_telemetry_scaled_pressure_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_scaled_pressure_t()
+            mavsdk_telemetry_scaled_pressure(raw, &out)
+            let value = ScaledPressure(out)
+            mavsdk_telemetry_scaled_pressure_destroy(&out)
+            return value
+        } ?? ScaledPressure()
     }
 
     /// Subscribe to 'Scaled Pressure' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var scaledPressure: AsyncStream<ScaledPressure> {
-        AsyncStream { continuation in
-            let box = StreamBox<ScaledPressure>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_scaled_pressure(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = ScaledPressure(mutableValue)
-                        mavsdk_telemetry_scaled_pressure_destroy(&mutableValue)
-                        StreamBox<ScaledPressure>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_scaled_pressure(handle, subscription.value)
-                StreamBox<ScaledPressure>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_scaled_pressure(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = ScaledPressure(mutableValue)
+                    mavsdk_telemetry_scaled_pressure_destroy(&mutableValue)
+                    StreamBox<ScaledPressure>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_scaled_pressure($0, subscription) }
         }
     }
 
@@ -3011,37 +2797,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentHeading() -> Heading {
-        var out = mavsdk_telemetry_heading_t()
-        mavsdk_telemetry_heading(handle, &out)
-        let value = Heading(out)
-        mavsdk_telemetry_heading_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_heading_t()
+            mavsdk_telemetry_heading(raw, &out)
+            let value = Heading(out)
+            mavsdk_telemetry_heading_destroy(&out)
+            return value
+        } ?? Heading()
     }
 
     /// Subscribe to 'Heading' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var heading: AsyncStream<Heading> {
-        AsyncStream { continuation in
-            let box = StreamBox<Heading>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_heading(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Heading(mutableValue)
-                        mavsdk_telemetry_heading_destroy(&mutableValue)
-                        StreamBox<Heading>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_heading(handle, subscription.value)
-                StreamBox<Heading>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_heading(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Heading(mutableValue)
+                    mavsdk_telemetry_heading_destroy(&mutableValue)
+                    StreamBox<Heading>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_heading($0, subscription) }
         }
     }
 
@@ -3049,37 +2828,30 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentAltitude() -> Altitude {
-        var out = mavsdk_telemetry_altitude_t()
-        mavsdk_telemetry_altitude(handle, &out)
-        let value = Altitude(out)
-        mavsdk_telemetry_altitude_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_altitude_t()
+            mavsdk_telemetry_altitude(raw, &out)
+            let value = Altitude(out)
+            mavsdk_telemetry_altitude_destroy(&out)
+            return value
+        } ?? Altitude()
     }
 
     /// Subscribe to 'Altitude' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var altitude: AsyncStream<Altitude> {
-        AsyncStream { continuation in
-            let box = StreamBox<Altitude>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_altitude(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Altitude(mutableValue)
-                        mavsdk_telemetry_altitude_destroy(&mutableValue)
-                        StreamBox<Altitude>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_altitude(handle, subscription.value)
-                StreamBox<Altitude>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_altitude(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Altitude(mutableValue)
+                    mavsdk_telemetry_altitude_destroy(&mutableValue)
+                    StreamBox<Altitude>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_altitude($0, subscription) }
         }
     }
 
@@ -3087,746 +2859,611 @@ extension Telemetry {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentWind() -> Wind {
-        var out = mavsdk_telemetry_wind_t()
-        mavsdk_telemetry_wind(handle, &out)
-        let value = Wind(out)
-        mavsdk_telemetry_wind_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_telemetry_wind_t()
+            mavsdk_telemetry_wind(raw, &out)
+            let value = Wind(out)
+            mavsdk_telemetry_wind_destroy(&out)
+            return value
+        } ?? Wind()
     }
 
     /// Subscribe to 'Wind Estimated' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var wind: AsyncStream<Wind> {
-        AsyncStream { continuation in
-            let box = StreamBox<Wind>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_telemetry_subscribe_wind(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Wind(mutableValue)
-                        mavsdk_telemetry_wind_destroy(&mutableValue)
-                        StreamBox<Wind>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_telemetry_unsubscribe_wind(handle, subscription.value)
-                StreamBox<Wind>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_telemetry_subscribe_wind(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Wind(mutableValue)
+                    mavsdk_telemetry_wind_destroy(&mutableValue)
+                    StreamBox<Wind>.yield(userData, value)
+                }, userData)
+            return { mavsdk_telemetry_unsubscribe_wind($0, subscription) }
         }
     }
 
     /// Set rate to 'position' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRatePosition(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_position_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRatePosition"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_position_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRatePosition"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRatePosition") }
         try outcome.get()
     }
 
     /// Set rate to 'home position' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateHome(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_home_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateHome"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_home_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateHome"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateHome") }
         try outcome.get()
     }
 
     /// Set rate to in-air updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateInAir(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_in_air_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateInAir"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_in_air_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateInAir"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateInAir") }
         try outcome.get()
     }
 
     /// Set rate to landed state updates
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateLandedState(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_landed_state_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateLandedState"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_landed_state_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateLandedState"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateLandedState") }
         try outcome.get()
     }
 
     /// Set rate to VTOL state updates
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateVtolState(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_vtol_state_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateVtolState"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_vtol_state_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateVtolState"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateVtolState") }
         try outcome.get()
     }
 
     /// Set rate to 'attitude euler angle' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateAttitudeQuaternion(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_attitude_quaternion_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(
-                                    Failure(result: result, method: "setRateAttitudeQuaternion"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_attitude_quaternion_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateAttitudeQuaternion"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateAttitudeQuaternion") }
         try outcome.get()
     }
 
     /// Set rate to 'attitude quaternion' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateAttitudeEuler(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_attitude_euler_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateAttitudeEuler"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_attitude_euler_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateAttitudeEuler"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateAttitudeEuler") }
         try outcome.get()
     }
 
     /// Set rate of camera attitude updates.
     ///  Set rate to 'ground speed' updates (NED).
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateVelocityNed(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_velocity_ned_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateVelocityNed"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_velocity_ned_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateVelocityNed"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateVelocityNed") }
         try outcome.get()
     }
 
     /// Set rate to 'GPS info' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateGpsInfo(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_gps_info_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateGpsInfo"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_gps_info_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateGpsInfo"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateGpsInfo") }
         try outcome.get()
     }
 
     /// Set rate to 'Raw GPS' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateRawGps(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_raw_gps_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateRawGps"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_raw_gps_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateRawGps"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateRawGps") }
         try outcome.get()
     }
 
     /// Set rate to 'battery' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateBattery(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_battery_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateBattery"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_battery_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateBattery"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateBattery") }
         try outcome.get()
     }
 
     /// Set rate to 'RC status' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateRcStatus(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_rc_status_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateRcStatus"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_rc_status_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateRcStatus"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateRcStatus") }
         try outcome.get()
     }
 
     /// Set rate to 'actuator control target' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateActuatorControlTarget(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_actuator_control_target_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(
-                                    Failure(result: result, method: "setRateActuatorControlTarget"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_actuator_control_target_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(
+                                Failure(result: result, method: "setRateActuatorControlTarget"))
+                    )
+                }, userData)
+        }
+        guard let outcome else {
+            throw Failure(result: nil, method: "setRateActuatorControlTarget")
+        }
         try outcome.get()
     }
 
     /// Set rate to 'actuator output status' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateActuatorOutputStatus(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_actuator_output_status_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(
-                                    Failure(result: result, method: "setRateActuatorOutputStatus"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_actuator_output_status_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(
+                                Failure(result: result, method: "setRateActuatorOutputStatus"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateActuatorOutputStatus") }
         try outcome.get()
     }
 
     /// Set rate to 'odometry' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateOdometry(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_odometry_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateOdometry"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_odometry_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateOdometry"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateOdometry") }
         try outcome.get()
     }
 
     /// Set rate to 'position velocity' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRatePositionVelocityNed(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_position_velocity_ned_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(
-                                    Failure(result: result, method: "setRatePositionVelocityNed"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_position_velocity_ned_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(
+                                Failure(result: result, method: "setRatePositionVelocityNed"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRatePositionVelocityNed") }
         try outcome.get()
     }
 
     /// Set rate to 'ground truth' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateGroundTruth(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_ground_truth_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateGroundTruth"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_ground_truth_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateGroundTruth"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateGroundTruth") }
         try outcome.get()
     }
 
     /// Set rate to 'fixedwing metrics' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateFixedwingMetrics(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_fixedwing_metrics_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(
-                                    Failure(result: result, method: "setRateFixedwingMetrics"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_fixedwing_metrics_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateFixedwingMetrics"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateFixedwingMetrics") }
         try outcome.get()
     }
 
     /// Set rate to 'IMU' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateImu(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_imu_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateImu"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_imu_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateImu"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateImu") }
         try outcome.get()
     }
 
     /// Set rate to 'Scaled IMU' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateScaledImu(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_scaled_imu_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateScaledImu"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_scaled_imu_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateScaledImu"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateScaledImu") }
         try outcome.get()
     }
 
     /// Set rate to 'Raw IMU' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateRawImu(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_raw_imu_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateRawImu"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_raw_imu_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateRawImu"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateRawImu") }
         try outcome.get()
     }
 
     /// Set rate to 'unix epoch time' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateUnixEpochTime(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_unix_epoch_time_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateUnixEpochTime"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_unix_epoch_time_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateUnixEpochTime"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateUnixEpochTime") }
         try outcome.get()
     }
 
     /// Set rate to 'Distance Sensor' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateDistanceSensor(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_distance_sensor_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateDistanceSensor"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_distance_sensor_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateDistanceSensor"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateDistanceSensor") }
         try outcome.get()
     }
 
     /// Set rate to 'Altitude' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateAltitude(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_altitude_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateAltitude"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_altitude_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateAltitude"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateAltitude") }
         try outcome.get()
     }
 
     /// Set rate to 'Health' updates.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func setRateHealth(rateHz: Double) async throws(Telemetry.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_set_rate_health_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateHealth"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_set_rate_health_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateHealth"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateHealth") }
         try outcome.get()
     }
 
     /// Get the GPS location of where the estimator has been initialized.
     ///
-    /// - Throws: ``Telemetry/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Telemetry/Failure`` if it does not succeed.
     public func getGpsGlobalOrigin() async throws(Telemetry.Failure) -> GpsGlobalOrigin {
-        let outcome: Swift.Result<GpsGlobalOrigin, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<GpsGlobalOrigin, Failure>(continuation, keepAlive: self)
-                mavsdk_telemetry_get_gps_global_origin_async(
-                    handle,
-                    { cResult, cValue, userData in
-                        var mutableValue = cValue
-                        let value = GpsGlobalOrigin(mutableValue)
-                        mavsdk_telemetry_gps_global_origin_destroy(&mutableValue)
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<GpsGlobalOrigin, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "getGpsGlobalOrigin"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<GpsGlobalOrigin, Failure>? = await handle.call { raw, userData in
+            mavsdk_telemetry_get_gps_global_origin_async(
+                raw,
+                { cResult, cValue, userData in
+                    var mutableValue = cValue
+                    let value = GpsGlobalOrigin(mutableValue)
+                    mavsdk_telemetry_gps_global_origin_destroy(&mutableValue)
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<GpsGlobalOrigin, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "getGpsGlobalOrigin"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "getGpsGlobalOrigin") }
         return try outcome.get()
     }
 

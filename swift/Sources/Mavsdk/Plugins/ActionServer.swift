@@ -9,19 +9,17 @@ import Foundation
 ///
 ///  The flight mode API is deprecated, use the ModesServer plugin instead. Once
 ///  ModesServer has modes set, mode change requests are left to it.
-public final class ActionServer: @unchecked Sendable {
-    let handle: mavsdk_action_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct ActionServer: Sendable {
+    let handle: NativeHandle<mavsdk_action_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_action_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_action_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_action_server_create($0) },
+            destroy: { mavsdk_action_server_destroy($0) }
+        )
     }
 }
 
@@ -31,7 +29,7 @@ extension ServerComponent {
     ///  The flight mode API is deprecated, use the ModesServer plugin instead. Once
     ///  ModesServer has modes set, mode change requests are left to it.
     public var actionServer: ActionServer {
-        plugin(ActionServer.init(serverComponent:))
+        ActionServer(serverComponent: self)
     }
 }
 
@@ -76,8 +74,8 @@ extension ActionServer {
 
     /// A action_server call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -85,7 +83,7 @@ extension ActionServer {
 
 extension ActionServer.Failure: CustomStringConvertible {
     public var description: String {
-        "ActionServer.\(method) failed: \(result)"
+        "ActionServer.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -154,19 +152,19 @@ extension ActionServer {
         public var canAutoLoiterMode: Bool
 
         public init(
-            canAutoMode: Bool,
+            canAutoMode: Bool = false,
 
-            canGuidedMode: Bool,
+            canGuidedMode: Bool = false,
 
-            canStabilizeMode: Bool,
+            canStabilizeMode: Bool = false,
 
-            canAutoRtlMode: Bool,
+            canAutoRtlMode: Bool = false,
 
-            canAutoTakeoffMode: Bool,
+            canAutoTakeoffMode: Bool = false,
 
-            canAutoLandMode: Bool,
+            canAutoLandMode: Bool = false,
 
-            canAutoLoiterMode: Bool
+            canAutoLoiterMode: Bool = false
 
         ) {
             self.canAutoMode = canAutoMode
@@ -211,9 +209,9 @@ extension ActionServer {
         public var force: Bool
 
         public init(
-            arm: Bool,
+            arm: Bool = false,
 
-            force: Bool
+            force: Bool = false
 
         ) {
             self.arm = arm
@@ -233,189 +231,127 @@ extension ActionServer {
         }
     }
 }
-
 extension ActionServer {
     /// Subscribe to ARM/DISARM commands
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var armDisarm: AsyncStream<ArmDisarm> {
-        AsyncStream { continuation in
-            let box = StreamBox<ArmDisarm>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_action_server_subscribe_arm_disarm(
-                    handle,
-                    { _, cValue, userData in
-                        var mutableValue = cValue
-                        let value = ArmDisarm(mutableValue)
-                        mavsdk_action_server_arm_disarm_destroy(&mutableValue)
-                        StreamBox<ArmDisarm>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_action_server_unsubscribe_arm_disarm(handle, subscription.value)
-                StreamBox<ArmDisarm>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_action_server_subscribe_arm_disarm(
+                raw,
+                { _, cValue, userData in
+                    var mutableValue = cValue
+                    let value = ArmDisarm(mutableValue)
+                    mavsdk_action_server_arm_disarm_destroy(&mutableValue)
+                    StreamBox<ArmDisarm>.yield(userData, value)
+                }, userData)
+            return { mavsdk_action_server_unsubscribe_arm_disarm($0, subscription) }
         }
     }
 
     /// Subscribe to DO_SET_MODE (deprecated, use the ModesServer plugin instead)
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
+    @available(*, deprecated)
     public var flightModeChange: AsyncStream<FlightMode> {
-        AsyncStream { continuation in
-            let box = StreamBox<FlightMode>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_action_server_subscribe_flight_mode_change(
-                    handle,
-                    { _, cValue, userData in
-                        let value = FlightMode(cValue)
-                        StreamBox<FlightMode>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_action_server_unsubscribe_flight_mode_change(handle, subscription.value)
-                StreamBox<FlightMode>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_action_server_subscribe_flight_mode_change(
+                raw,
+                { _, cValue, userData in
+                    let value = FlightMode(cValue)
+                    StreamBox<FlightMode>.yield(userData, value)
+                }, userData)
+            return { mavsdk_action_server_unsubscribe_flight_mode_change($0, subscription) }
         }
     }
 
     /// Subscribe to takeoff command
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var takeoff: AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let box = StreamBox<Bool>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_action_server_subscribe_takeoff(
-                    handle,
-                    { _, cValue, userData in
-                        let value = cValue
-                        StreamBox<Bool>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_action_server_unsubscribe_takeoff(handle, subscription.value)
-                StreamBox<Bool>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_action_server_subscribe_takeoff(
+                raw,
+                { _, cValue, userData in
+                    let value = cValue
+                    StreamBox<Bool>.yield(userData, value)
+                }, userData)
+            return { mavsdk_action_server_unsubscribe_takeoff($0, subscription) }
         }
     }
 
     /// Subscribe to land command
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var land: AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let box = StreamBox<Bool>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_action_server_subscribe_land(
-                    handle,
-                    { _, cValue, userData in
-                        let value = cValue
-                        StreamBox<Bool>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_action_server_unsubscribe_land(handle, subscription.value)
-                StreamBox<Bool>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_action_server_subscribe_land(
+                raw,
+                { _, cValue, userData in
+                    let value = cValue
+                    StreamBox<Bool>.yield(userData, value)
+                }, userData)
+            return { mavsdk_action_server_unsubscribe_land($0, subscription) }
         }
     }
 
     /// Subscribe to reboot command
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var reboot: AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let box = StreamBox<Bool>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_action_server_subscribe_reboot(
-                    handle,
-                    { _, cValue, userData in
-                        let value = cValue
-                        StreamBox<Bool>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_action_server_unsubscribe_reboot(handle, subscription.value)
-                StreamBox<Bool>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_action_server_subscribe_reboot(
+                raw,
+                { _, cValue, userData in
+                    let value = cValue
+                    StreamBox<Bool>.yield(userData, value)
+                }, userData)
+            return { mavsdk_action_server_unsubscribe_reboot($0, subscription) }
         }
     }
 
     /// Subscribe to shutdown command
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var shutdown: AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let box = StreamBox<Bool>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_action_server_subscribe_shutdown(
-                    handle,
-                    { _, cValue, userData in
-                        let value = cValue
-                        StreamBox<Bool>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_action_server_unsubscribe_shutdown(handle, subscription.value)
-                StreamBox<Bool>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_action_server_subscribe_shutdown(
+                raw,
+                { _, cValue, userData in
+                    let value = cValue
+                    StreamBox<Bool>.yield(userData, value)
+                }, userData)
+            return { mavsdk_action_server_unsubscribe_shutdown($0, subscription) }
         }
     }
 
     /// Subscribe to terminate command
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var terminate: AsyncStream<Bool> {
-        AsyncStream { continuation in
-            let box = StreamBox<Bool>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_action_server_subscribe_terminate(
-                    handle,
-                    { _, cValue, userData in
-                        let value = cValue
-                        StreamBox<Bool>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_action_server_unsubscribe_terminate(handle, subscription.value)
-                StreamBox<Bool>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_action_server_subscribe_terminate(
+                raw,
+                { _, cValue, userData in
+                    let value = cValue
+                    StreamBox<Bool>.yield(userData, value)
+                }, userData)
+            return { mavsdk_action_server_unsubscribe_terminate($0, subscription) }
         }
     }
 
     /// Can the vehicle takeoff
     public func setAllowTakeoff(allowTakeoff: Bool) throws(Failure) {
-        let cResult = mavsdk_action_server_set_allow_takeoff(handle, allowTakeoff)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_action_server_set_allow_takeoff(raw, allowTakeoff))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setAllowTakeoff")
         }
@@ -423,8 +359,9 @@ extension ActionServer {
 
     /// Can the vehicle arm when requested
     public func setArmable(armable: Bool, forceArmable: Bool) throws(Failure) {
-        let cResult = mavsdk_action_server_set_armable(handle, armable, forceArmable)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_action_server_set_armable(raw, armable, forceArmable))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setArmable")
         }
@@ -432,19 +369,22 @@ extension ActionServer {
 
     /// Can the vehicle disarm when requested
     public func setDisarmable(disarmable: Bool, forceDisarmable: Bool) throws(Failure) {
-        let cResult = mavsdk_action_server_set_disarmable(handle, disarmable, forceDisarmable)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_action_server_set_disarmable(raw, disarmable, forceDisarmable))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setDisarmable")
         }
     }
 
     /// Set which modes the vehicle can transition to (Manual always allowed) (deprecated, use the ModesServer plugin instead)
+    @available(*, deprecated)
     public func setAllowableFlightModes(flightModes: AllowableFlightModes) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_action_server_set_allowable_flight_modes(
-            handle, flightModes.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_action_server_set_allowable_flight_modes(raw, flightModes.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setAllowableFlightModes")
         }
@@ -453,36 +393,44 @@ extension ActionServer {
     /// Get which modes the vehicle can transition to (Manual always allowed) (deprecated, use the ModesServer plugin instead)
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
+    @available(*, deprecated)
     public func getAllowableFlightModes() -> AllowableFlightModes {
-        var out = mavsdk_action_server_allowable_flight_modes_t()
-        mavsdk_action_server_get_allowable_flight_modes(handle, &out)
-        let value = AllowableFlightModes(out)
-        mavsdk_action_server_allowable_flight_modes_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_action_server_allowable_flight_modes_t()
+            mavsdk_action_server_get_allowable_flight_modes(raw, &out)
+            let value = AllowableFlightModes(out)
+            mavsdk_action_server_allowable_flight_modes_destroy(&out)
+            return value
+        } ?? AllowableFlightModes()
     }
 
     /// Set/override the armed/disarmed state of the vehicle directly, and notify subscribers
     public func setArmedState(isArmed: Bool) throws(Failure) {
-        let cResult = mavsdk_action_server_set_armed_state(handle, isArmed)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_action_server_set_armed_state(raw, isArmed))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setArmedState")
         }
     }
 
     /// Set/override the flight mode of the vehicle directly, and notify subscribers (deprecated, use the ModesServer plugin instead)
+    @available(*, deprecated)
     public func setFlightMode(flightMode: FlightMode) throws(Failure) {
-        let cResult = mavsdk_action_server_set_flight_mode(handle, flightMode.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_action_server_set_flight_mode(raw, flightMode.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setFlightMode")
         }
     }
 
     /// Set/override the flight mode of the vehicle directly, and *do not* notify subscribers (deprecated, use the ModesServer plugin instead)
+    @available(*, deprecated)
     public func setFlightModeInternal(flightMode: FlightMode) throws(Failure) {
-        let cResult = mavsdk_action_server_set_flight_mode_internal(handle, flightMode.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_action_server_set_flight_mode_internal(raw, flightMode.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setFlightModeInternal")
         }

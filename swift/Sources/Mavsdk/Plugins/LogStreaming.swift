@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Provide log streaming data.
-public final class LogStreaming: @unchecked Sendable {
-    let handle: mavsdk_log_streaming_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct LogStreaming: Sendable {
+    let handle: NativeHandle<mavsdk_log_streaming_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_log_streaming_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_log_streaming_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_log_streaming_create($0) },
+            destroy: { mavsdk_log_streaming_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Provide log streaming data.
     public var logStreaming: LogStreaming {
-        plugin(LogStreaming.init(system:))
+        LogStreaming(system: self)
     }
 }
 
@@ -60,8 +58,8 @@ extension LogStreaming {
 
     /// A log_streaming call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -69,7 +67,7 @@ extension LogStreaming {
 
 extension LogStreaming.Failure: CustomStringConvertible {
     public var description: String {
-        "LogStreaming.\(method) failed: \(result)"
+        "LogStreaming.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -80,7 +78,7 @@ extension LogStreaming {
         public var dataBase64: String
 
         public init(
-            dataBase64: String
+            dataBase64: String = ""
 
         ) {
             self.dataBase64 = dataBase64
@@ -97,84 +95,66 @@ extension LogStreaming {
         }
     }
 }
-
 extension LogStreaming {
     /// Start streaming logging data.
     ///
-    /// - Throws: ``LogStreaming/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``LogStreaming/Failure`` if it does not succeed.
     public func startLogStreaming() async throws(LogStreaming.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_log_streaming_start_log_streaming_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "startLogStreaming"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_log_streaming_start_log_streaming_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "startLogStreaming"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "startLogStreaming") }
         try outcome.get()
     }
 
     /// Stop streaming logging data.
     ///
-    /// - Throws: ``LogStreaming/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``LogStreaming/Failure`` if it does not succeed.
     public func stopLogStreaming() async throws(LogStreaming.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_log_streaming_stop_log_streaming_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "stopLogStreaming"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_log_streaming_stop_log_streaming_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "stopLogStreaming"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "stopLogStreaming") }
         try outcome.get()
     }
 
     /// Subscribe to logging messages
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var logStreamingRaw: AsyncStream<LogStreamingRaw> {
-        AsyncStream { continuation in
-            let box = StreamBox<LogStreamingRaw>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_log_streaming_subscribe_log_streaming_raw(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = LogStreamingRaw(mutableValue)
-                        mavsdk_log_streaming_log_streaming_raw_destroy(&mutableValue)
-                        StreamBox<LogStreamingRaw>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_log_streaming_unsubscribe_log_streaming_raw(handle, subscription.value)
-                StreamBox<LogStreamingRaw>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_log_streaming_subscribe_log_streaming_raw(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = LogStreamingRaw(mutableValue)
+                    mavsdk_log_streaming_log_streaming_raw_destroy(&mutableValue)
+                    StreamBox<LogStreamingRaw>.yield(userData, value)
+                }, userData)
+            return { mavsdk_log_streaming_unsubscribe_log_streaming_raw($0, subscription) }
         }
     }
 

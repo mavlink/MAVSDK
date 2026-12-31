@@ -12,19 +12,17 @@ import Foundation
 ///  When multiple cameras are supported the plugin will need to be
 ///  instantiated separately for every camera and the camera selected using
 ///  `select_camera`.
-public final class Camera: @unchecked Sendable {
-    let handle: mavsdk_camera_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Camera: Sendable {
+    let handle: NativeHandle<mavsdk_camera_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_camera_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_camera_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_camera_create($0) },
+            destroy: { mavsdk_camera_destroy($0) }
+        )
     }
 }
 
@@ -37,7 +35,7 @@ extension System {
     ///  instantiated separately for every camera and the camera selected using
     ///  `select_camera`.
     public var camera: Camera {
-        plugin(Camera.init(system:))
+        Camera(system: self)
     }
 }
 
@@ -82,8 +80,8 @@ extension Camera {
 
     /// A camera call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -91,7 +89,7 @@ extension Camera {
 
 extension Camera.Failure: CustomStringConvertible {
     public var description: String {
-        "Camera.\(method) failed: \(result)"
+        "Camera.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -228,9 +226,9 @@ extension Camera {
         public var optionDescription: String
 
         public init(
-            optionId: String,
+            optionId: String = "",
 
-            optionDescription: String
+            optionDescription: String = ""
 
         ) {
             self.optionId = optionId
@@ -264,13 +262,13 @@ extension Camera {
         public var isRange: Bool
 
         public init(
-            settingId: String,
+            settingId: String = "",
 
-            settingDescription: String,
+            settingDescription: String = "",
 
-            option: Option,
+            option: Option = Option(),
 
-            isRange: Bool
+            isRange: Bool = false
 
         ) {
             self.settingId = settingId
@@ -312,15 +310,15 @@ extension Camera {
         public var isRange: Bool
 
         public init(
-            componentId: Int32,
+            componentId: Int32 = 0,
 
-            settingId: String,
+            settingId: String = "",
 
-            settingDescription: String,
+            settingDescription: String = "",
 
             options: [Option] = [],
 
-            isRange: Bool
+            isRange: Bool = false
 
         ) {
             self.componentId = componentId
@@ -370,19 +368,19 @@ extension Camera {
         public var horizontalFovDeg: Float
 
         public init(
-            frameRateHz: Float,
+            frameRateHz: Float = 0,
 
-            horizontalResolutionPix: UInt32,
+            horizontalResolutionPix: UInt32 = 0,
 
-            verticalResolutionPix: UInt32,
+            verticalResolutionPix: UInt32 = 0,
 
-            bitRateBS: UInt32,
+            bitRateBS: UInt32 = 0,
 
-            rotationDeg: UInt32,
+            rotationDeg: UInt32 = 0,
 
-            uri: String,
+            uri: String = "",
 
-            horizontalFovDeg: Float
+            horizontalFovDeg: Float = 0
 
         ) {
             self.frameRateHz = frameRateHz
@@ -431,13 +429,13 @@ extension Camera {
         public var spectrum: VideoStreamSpectrum
 
         public init(
-            streamId: Int32,
+            streamId: Int32 = 0,
 
-            settings: VideoStreamSettings,
+            settings: VideoStreamSettings = VideoStreamSettings(),
 
-            status: VideoStreamStatus,
+            status: VideoStreamStatus = .notRunning,
 
-            spectrum: VideoStreamSpectrum
+            spectrum: VideoStreamSpectrum = .unknown
 
         ) {
             self.streamId = streamId
@@ -473,9 +471,9 @@ extension Camera {
         public var mode: Mode
 
         public init(
-            componentId: Int32,
+            componentId: Int32 = 0,
 
-            mode: Mode
+            mode: Mode = .unknown
 
         ) {
             self.componentId = componentId
@@ -505,9 +503,9 @@ extension Camera {
         public var videoStreamInfo: VideoStreamInfo
 
         public init(
-            componentId: Int32,
+            componentId: Int32 = 0,
 
-            videoStreamInfo: VideoStreamInfo
+            videoStreamInfo: VideoStreamInfo = VideoStreamInfo()
 
         ) {
             self.componentId = componentId
@@ -555,27 +553,27 @@ extension Camera {
         public var storageType: StorageType
 
         public init(
-            componentId: Int32,
+            componentId: Int32 = 0,
 
-            videoOn: Bool,
+            videoOn: Bool = false,
 
-            photoIntervalOn: Bool,
+            photoIntervalOn: Bool = false,
 
-            usedStorageMib: Float,
+            usedStorageMib: Float = 0,
 
-            availableStorageMib: Float,
+            availableStorageMib: Float = 0,
 
-            totalStorageMib: Float,
+            totalStorageMib: Float = 0,
 
-            recordingTimeS: Float,
+            recordingTimeS: Float = 0,
 
-            mediaFolderName: String,
+            mediaFolderName: String = "",
 
-            storageStatus: StorageStatus,
+            storageStatus: StorageStatus = .notAvailable,
 
-            storageId: UInt32,
+            storageId: UInt32 = 0,
 
-            storageType: StorageType
+            storageType: StorageType = .unknown
 
         ) {
             self.componentId = componentId
@@ -632,9 +630,9 @@ extension Camera {
         public var storage: Storage
 
         public init(
-            componentId: Int32,
+            componentId: Int32 = 0,
 
-            storage: Storage
+            storage: Storage = Storage()
 
         ) {
             self.componentId = componentId
@@ -664,7 +662,7 @@ extension Camera {
         public var currentSettings: [Setting]
 
         public init(
-            componentId: Int32,
+            componentId: Int32 = 0,
 
             currentSettings: [Setting] = []
 
@@ -698,7 +696,7 @@ extension Camera {
         public var settingOptions: [SettingOptions]
 
         public init(
-            componentId: Int32,
+            componentId: Int32 = 0,
 
             settingOptions: [SettingOptions] = []
 
@@ -737,13 +735,13 @@ extension Camera {
         public var relativeAltitudeM: Float
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = 0,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = 0,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = 0,
 
-            relativeAltitudeM: Float
+            relativeAltitudeM: Float = 0
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -790,13 +788,13 @@ extension Camera {
         public var z: Float
 
         public init(
-            w: Float,
+            w: Float = 0,
 
-            x: Float,
+            x: Float = 0,
 
-            y: Float,
+            y: Float = 0,
 
-            z: Float
+            z: Float = 0
 
         ) {
             self.w = w
@@ -839,11 +837,11 @@ extension Camera {
         public var yawDeg: Float
 
         public init(
-            rollDeg: Float,
+            rollDeg: Float = 0,
 
-            pitchDeg: Float,
+            pitchDeg: Float = 0,
 
-            yawDeg: Float
+            yawDeg: Float = 0
 
         ) {
             self.rollDeg = rollDeg
@@ -888,21 +886,21 @@ extension Camera {
         public var fileUrl: String
 
         public init(
-            componentId: Int32,
+            componentId: Int32 = 0,
 
-            position: Position,
+            position: Position = Position(),
 
-            attitudeQuaternion: Quaternion,
+            attitudeQuaternion: Quaternion = Quaternion(),
 
-            attitudeEulerAngle: EulerAngle,
+            attitudeEulerAngle: EulerAngle = EulerAngle(),
 
-            timeUtcUs: UInt64,
+            timeUtcUs: UInt64 = 0,
 
-            isSuccess: Bool,
+            isSuccess: Bool = false,
 
-            index: Int32,
+            index: Int32 = 0,
 
-            fileUrl: String
+            fileUrl: String = ""
 
         ) {
             self.componentId = componentId
@@ -962,21 +960,21 @@ extension Camera {
         public var verticalResolutionPx: UInt32
 
         public init(
-            componentId: Int32,
+            componentId: Int32 = 0,
 
-            vendorName: String,
+            vendorName: String = "",
 
-            modelName: String,
+            modelName: String = "",
 
-            focalLengthMm: Float,
+            focalLengthMm: Float = 0,
 
-            horizontalSensorSizeMm: Float,
+            horizontalSensorSizeMm: Float = 0,
 
-            verticalSensorSizeMm: Float,
+            verticalSensorSizeMm: Float = 0,
 
-            horizontalResolutionPx: UInt32,
+            horizontalResolutionPx: UInt32 = 0,
 
-            verticalResolutionPx: UInt32
+            verticalResolutionPx: UInt32 = 0
 
         ) {
             self.componentId = componentId
@@ -1040,226 +1038,185 @@ extension Camera {
         }
     }
 }
-
 extension Camera {
     /// Take one photo.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func takePhoto(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_take_photo_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "takePhoto"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_take_photo_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "takePhoto"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "takePhoto") }
         try outcome.get()
     }
 
     /// Start photo timelapse with a given interval.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func startPhotoInterval(
         componentId: Int32, intervalS: Float
     ) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_start_photo_interval_async(
-                    handle,
-                    componentId, intervalS,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "startPhotoInterval"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_start_photo_interval_async(
+                raw, componentId, intervalS,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "startPhotoInterval"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "startPhotoInterval") }
         try outcome.get()
     }
 
     /// Stop a running photo timelapse.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func stopPhotoInterval(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_stop_photo_interval_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "stopPhotoInterval"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_stop_photo_interval_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "stopPhotoInterval"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "stopPhotoInterval") }
         try outcome.get()
     }
 
     /// Start a video recording.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func startVideo(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_start_video_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "startVideo"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_start_video_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "startVideo"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "startVideo") }
         try outcome.get()
     }
 
     /// Stop a running video recording.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func stopVideo(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_stop_video_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "stopVideo"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_stop_video_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "stopVideo"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "stopVideo") }
         try outcome.get()
     }
 
     /// Start video streaming.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func startVideoStreaming(
         componentId: Int32, streamId: Int32
     ) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_start_video_streaming_async(
-                    handle,
-                    componentId, streamId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "startVideoStreaming"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_start_video_streaming_async(
+                raw, componentId, streamId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "startVideoStreaming"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "startVideoStreaming") }
         try outcome.get()
     }
 
     /// Stop current video streaming.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func stopVideoStreaming(componentId: Int32, streamId: Int32) async throws(Camera.Failure)
     {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_stop_video_streaming_async(
-                    handle,
-                    componentId, streamId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "stopVideoStreaming"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_stop_video_streaming_async(
+                raw, componentId, streamId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "stopVideoStreaming"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "stopVideoStreaming") }
         try outcome.get()
     }
 
     /// Set camera mode.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func setMode(componentId: Int32, mode: Mode) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_set_mode_async(
-                    handle,
-                    componentId, mode.cValue,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setMode"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_set_mode_async(
+                raw, componentId, mode.cValue,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setMode"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setMode") }
         try outcome.get()
     }
 
@@ -1269,34 +1226,30 @@ extension Camera {
     ///  Once set to 'all' rather than 'since connection', it will try to request the previous
     ///  images over time.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func listPhotos(
         componentId: Int32, photosRange: PhotosRange
     ) async throws(Camera.Failure) -> [CaptureInfo] {
-        let outcome: Swift.Result<[CaptureInfo], Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<[CaptureInfo], Failure>(continuation, keepAlive: self)
-                mavsdk_camera_list_photos_async(
-                    handle,
-                    componentId, photosRange.cValue,
-                    { cResult, cValue, cValueSize, userData in
-                        var mutableValue = UnsafeMutablePointer(mutating: cValue)
-                        let value = Array(mavsdk: mutableValue, count: Int(cValueSize)) {
-                            CaptureInfo($0)
-                        }
-                        mavsdk_camera_capture_info_array_destroy(&mutableValue, cValueSize)
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<[CaptureInfo], Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "listPhotos"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<[CaptureInfo], Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_list_photos_async(
+                raw, componentId, photosRange.cValue,
+                { cResult, cValue, cValueSize, userData in
+                    var mutableValue = UnsafeMutablePointer(mutating: cValue)
+                    let value = Array(mavsdk: mutableValue, count: Int(cValueSize)) {
+                        CaptureInfo($0)
+                    }
+                    mavsdk_camera_capture_info_array_destroy(&mutableValue, cValueSize)
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<[CaptureInfo], Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "listPhotos"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "listPhotos") }
         return try outcome.get()
     }
 
@@ -1307,11 +1260,13 @@ extension Camera {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentCameraList() -> CameraList {
-        var out = mavsdk_camera_camera_list_t()
-        mavsdk_camera_camera_list(handle, &out)
-        let value = CameraList(out)
-        mavsdk_camera_camera_list_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_camera_camera_list_t()
+            mavsdk_camera_camera_list(raw, &out)
+            let value = CameraList(out)
+            mavsdk_camera_camera_list_destroy(&out)
+            return value
+        } ?? CameraList()
     }
 
     /// Subscribe to list of cameras.
@@ -1319,55 +1274,37 @@ extension Camera {
     ///  This allows to find out what cameras are connected to the system.
     ///  Based on the camera ID, we can then address a specific camera.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var cameraList: AsyncStream<CameraList> {
-        AsyncStream { continuation in
-            let box = StreamBox<CameraList>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_subscribe_camera_list(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = CameraList(mutableValue)
-                        mavsdk_camera_camera_list_destroy(&mutableValue)
-                        StreamBox<CameraList>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_unsubscribe_camera_list(handle, subscription.value)
-                StreamBox<CameraList>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_subscribe_camera_list(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = CameraList(mutableValue)
+                    mavsdk_camera_camera_list_destroy(&mutableValue)
+                    StreamBox<CameraList>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_unsubscribe_camera_list($0, subscription) }
         }
     }
 
     /// Subscribe to camera mode updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var mode: AsyncStream<ModeUpdate> {
-        AsyncStream { continuation in
-            let box = StreamBox<ModeUpdate>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_subscribe_mode(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = ModeUpdate(mutableValue)
-                        mavsdk_camera_mode_update_destroy(&mutableValue)
-                        StreamBox<ModeUpdate>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_unsubscribe_mode(handle, subscription.value)
-                StreamBox<ModeUpdate>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_subscribe_mode(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = ModeUpdate(mutableValue)
+                    mavsdk_camera_mode_update_destroy(&mutableValue)
+                    StreamBox<ModeUpdate>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_unsubscribe_mode($0, subscription) }
         }
     }
 
@@ -1375,40 +1312,33 @@ extension Camera {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getMode(componentId: Int32) throws(Failure) -> Mode {
-        var out = mavsdk_camera_mode_t(0)
-        let cResult = mavsdk_camera_get_mode(handle, componentId, &out)
-        let value = Mode(out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getMode")
+        let returned = handle.use { raw in
+            var out = mavsdk_camera_mode_t(0)
+            let cResult = mavsdk_camera_get_mode(raw, componentId, &out)
+            let value = Mode(out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getMode")
         }
         return value
     }
 
     /// Subscribe to video stream info updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var videoStreamInfo: AsyncStream<VideoStreamUpdate> {
-        AsyncStream { continuation in
-            let box = StreamBox<VideoStreamUpdate>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_subscribe_video_stream_info(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = VideoStreamUpdate(mutableValue)
-                        mavsdk_camera_video_stream_update_destroy(&mutableValue)
-                        StreamBox<VideoStreamUpdate>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_unsubscribe_video_stream_info(handle, subscription.value)
-                StreamBox<VideoStreamUpdate>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_subscribe_video_stream_info(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = VideoStreamUpdate(mutableValue)
+                    mavsdk_camera_video_stream_update_destroy(&mutableValue)
+                    StreamBox<VideoStreamUpdate>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_unsubscribe_video_stream_info($0, subscription) }
         }
     }
 
@@ -1416,68 +1346,52 @@ extension Camera {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getVideoStreamInfo(componentId: Int32) throws(Failure) -> VideoStreamInfo {
-        var out = mavsdk_camera_video_stream_info_t()
-        let cResult = mavsdk_camera_get_video_stream_info(handle, componentId, &out)
-        let value = VideoStreamInfo(out)
-        mavsdk_camera_video_stream_info_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getVideoStreamInfo")
+        let returned = handle.use { raw in
+            var out = mavsdk_camera_video_stream_info_t()
+            let cResult = mavsdk_camera_get_video_stream_info(raw, componentId, &out)
+            let value = VideoStreamInfo(out)
+            mavsdk_camera_video_stream_info_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getVideoStreamInfo")
         }
         return value
     }
 
     /// Subscribe to capture info updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var captureInfo: AsyncStream<CaptureInfo> {
-        AsyncStream { continuation in
-            let box = StreamBox<CaptureInfo>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_subscribe_capture_info(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = CaptureInfo(mutableValue)
-                        mavsdk_camera_capture_info_destroy(&mutableValue)
-                        StreamBox<CaptureInfo>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_unsubscribe_capture_info(handle, subscription.value)
-                StreamBox<CaptureInfo>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_subscribe_capture_info(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = CaptureInfo(mutableValue)
+                    mavsdk_camera_capture_info_destroy(&mutableValue)
+                    StreamBox<CaptureInfo>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_unsubscribe_capture_info($0, subscription) }
         }
     }
 
     /// Subscribe to camera's storage status updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var storage: AsyncStream<StorageUpdate> {
-        AsyncStream { continuation in
-            let box = StreamBox<StorageUpdate>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_subscribe_storage(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = StorageUpdate(mutableValue)
-                        mavsdk_camera_storage_update_destroy(&mutableValue)
-                        StreamBox<StorageUpdate>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_unsubscribe_storage(handle, subscription.value)
-                StreamBox<StorageUpdate>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_subscribe_storage(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = StorageUpdate(mutableValue)
+                    mavsdk_camera_storage_update_destroy(&mutableValue)
+                    StreamBox<StorageUpdate>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_unsubscribe_storage($0, subscription) }
         }
     }
 
@@ -1485,41 +1399,34 @@ extension Camera {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getStorage(componentId: Int32) throws(Failure) -> Storage {
-        var out = mavsdk_camera_storage_t()
-        let cResult = mavsdk_camera_get_storage(handle, componentId, &out)
-        let value = Storage(out)
-        mavsdk_camera_storage_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getStorage")
+        let returned = handle.use { raw in
+            var out = mavsdk_camera_storage_t()
+            let cResult = mavsdk_camera_get_storage(raw, componentId, &out)
+            let value = Storage(out)
+            mavsdk_camera_storage_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getStorage")
         }
         return value
     }
 
     /// Get the list of current camera settings.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var currentSettings: AsyncStream<CurrentSettingsUpdate> {
-        AsyncStream { continuation in
-            let box = StreamBox<CurrentSettingsUpdate>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_subscribe_current_settings(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = CurrentSettingsUpdate(mutableValue)
-                        mavsdk_camera_current_settings_update_destroy(&mutableValue)
-                        StreamBox<CurrentSettingsUpdate>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_unsubscribe_current_settings(handle, subscription.value)
-                StreamBox<CurrentSettingsUpdate>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_subscribe_current_settings(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = CurrentSettingsUpdate(mutableValue)
+                    mavsdk_camera_current_settings_update_destroy(&mutableValue)
+                    StreamBox<CurrentSettingsUpdate>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_unsubscribe_current_settings($0, subscription) }
         }
     }
 
@@ -1527,42 +1434,35 @@ extension Camera {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getCurrentSettings(componentId: Int32) throws(Failure) -> [Setting] {
-        var out: UnsafeMutablePointer<mavsdk_camera_setting_t>?
-        var outSize = 0
-        let cResult = mavsdk_camera_get_current_settings(handle, componentId, &out, &outSize)
-        let value = Array(mavsdk: out, count: Int(outSize)) { Setting($0) }
-        mavsdk_camera_setting_array_destroy(&out, outSize)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getCurrentSettings")
+        let returned = handle.use { raw in
+            var out: UnsafeMutablePointer<mavsdk_camera_setting_t>?
+            var outSize = 0
+            let cResult = mavsdk_camera_get_current_settings(raw, componentId, &out, &outSize)
+            let value = Array(mavsdk: out, count: Int(outSize)) { Setting($0) }
+            mavsdk_camera_setting_array_destroy(&out, outSize)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getCurrentSettings")
         }
         return value
     }
 
     /// Get the list of settings that can be changed.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var possibleSettingOptions: AsyncStream<PossibleSettingOptionsUpdate> {
-        AsyncStream { continuation in
-            let box = StreamBox<PossibleSettingOptionsUpdate>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_camera_subscribe_possible_setting_options(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = PossibleSettingOptionsUpdate(mutableValue)
-                        mavsdk_camera_possible_setting_options_update_destroy(&mutableValue)
-                        StreamBox<PossibleSettingOptionsUpdate>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_camera_unsubscribe_possible_setting_options(handle, subscription.value)
-                StreamBox<PossibleSettingOptionsUpdate>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_camera_subscribe_possible_setting_options(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = PossibleSettingOptionsUpdate(mutableValue)
+                    mavsdk_camera_possible_setting_options_update_destroy(&mutableValue)
+                    StreamBox<PossibleSettingOptionsUpdate>.yield(userData, value)
+                }, userData)
+            return { mavsdk_camera_unsubscribe_possible_setting_options($0, subscription) }
         }
     }
 
@@ -1570,15 +1470,17 @@ extension Camera {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getPossibleSettingOptions(componentId: Int32) throws(Failure) -> [SettingOptions] {
-        var out: UnsafeMutablePointer<mavsdk_camera_setting_options_t>?
-        var outSize = 0
-        let cResult = mavsdk_camera_get_possible_setting_options(
-            handle, componentId, &out, &outSize)
-        let value = Array(mavsdk: out, count: Int(outSize)) { SettingOptions($0) }
-        mavsdk_camera_setting_options_array_destroy(&out, outSize)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getPossibleSettingOptions")
+        let returned = handle.use { raw in
+            var out: UnsafeMutablePointer<mavsdk_camera_setting_options_t>?
+            var outSize = 0
+            let cResult = mavsdk_camera_get_possible_setting_options(
+                raw, componentId, &out, &outSize)
+            let value = Array(mavsdk: out, count: Int(outSize)) { SettingOptions($0) }
+            mavsdk_camera_setting_options_array_destroy(&out, outSize)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getPossibleSettingOptions")
         }
         return value
     }
@@ -1587,29 +1489,25 @@ extension Camera {
     ///
     ///  Only setting_id of setting and option_id of option needs to be set.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func setSetting(componentId: Int32, setting: Setting) async throws(Camera.Failure) {
         let scope = CScope()
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_set_setting_async(
-                    handle,
-                    componentId, setting.toC(scope),
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setSetting"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_set_setting_async(
+                raw, componentId, setting.toC(scope),
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setSetting"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setSetting") }
         try outcome.get()
     }
 
@@ -1617,33 +1515,30 @@ extension Camera {
     ///
     ///  Only setting_id of setting needs to be set.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func getSetting(
         componentId: Int32, setting: Setting
     ) async throws(Camera.Failure) -> Setting {
         let scope = CScope()
-        let outcome: Swift.Result<Setting, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Setting, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_get_setting_async(
-                    handle,
-                    componentId, setting.toC(scope),
-                    { cResult, cValue, userData in
-                        var mutableValue = cValue
-                        let value = Setting(mutableValue)
-                        mavsdk_camera_setting_destroy(&mutableValue)
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Setting, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "getSetting"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Setting, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_get_setting_async(
+                raw, componentId, setting.toC(scope),
+                { cResult, cValue, userData in
+                    var mutableValue = cValue
+                    let value = Setting(mutableValue)
+                    mavsdk_camera_setting_destroy(&mutableValue)
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Setting, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "getSetting"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "getSetting") }
         return try outcome.get()
     }
 
@@ -1651,28 +1546,23 @@ extension Camera {
     ///
     ///  This will delete all content of the camera storage!
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func formatStorage(componentId: Int32, storageId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_format_storage_async(
-                    handle,
-                    componentId, storageId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "formatStorage"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_format_storage_async(
+                raw, componentId, storageId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "formatStorage"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "formatStorage") }
         try outcome.get()
     }
 
@@ -1680,384 +1570,314 @@ extension Camera {
     ///
     ///  This will reset all camera settings to default value
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func resetSettings(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_reset_settings_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "resetSettings"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_reset_settings_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "resetSettings"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "resetSettings") }
         try outcome.get()
     }
 
     /// Start zooming in.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func zoomInStart(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_zoom_in_start_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "zoomInStart"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_zoom_in_start_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "zoomInStart"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "zoomInStart") }
         try outcome.get()
     }
 
     /// Start zooming out.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func zoomOutStart(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_zoom_out_start_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "zoomOutStart"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_zoom_out_start_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "zoomOutStart"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "zoomOutStart") }
         try outcome.get()
     }
 
     /// Stop zooming.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func zoomStop(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_zoom_stop_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "zoomStop"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_zoom_stop_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "zoomStop"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "zoomStop") }
         try outcome.get()
     }
 
     /// Zoom to value as proportion of full camera range (percentage between 0.0 and 100.0).
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func zoomRange(componentId: Int32, range: Float) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_zoom_range_async(
-                    handle,
-                    componentId, range,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "zoomRange"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_zoom_range_async(
+                raw, componentId, range,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "zoomRange"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "zoomRange") }
         try outcome.get()
     }
 
     /// Track point.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func trackPoint(
         componentId: Int32, pointX: Float, pointY: Float, radius: Float
     ) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_track_point_async(
-                    handle,
-                    componentId, pointX, pointY, radius,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "trackPoint"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_track_point_async(
+                raw, componentId, pointX, pointY, radius,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "trackPoint"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "trackPoint") }
         try outcome.get()
     }
 
     /// Track rectangle.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func trackRectangle(
         componentId: Int32, topLeftX: Float, topLeftY: Float, bottomRightX: Float,
         bottomRightY: Float
     ) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_track_rectangle_async(
-                    handle,
-                    componentId, topLeftX, topLeftY, bottomRightX, bottomRightY,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "trackRectangle"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_track_rectangle_async(
+                raw, componentId, topLeftX, topLeftY, bottomRightX, bottomRightY,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "trackRectangle"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "trackRectangle") }
         try outcome.get()
     }
 
     /// Stop tracking.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func trackStop(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_track_stop_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "trackStop"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_track_stop_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "trackStop"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "trackStop") }
         try outcome.get()
     }
 
     /// Step focus in.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusInStep(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_in_step_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusInStep"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_in_step_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusInStep"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusInStep") }
         try outcome.get()
     }
 
     /// Step focus out.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusOutStep(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_out_step_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusOutStep"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_out_step_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusOutStep"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusOutStep") }
         try outcome.get()
     }
 
     /// Start focusing in.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusInStart(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_in_start_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusInStart"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_in_start_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusInStart"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusInStart") }
         try outcome.get()
     }
 
     /// Start focusing out.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusOutStart(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_out_start_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusOutStart"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_out_start_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusOutStart"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusOutStart") }
         try outcome.get()
     }
 
     /// Stop focus.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusStop(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_stop_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusStop"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_stop_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusStop"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusStop") }
         try outcome.get()
     }
 
     /// Focus with range value of full range (value between 0.0 and 100.0).
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusRange(componentId: Int32, range: Float) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_range_async(
-                    handle,
-                    componentId, range,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusRange"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_range_async(
+                raw, componentId, range,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusRange"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusRange") }
         try outcome.get()
     }
 
@@ -2066,109 +1886,89 @@ extension Camera {
     ///  Note that there is no message to get the valid focus range of the camera,
     ///  so this can only be used for cameras where the range is known.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusMeters(componentId: Int32, distanceM: Float) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_meters_async(
-                    handle,
-                    componentId, distanceM,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusMeters"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_meters_async(
+                raw, componentId, distanceM,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusMeters"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusMeters") }
         try outcome.get()
     }
 
     /// Focus automatically.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusAuto(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_auto_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusAuto"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_auto_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusAuto"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusAuto") }
         try outcome.get()
     }
 
     /// Single auto focus. Mainly used for still pictures. Usually abbreviated as AF-S.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusAutoSingle(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_auto_single_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusAutoSingle"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_auto_single_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusAutoSingle"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusAutoSingle") }
         try outcome.get()
     }
 
     /// Continuous auto focus. Mainly used for dynamic scenes. Abbreviated as AF-C.
     ///
-    /// - Throws: ``Camera/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Camera/Failure`` if it does not succeed.
     public func focusAutoContinuous(componentId: Int32) async throws(Camera.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_camera_focus_auto_continuous_async(
-                    handle,
-                    componentId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "focusAutoContinuous"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_camera_focus_auto_continuous_async(
+                raw, componentId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "focusAutoContinuous"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "focusAutoContinuous") }
         try outcome.get()
     }
 

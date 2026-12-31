@@ -7,19 +7,17 @@ import Foundation
 
 /// Provide control over a gimbal within the MAVLink
 ///  Gimbal Protocol: https://mavlink.io/en/services/gimbal_v2.html
-public final class Gimbal: @unchecked Sendable {
-    let handle: mavsdk_gimbal_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Gimbal: Sendable {
+    let handle: NativeHandle<mavsdk_gimbal_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_gimbal_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_gimbal_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_gimbal_create($0) },
+            destroy: { mavsdk_gimbal_destroy($0) }
+        )
     }
 }
 
@@ -27,7 +25,7 @@ extension System {
     /// Provide control over a gimbal within the MAVLink
     ///  Gimbal Protocol: https://mavlink.io/en/services/gimbal_v2.html
     public var gimbal: Gimbal {
-        plugin(Gimbal.init(system:))
+        Gimbal(system: self)
     }
 }
 
@@ -60,8 +58,8 @@ extension Gimbal {
 
     /// A gimbal call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -69,7 +67,7 @@ extension Gimbal {
 
 extension Gimbal.Failure: CustomStringConvertible {
     public var description: String {
-        "Gimbal.\(method) failed: \(result)"
+        "Gimbal.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -149,13 +147,13 @@ extension Gimbal {
         public var z: Float
 
         public init(
-            w: Float,
+            w: Float = .nan,
 
-            x: Float,
+            x: Float = .nan,
 
-            y: Float,
+            y: Float = .nan,
 
-            z: Float
+            z: Float = .nan
 
         ) {
             self.w = w
@@ -199,11 +197,11 @@ extension Gimbal {
         public var yawDeg: Float
 
         public init(
-            rollDeg: Float,
+            rollDeg: Float = .nan,
 
-            pitchDeg: Float,
+            pitchDeg: Float = .nan,
 
-            yawDeg: Float
+            yawDeg: Float = .nan
 
         ) {
             self.rollDeg = rollDeg
@@ -238,11 +236,11 @@ extension Gimbal {
         public var yawRadS: Float
 
         public init(
-            rollRadS: Float,
+            rollRadS: Float = .nan,
 
-            pitchRadS: Float,
+            pitchRadS: Float = .nan,
 
-            yawRadS: Float
+            yawRadS: Float = .nan
 
         ) {
             self.rollRadS = rollRadS
@@ -285,19 +283,19 @@ extension Gimbal {
         public var timestampUs: UInt64
 
         public init(
-            gimbalId: Int32,
+            gimbalId: Int32 = 0,
 
-            eulerAngleForward: EulerAngle,
+            eulerAngleForward: EulerAngle = EulerAngle(),
 
-            quaternionForward: Quaternion,
+            quaternionForward: Quaternion = Quaternion(),
 
-            eulerAngleNorth: EulerAngle,
+            eulerAngleNorth: EulerAngle = EulerAngle(),
 
-            quaternionNorth: Quaternion,
+            quaternionNorth: Quaternion = Quaternion(),
 
-            angularVelocity: AngularVelocityBody,
+            angularVelocity: AngularVelocityBody = AngularVelocityBody(),
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.gimbalId = gimbalId
@@ -350,17 +348,17 @@ extension Gimbal {
         public var gimbalDeviceId: Int32
 
         public init(
-            gimbalId: Int32,
+            gimbalId: Int32 = 0,
 
-            vendorName: String,
+            vendorName: String = "",
 
-            modelName: String,
+            modelName: String = "",
 
-            customName: String,
+            customName: String = "",
 
-            gimbalManagerComponentId: Int32,
+            gimbalManagerComponentId: Int32 = 0,
 
-            gimbalDeviceId: Int32
+            gimbalDeviceId: Int32 = 0
 
         ) {
             self.gimbalId = gimbalId
@@ -436,17 +434,17 @@ extension Gimbal {
         public var compidSecondaryControl: Int32
 
         public init(
-            gimbalId: Int32,
+            gimbalId: Int32 = 0,
 
-            controlMode: ControlMode,
+            controlMode: ControlMode = .none,
 
-            sysidPrimaryControl: Int32,
+            sysidPrimaryControl: Int32 = 0,
 
-            compidPrimaryControl: Int32,
+            compidPrimaryControl: Int32 = 0,
 
-            sysidSecondaryControl: Int32,
+            sysidSecondaryControl: Int32 = 0,
 
-            compidSecondaryControl: Int32
+            compidSecondaryControl: Int32 = 0
 
         ) {
             self.gimbalId = gimbalId
@@ -478,7 +476,6 @@ extension Gimbal {
         }
     }
 }
-
 extension Gimbal {
     /// Set gimbal roll, pitch and yaw angles.
     ///
@@ -488,31 +485,26 @@ extension Gimbal {
     ///
     ///  Note that the roll angle needs to be set to 0 when send_mode is Once.
     ///
-    /// - Throws: ``Gimbal/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Gimbal/Failure`` if it does not succeed.
     public func setAngles(
         gimbalId: Int32, rollDeg: Float, pitchDeg: Float, yawDeg: Float, gimbalMode: GimbalMode,
         sendMode: SendMode
     ) async throws(Gimbal.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_gimbal_set_angles_async(
-                    handle,
-                    gimbalId, rollDeg, pitchDeg, yawDeg, gimbalMode.cValue, sendMode.cValue,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setAngles"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_gimbal_set_angles_async(
+                raw, gimbalId, rollDeg, pitchDeg, yawDeg, gimbalMode.cValue, sendMode.cValue,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setAngles"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setAngles") }
         try outcome.get()
     }
 
@@ -524,32 +516,27 @@ extension Gimbal {
     ///
     ///  Note that the roll angle needs to be set to 0 when send_mode is Once.
     ///
-    /// - Throws: ``Gimbal/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Gimbal/Failure`` if it does not succeed.
     public func setAngularRates(
         gimbalId: Int32, rollRateDegS: Float, pitchRateDegS: Float, yawRateDegS: Float,
         gimbalMode: GimbalMode, sendMode: SendMode
     ) async throws(Gimbal.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_gimbal_set_angular_rates_async(
-                    handle,
-                    gimbalId, rollRateDegS, pitchRateDegS, yawRateDegS, gimbalMode.cValue,
-                    sendMode.cValue,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setAngularRates"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_gimbal_set_angular_rates_async(
+                raw, gimbalId, rollRateDegS, pitchRateDegS, yawRateDegS, gimbalMode.cValue,
+                sendMode.cValue,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setAngularRates"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setAngularRates") }
         try outcome.get()
     }
 
@@ -561,30 +548,25 @@ extension Gimbal {
     ///  The function will return when the command is accepted, however, it might
     ///  take the gimbal longer to actually rotate to the ROI.
     ///
-    /// - Throws: ``Gimbal/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Gimbal/Failure`` if it does not succeed.
     public func setRoiLocation(
         gimbalId: Int32, latitudeDeg: Double, longitudeDeg: Double, altitudeM: Float
     ) async throws(Gimbal.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_gimbal_set_roi_location_async(
-                    handle,
-                    gimbalId, latitudeDeg, longitudeDeg, altitudeM,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRoiLocation"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_gimbal_set_roi_location_async(
+                raw, gimbalId, latitudeDeg, longitudeDeg, altitudeM,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRoiLocation"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRoiLocation") }
         try outcome.get()
     }
 
@@ -598,29 +580,24 @@ extension Gimbal {
     ///  Components are expected to be cooperative, which means that they can
     ///  override each other and should therefore do it carefully.
     ///
-    /// - Throws: ``Gimbal/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Gimbal/Failure`` if it does not succeed.
     public func takeControl(gimbalId: Int32, controlMode: ControlMode) async throws(Gimbal.Failure)
     {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_gimbal_take_control_async(
-                    handle,
-                    gimbalId, controlMode.cValue,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "takeControl"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_gimbal_take_control_async(
+                raw, gimbalId, controlMode.cValue,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "takeControl"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "takeControl") }
         try outcome.get()
     }
 
@@ -628,28 +605,23 @@ extension Gimbal {
     ///
     ///  Release control, such that other components can control the gimbal.
     ///
-    /// - Throws: ``Gimbal/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Gimbal/Failure`` if it does not succeed.
     public func releaseControl(gimbalId: Int32) async throws(Gimbal.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_gimbal_release_control_async(
-                    handle,
-                    gimbalId,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "releaseControl"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_gimbal_release_control_async(
+                raw, gimbalId,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "releaseControl"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "releaseControl") }
         try outcome.get()
     }
 
@@ -660,11 +632,13 @@ extension Gimbal {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentGimbalList() -> GimbalList {
-        var out = mavsdk_gimbal_gimbal_list_t()
-        mavsdk_gimbal_gimbal_list(handle, &out)
-        let value = GimbalList(out)
-        mavsdk_gimbal_gimbal_list_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_gimbal_gimbal_list_t()
+            mavsdk_gimbal_gimbal_list(raw, &out)
+            let value = GimbalList(out)
+            mavsdk_gimbal_gimbal_list_destroy(&out)
+            return value
+        } ?? GimbalList()
     }
 
     /// Subscribe to list of gimbals.
@@ -672,28 +646,19 @@ extension Gimbal {
     ///  This allows to find out what gimbals are connected to the system.
     ///  Based on the gimbal ID, we can then address a specific gimbal.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var gimbalList: AsyncStream<GimbalList> {
-        AsyncStream { continuation in
-            let box = StreamBox<GimbalList>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_gimbal_subscribe_gimbal_list(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = GimbalList(mutableValue)
-                        mavsdk_gimbal_gimbal_list_destroy(&mutableValue)
-                        StreamBox<GimbalList>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_gimbal_unsubscribe_gimbal_list(handle, subscription.value)
-                StreamBox<GimbalList>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_gimbal_subscribe_gimbal_list(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = GimbalList(mutableValue)
+                    mavsdk_gimbal_gimbal_list_destroy(&mutableValue)
+                    StreamBox<GimbalList>.yield(userData, value)
+                }, userData)
+            return { mavsdk_gimbal_unsubscribe_gimbal_list($0, subscription) }
         }
     }
 
@@ -703,28 +668,19 @@ extension Gimbal {
     ///  no control over the gimbal. Also, it gives the system and component ids
     ///  of the other components in control (if any).
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var controlStatus: AsyncStream<ControlStatus> {
-        AsyncStream { continuation in
-            let box = StreamBox<ControlStatus>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_gimbal_subscribe_control_status(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = ControlStatus(mutableValue)
-                        mavsdk_gimbal_control_status_destroy(&mutableValue)
-                        StreamBox<ControlStatus>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_gimbal_unsubscribe_control_status(handle, subscription.value)
-                StreamBox<ControlStatus>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_gimbal_subscribe_control_status(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = ControlStatus(mutableValue)
+                    mavsdk_gimbal_control_status_destroy(&mutableValue)
+                    StreamBox<ControlStatus>.yield(userData, value)
+                }, userData)
+            return { mavsdk_gimbal_unsubscribe_control_status($0, subscription) }
         }
     }
 
@@ -732,13 +688,15 @@ extension Gimbal {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getControlStatus(gimbalId: Int32) throws(Failure) -> ControlStatus {
-        var out = mavsdk_gimbal_control_status_t()
-        let cResult = mavsdk_gimbal_get_control_status(handle, gimbalId, &out)
-        let value = ControlStatus(out)
-        mavsdk_gimbal_control_status_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getControlStatus")
+        let returned = handle.use { raw in
+            var out = mavsdk_gimbal_control_status_t()
+            let cResult = mavsdk_gimbal_get_control_status(raw, gimbalId, &out)
+            let value = ControlStatus(out)
+            mavsdk_gimbal_control_status_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getControlStatus")
         }
         return value
     }
@@ -747,28 +705,19 @@ extension Gimbal {
     ///
     ///  This gets you the gimbal's attitude and angular rate.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var attitude: AsyncStream<Attitude> {
-        AsyncStream { continuation in
-            let box = StreamBox<Attitude>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_gimbal_subscribe_attitude(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = Attitude(mutableValue)
-                        mavsdk_gimbal_attitude_destroy(&mutableValue)
-                        StreamBox<Attitude>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_gimbal_unsubscribe_attitude(handle, subscription.value)
-                StreamBox<Attitude>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_gimbal_subscribe_attitude(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = Attitude(mutableValue)
+                    mavsdk_gimbal_attitude_destroy(&mutableValue)
+                    StreamBox<Attitude>.yield(userData, value)
+                }, userData)
+            return { mavsdk_gimbal_unsubscribe_attitude($0, subscription) }
         }
     }
 
@@ -776,13 +725,15 @@ extension Gimbal {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getAttitude(gimbalId: Int32) throws(Failure) -> Attitude {
-        var out = mavsdk_gimbal_attitude_t()
-        let cResult = mavsdk_gimbal_get_attitude(handle, gimbalId, &out)
-        let value = Attitude(out)
-        mavsdk_gimbal_attitude_destroy(&out)
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getAttitude")
+        let returned = handle.use { raw in
+            var out = mavsdk_gimbal_attitude_t()
+            let cResult = mavsdk_gimbal_get_attitude(raw, gimbalId, &out)
+            let value = Attitude(out)
+            mavsdk_gimbal_attitude_destroy(&out)
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getAttitude")
         }
         return value
     }

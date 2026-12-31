@@ -7,19 +7,17 @@ import Foundation
 
 /// Allow users to provide vehicle telemetry and state information
 ///  (e.g. battery, GPS, RC connection, flight mode etc.) and set telemetry update rates.
-public final class TelemetryServer: @unchecked Sendable {
-    let handle: mavsdk_telemetry_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct TelemetryServer: Sendable {
+    let handle: NativeHandle<mavsdk_telemetry_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_telemetry_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_telemetry_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_telemetry_server_create($0) },
+            destroy: { mavsdk_telemetry_server_destroy($0) }
+        )
     }
 }
 
@@ -27,7 +25,7 @@ extension ServerComponent {
     /// Allow users to provide vehicle telemetry and state information
     ///  (e.g. battery, GPS, RC connection, flight mode etc.) and set telemetry update rates.
     public var telemetryServer: TelemetryServer {
-        plugin(TelemetryServer.init(serverComponent:))
+        TelemetryServer(serverComponent: self)
     }
 }
 
@@ -62,8 +60,8 @@ extension TelemetryServer {
 
     /// A telemetry_server call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -71,7 +69,7 @@ extension TelemetryServer {
 
 extension TelemetryServer.Failure: CustomStringConvertible {
     public var description: String {
-        "TelemetryServer.\(method) failed: \(result)"
+        "TelemetryServer.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -216,13 +214,13 @@ extension TelemetryServer {
         public var relativeAltitudeM: Float
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = .nan,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = .nan,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = .nan,
 
-            relativeAltitudeM: Float
+            relativeAltitudeM: Float = .nan
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -256,7 +254,7 @@ extension TelemetryServer {
         public var headingDeg: Double
 
         public init(
-            headingDeg: Double
+            headingDeg: Double = .nan
 
         ) {
             self.headingDeg = headingDeg
@@ -296,15 +294,15 @@ extension TelemetryServer {
         public var timestampUs: UInt64
 
         public init(
-            w: Float,
+            w: Float = .nan,
 
-            x: Float,
+            x: Float = .nan,
 
-            y: Float,
+            y: Float = .nan,
 
-            z: Float,
+            z: Float = .nan,
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.w = w
@@ -352,13 +350,13 @@ extension TelemetryServer {
         public var timestampUs: UInt64
 
         public init(
-            rollDeg: Float,
+            rollDeg: Float = .nan,
 
-            pitchDeg: Float,
+            pitchDeg: Float = .nan,
 
-            yawDeg: Float,
+            yawDeg: Float = .nan,
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.rollDeg = rollDeg
@@ -396,11 +394,11 @@ extension TelemetryServer {
         public var yawRadS: Float
 
         public init(
-            rollRadS: Float,
+            rollRadS: Float = .nan,
 
-            pitchRadS: Float,
+            pitchRadS: Float = .nan,
 
-            yawRadS: Float
+            yawRadS: Float = .nan
 
         ) {
             self.rollRadS = rollRadS
@@ -433,9 +431,9 @@ extension TelemetryServer {
         public var fixType: FixType
 
         public init(
-            numSatellites: Int32,
+            numSatellites: Int32 = 0,
 
-            fixType: FixType
+            fixType: FixType = .noGps
 
         ) {
             self.numSatellites = numSatellites
@@ -492,33 +490,33 @@ extension TelemetryServer {
         public var yawDeg: Float
 
         public init(
-            timestampUs: UInt64,
+            timestampUs: UInt64 = 0,
 
-            latitudeDeg: Double,
+            latitudeDeg: Double = 0,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = 0,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = 0,
 
-            hdop: Float,
+            hdop: Float = .nan,
 
-            vdop: Float,
+            vdop: Float = .nan,
 
-            velocityMS: Float,
+            velocityMS: Float = 0,
 
-            cogDeg: Float,
+            cogDeg: Float = .nan,
 
-            altitudeEllipsoidM: Float,
+            altitudeEllipsoidM: Float = 0,
 
-            horizontalUncertaintyM: Float,
+            horizontalUncertaintyM: Float = 0,
 
-            verticalUncertaintyM: Float,
+            verticalUncertaintyM: Float = 0,
 
-            velocityUncertaintyMS: Float,
+            velocityUncertaintyMS: Float = 0,
 
-            headingUncertaintyDeg: Float,
+            headingUncertaintyDeg: Float = 0,
 
-            yawDeg: Float
+            yawDeg: Float = 0
 
         ) {
             self.timestampUs = timestampUs
@@ -584,9 +582,9 @@ extension TelemetryServer {
         public var remainingPercent: Float
 
         public init(
-            voltageV: Float,
+            voltageV: Float = .nan,
 
-            remainingPercent: Float
+            remainingPercent: Float = .nan
 
         ) {
             self.voltageV = voltageV
@@ -618,11 +616,11 @@ extension TelemetryServer {
         public var signalStrengthPercent: Float
 
         public init(
-            wasAvailableOnce: Bool,
+            wasAvailableOnce: Bool = false,
 
-            isAvailable: Bool,
+            isAvailable: Bool = false,
 
-            signalStrengthPercent: Float
+            signalStrengthPercent: Float = .nan
 
         ) {
             self.wasAvailableOnce = wasAvailableOnce
@@ -655,9 +653,9 @@ extension TelemetryServer {
         public var text: String
 
         public init(
-            type: StatusTextType,
+            type: StatusTextType = .debug,
 
-            text: String
+            text: String = ""
 
         ) {
             self.type = type
@@ -687,7 +685,7 @@ extension TelemetryServer {
         public var controls: [Float]
 
         public init(
-            group: Int32,
+            group: Int32 = 0,
 
             controls: [Float] = []
 
@@ -720,7 +718,7 @@ extension TelemetryServer {
         public var actuator: [Float]
 
         public init(
-            active: UInt32,
+            active: UInt32 = 0,
 
             actuator: [Float] = []
 
@@ -786,11 +784,11 @@ extension TelemetryServer {
         public var zMS: Float
 
         public init(
-            xMS: Float,
+            xMS: Float = 0,
 
-            yMS: Float,
+            yMS: Float = 0,
 
-            zMS: Float
+            zMS: Float = 0
 
         ) {
             self.xMS = xMS
@@ -825,11 +823,11 @@ extension TelemetryServer {
         public var zM: Float
 
         public init(
-            xM: Float,
+            xM: Float = 0,
 
-            yM: Float,
+            yM: Float = 0,
 
-            zM: Float
+            zM: Float = 0
 
         ) {
             self.xM = xM
@@ -876,23 +874,23 @@ extension TelemetryServer {
         public var velocityCovariance: Covariance
 
         public init(
-            timeUsec: UInt64,
+            timeUsec: UInt64 = 0,
 
-            frameId: MavFrame,
+            frameId: MavFrame = .undef,
 
-            childFrameId: MavFrame,
+            childFrameId: MavFrame = .undef,
 
-            positionBody: PositionBody,
+            positionBody: PositionBody = PositionBody(),
 
-            q: Quaternion,
+            q: Quaternion = Quaternion(),
 
-            velocityBody: VelocityBody,
+            velocityBody: VelocityBody = VelocityBody(),
 
-            angularVelocityBody: AngularVelocityBody,
+            angularVelocityBody: AngularVelocityBody = AngularVelocityBody(),
 
-            poseCovariance: Covariance,
+            poseCovariance: Covariance = Covariance(),
 
-            velocityCovariance: Covariance
+            velocityCovariance: Covariance = Covariance()
 
         ) {
             self.timeUsec = timeUsec
@@ -945,11 +943,11 @@ extension TelemetryServer {
         public var currentDistanceM: Float
 
         public init(
-            minimumDistanceM: Float,
+            minimumDistanceM: Float = .nan,
 
-            maximumDistanceM: Float,
+            maximumDistanceM: Float = .nan,
 
-            currentDistanceM: Float
+            currentDistanceM: Float = .nan
 
         ) {
             self.minimumDistanceM = minimumDistanceM
@@ -988,15 +986,15 @@ extension TelemetryServer {
         public var differentialPressureTemperatureDeg: Float
 
         public init(
-            timestampUs: UInt64,
+            timestampUs: UInt64 = 0,
 
-            absolutePressureHpa: Float,
+            absolutePressureHpa: Float = 0,
 
-            differentialPressureHpa: Float,
+            differentialPressureHpa: Float = 0,
 
-            temperatureDeg: Float,
+            temperatureDeg: Float = 0,
 
-            differentialPressureTemperatureDeg: Float
+            differentialPressureTemperatureDeg: Float = 0
 
         ) {
             self.timestampUs = timestampUs
@@ -1037,11 +1035,11 @@ extension TelemetryServer {
         public var downM: Float
 
         public init(
-            northM: Float,
+            northM: Float = .nan,
 
-            eastM: Float,
+            eastM: Float = .nan,
 
-            downM: Float
+            downM: Float = .nan
 
         ) {
             self.northM = northM
@@ -1076,11 +1074,11 @@ extension TelemetryServer {
         public var downMS: Float
 
         public init(
-            northMS: Float,
+            northMS: Float = 0,
 
-            eastMS: Float,
+            eastMS: Float = 0,
 
-            downMS: Float
+            downMS: Float = 0
 
         ) {
             self.northMS = northMS
@@ -1113,9 +1111,9 @@ extension TelemetryServer {
         public var velocity: VelocityNed
 
         public init(
-            position: PositionNed,
+            position: PositionNed = PositionNed(),
 
-            velocity: VelocityNed
+            velocity: VelocityNed = VelocityNed()
 
         ) {
             self.position = position
@@ -1149,13 +1147,13 @@ extension TelemetryServer {
         public var timestampUs: UInt64
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = .nan,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = .nan,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = .nan,
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -1199,17 +1197,17 @@ extension TelemetryServer {
         public var absoluteAltitudeM: Float
 
         public init(
-            airspeedMS: Float,
+            airspeedMS: Float = .nan,
 
-            throttlePercentage: Float,
+            throttlePercentage: Float = .nan,
 
-            climbRateMS: Float,
+            climbRateMS: Float = .nan,
 
-            groundspeedMS: Float,
+            groundspeedMS: Float = .nan,
 
-            headingDeg: Float,
+            headingDeg: Float = .nan,
 
-            absoluteAltitudeM: Float
+            absoluteAltitudeM: Float = .nan
 
         ) {
             self.airspeedMS = airspeedMS
@@ -1253,11 +1251,11 @@ extension TelemetryServer {
         public var downMS2: Float
 
         public init(
-            forwardMS2: Float,
+            forwardMS2: Float = .nan,
 
-            rightMS2: Float,
+            rightMS2: Float = .nan,
 
-            downMS2: Float
+            downMS2: Float = .nan
 
         ) {
             self.forwardMS2 = forwardMS2
@@ -1292,11 +1290,11 @@ extension TelemetryServer {
         public var downRadS: Float
 
         public init(
-            forwardRadS: Float,
+            forwardRadS: Float = .nan,
 
-            rightRadS: Float,
+            rightRadS: Float = .nan,
 
-            downRadS: Float
+            downRadS: Float = .nan
 
         ) {
             self.forwardRadS = forwardRadS
@@ -1331,11 +1329,11 @@ extension TelemetryServer {
         public var downGauss: Float
 
         public init(
-            forwardGauss: Float,
+            forwardGauss: Float = .nan,
 
-            rightGauss: Float,
+            rightGauss: Float = .nan,
 
-            downGauss: Float
+            downGauss: Float = .nan
 
         ) {
             self.forwardGauss = forwardGauss
@@ -1374,15 +1372,15 @@ extension TelemetryServer {
         public var timestampUs: UInt64
 
         public init(
-            accelerationFrd: AccelerationFrd,
+            accelerationFrd: AccelerationFrd = AccelerationFrd(),
 
-            angularVelocityFrd: AngularVelocityFrd,
+            angularVelocityFrd: AngularVelocityFrd = AngularVelocityFrd(),
 
-            magneticFieldFrd: MagneticFieldFrd,
+            magneticFieldFrd: MagneticFieldFrd = MagneticFieldFrd(),
 
-            temperatureDegc: Float,
+            temperatureDegc: Float = .nan,
 
-            timestampUs: UInt64
+            timestampUs: UInt64 = 0
 
         ) {
             self.accelerationFrd = accelerationFrd
@@ -1411,16 +1409,18 @@ extension TelemetryServer {
         }
     }
 }
-
 extension TelemetryServer {
     /// Publish to 'position' updates.
     public func publishPosition(
         position: Position, velocityNed: VelocityNed, heading: Heading
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_position(
-            handle, position.toC(scope), velocityNed.toC(scope), heading.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_telemetry_server_publish_position(
+                    raw, position.toC(scope), velocityNed.toC(scope), heading.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishPosition")
         }
@@ -1429,8 +1429,10 @@ extension TelemetryServer {
     /// Publish to 'home position' updates.
     public func publishHome(home: Position) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_home(handle, home.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_home(raw, home.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishHome")
         }
@@ -1442,10 +1444,13 @@ extension TelemetryServer {
         magStatus: Bool, gpsStatus: Bool
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_sys_status(
-            handle, battery.toC(scope), rcReceiverStatus, gyroStatus, accelStatus, magStatus,
-            gpsStatus)
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_telemetry_server_publish_sys_status(
+                    raw, battery.toC(scope), rcReceiverStatus, gyroStatus, accelStatus, magStatus,
+                    gpsStatus))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishSysStatus")
         }
@@ -1455,9 +1460,11 @@ extension TelemetryServer {
     public func publishExtendedSysState(
         vtolState: VtolState, landedState: LandedState
     ) throws(Failure) {
-        let cResult = mavsdk_telemetry_server_publish_extended_sys_state(
-            handle, vtolState.cValue, landedState.cValue)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_telemetry_server_publish_extended_sys_state(
+                    raw, vtolState.cValue, landedState.cValue))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishExtendedSysState")
         }
@@ -1466,9 +1473,11 @@ extension TelemetryServer {
     /// Publish to 'Raw GPS' updates.
     public func publishRawGps(rawGps: RawGps, gpsInfo: GpsInfo) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_raw_gps(
-            handle, rawGps.toC(scope), gpsInfo.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_telemetry_server_publish_raw_gps(raw, rawGps.toC(scope), gpsInfo.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishRawGps")
         }
@@ -1477,8 +1486,10 @@ extension TelemetryServer {
     /// Publish to 'battery' updates.
     public func publishBattery(battery: Battery) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_battery(handle, battery.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_battery(raw, battery.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishBattery")
         }
@@ -1487,8 +1498,10 @@ extension TelemetryServer {
     /// Publish to 'status text' updates.
     public func publishStatusText(statusText: StatusText) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_status_text(handle, statusText.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_status_text(raw, statusText.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishStatusText")
         }
@@ -1497,8 +1510,10 @@ extension TelemetryServer {
     /// Publish to 'odometry' updates.
     public func publishOdometry(odometry: Odometry) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_odometry(handle, odometry.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_odometry(raw, odometry.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishOdometry")
         }
@@ -1508,9 +1523,12 @@ extension TelemetryServer {
     public func publishPositionVelocityNed(positionVelocityNed: PositionVelocityNed) throws(Failure)
     {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_position_velocity_ned(
-            handle, positionVelocityNed.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_telemetry_server_publish_position_velocity_ned(
+                    raw, positionVelocityNed.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishPositionVelocityNed")
         }
@@ -1519,8 +1537,10 @@ extension TelemetryServer {
     /// Publish to 'ground truth' updates.
     public func publishGroundTruth(groundTruth: GroundTruth) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_ground_truth(handle, groundTruth.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_ground_truth(raw, groundTruth.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishGroundTruth")
         }
@@ -1529,8 +1549,10 @@ extension TelemetryServer {
     /// Publish to 'IMU' updates (in SI units in NED body frame).
     public func publishImu(imu: Imu) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_imu(handle, imu.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_imu(raw, imu.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishImu")
         }
@@ -1539,8 +1561,10 @@ extension TelemetryServer {
     /// Publish to 'Scaled IMU' updates.
     public func publishScaledImu(imu: Imu) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_scaled_imu(handle, imu.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_scaled_imu(raw, imu.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishScaledImu")
         }
@@ -1549,8 +1573,10 @@ extension TelemetryServer {
     /// Publish to 'Raw IMU' updates.
     public func publishRawImu(imu: Imu) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_raw_imu(handle, imu.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_raw_imu(raw, imu.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishRawImu")
         }
@@ -1558,8 +1584,9 @@ extension TelemetryServer {
 
     /// Publish to 'unix epoch time' updates.
     public func publishUnixEpochTime(timeUs: UInt64) throws(Failure) {
-        let cResult = mavsdk_telemetry_server_publish_unix_epoch_time(handle, timeUs)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_unix_epoch_time(raw, timeUs))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishUnixEpochTime")
         }
@@ -1568,9 +1595,10 @@ extension TelemetryServer {
     /// Publish to "distance sensor" updates.
     public func publishDistanceSensor(distanceSensor: DistanceSensor) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_distance_sensor(
-            handle, distanceSensor.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_telemetry_server_publish_distance_sensor(raw, distanceSensor.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishDistanceSensor")
         }
@@ -1581,9 +1609,12 @@ extension TelemetryServer {
         angle: EulerAngle, angularVelocity: AngularVelocityBody
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_attitude(
-            handle, angle.toC(scope), angularVelocity.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_telemetry_server_publish_attitude(
+                    raw, angle.toC(scope), angularVelocity.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishAttitude")
         }
@@ -1592,9 +1623,12 @@ extension TelemetryServer {
     /// Publish to "Visual Flight Rules HUD" updates.
     public func publishVisualFlightRulesHud(fixedWingMetrics: FixedwingMetrics) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_telemetry_server_publish_visual_flight_rules_hud(
-            handle, fixedWingMetrics.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_telemetry_server_publish_visual_flight_rules_hud(
+                    raw, fixedWingMetrics.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "publishVisualFlightRulesHud")
         }

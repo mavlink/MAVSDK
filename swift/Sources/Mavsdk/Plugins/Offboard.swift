@@ -13,19 +13,17 @@ import Foundation
 ///  Client code must specify a setpoint before starting offboard mode.
 ///  Mavsdk automatically sends setpoints at 20Hz (PX4 Offboard mode requires that setpoints
 ///  are minimally sent at 2Hz).
-public final class Offboard: @unchecked Sendable {
-    let handle: mavsdk_offboard_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Offboard: Sendable {
+    let handle: NativeHandle<mavsdk_offboard_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_offboard_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_offboard_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_offboard_create($0) },
+            destroy: { mavsdk_offboard_destroy($0) }
+        )
     }
 }
 
@@ -39,7 +37,7 @@ extension System {
     ///  Mavsdk automatically sends setpoints at 20Hz (PX4 Offboard mode requires that setpoints
     ///  are minimally sent at 2Hz).
     public var offboard: Offboard {
-        plugin(Offboard.init(system:))
+        Offboard(system: self)
     }
 }
 
@@ -76,8 +74,8 @@ extension Offboard {
 
     /// A offboard call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -85,7 +83,7 @@ extension Offboard {
 
 extension Offboard.Failure: CustomStringConvertible {
     public var description: String {
-        "Offboard.\(method) failed: \(result)"
+        "Offboard.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -122,13 +120,13 @@ extension Offboard {
         public var thrustValue: Float
 
         public init(
-            rollDeg: Float,
+            rollDeg: Float = 0,
 
-            pitchDeg: Float,
+            pitchDeg: Float = 0,
 
-            yawDeg: Float,
+            yawDeg: Float = 0,
 
-            thrustValue: Float
+            thrustValue: Float = 0
 
         ) {
             self.rollDeg = rollDeg
@@ -235,13 +233,13 @@ extension Offboard {
         public var thrustValue: Float
 
         public init(
-            rollDegS: Float,
+            rollDegS: Float = 0,
 
-            pitchDegS: Float,
+            pitchDegS: Float = 0,
 
-            yawDegS: Float,
+            yawDegS: Float = 0,
 
-            thrustValue: Float
+            thrustValue: Float = 0
 
         ) {
             self.rollDegS = rollDegS
@@ -281,13 +279,13 @@ extension Offboard {
         public var yawDeg: Float
 
         public init(
-            northM: Float,
+            northM: Float = 0,
 
-            eastM: Float,
+            eastM: Float = 0,
 
-            downM: Float,
+            downM: Float = 0,
 
-            yawDeg: Float
+            yawDeg: Float = 0
 
         ) {
             self.northM = northM
@@ -329,15 +327,15 @@ extension Offboard {
         public var altitudeType: AltitudeType
 
         public init(
-            latDeg: Double,
+            latDeg: Double = 0,
 
-            lonDeg: Double,
+            lonDeg: Double = 0,
 
-            altM: Float,
+            altM: Float = 0,
 
-            yawDeg: Float,
+            yawDeg: Float = 0,
 
-            altitudeType: AltitudeType
+            altitudeType: AltitudeType = .relHome
 
         ) {
             self.latDeg = latDeg
@@ -380,13 +378,13 @@ extension Offboard {
         public var yawspeedDegS: Float
 
         public init(
-            forwardMS: Float,
+            forwardMS: Float = 0,
 
-            rightMS: Float,
+            rightMS: Float = 0,
 
-            downMS: Float,
+            downMS: Float = 0,
 
-            yawspeedDegS: Float
+            yawspeedDegS: Float = 0
 
         ) {
             self.forwardMS = forwardMS
@@ -426,13 +424,13 @@ extension Offboard {
         public var yawDeg: Float
 
         public init(
-            northMS: Float,
+            northMS: Float = 0,
 
-            eastMS: Float,
+            eastMS: Float = 0,
 
-            downMS: Float,
+            downMS: Float = 0,
 
-            yawDeg: Float
+            yawDeg: Float = 0
 
         ) {
             self.northMS = northMS
@@ -470,11 +468,11 @@ extension Offboard {
         public var downMS2: Float
 
         public init(
-            northMS2: Float,
+            northMS2: Float = 0,
 
-            eastMS2: Float,
+            eastMS2: Float = 0,
 
-            downMS2: Float
+            downMS2: Float = 0
 
         ) {
             self.northMS2 = northMS2
@@ -497,31 +495,26 @@ extension Offboard {
         }
     }
 }
-
 extension Offboard {
     /// Start offboard control.
     ///
-    /// - Throws: ``Offboard/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Offboard/Failure`` if it does not succeed.
     public func start() async throws(Offboard.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_offboard_start_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "start"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_offboard_start_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "start"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "start") }
         try outcome.get()
     }
 
@@ -529,27 +522,23 @@ extension Offboard {
     ///
     ///  The vehicle will be put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
     ///
-    /// - Throws: ``Offboard/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Offboard/Failure`` if it does not succeed.
     public func stop() async throws(Offboard.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_offboard_stop_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "stop"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_offboard_stop_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "stop"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "stop") }
         try outcome.get()
     }
 
@@ -560,17 +549,21 @@ extension Offboard {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func isActive() -> Bool {
-        var out = Bool()
-        mavsdk_offboard_is_active(handle, &out)
-        let value = out
-        return value
+        return handle.use { raw in
+            var out = Bool()
+            mavsdk_offboard_is_active(raw, &out)
+            let value = out
+            return value
+        } ?? false
     }
 
     /// Set the attitude in terms of roll, pitch and yaw in degrees with thrust.
     public func setAttitude(attitude: Attitude) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_attitude(handle, attitude.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_offboard_set_attitude(raw, attitude.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setAttitude")
         }
@@ -582,8 +575,10 @@ extension Offboard {
     ///  actuator_control.num_controls more than 8).
     public func setActuatorControl(actuatorControl: ActuatorControl) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_actuator_control(handle, actuatorControl.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_offboard_set_actuator_control(raw, actuatorControl.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setActuatorControl")
         }
@@ -592,8 +587,10 @@ extension Offboard {
     /// Set the attitude rate in terms of pitch, roll and yaw angular rate along with thrust.
     public func setAttitudeRate(attitudeRate: AttitudeRate) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_attitude_rate(handle, attitudeRate.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_offboard_set_attitude_rate(raw, attitudeRate.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setAttitudeRate")
         }
@@ -602,8 +599,10 @@ extension Offboard {
     /// Set the position in NED coordinates and yaw.
     public func setPositionNed(positionNedYaw: PositionNedYaw) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_position_ned(handle, positionNedYaw.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_offboard_set_position_ned(raw, positionNedYaw.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setPositionNed")
         }
@@ -612,8 +611,10 @@ extension Offboard {
     /// Set the position in Global coordinates (latitude, longitude, altitude) and yaw
     public func setPositionGlobal(positionGlobalYaw: PositionGlobalYaw) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_position_global(handle, positionGlobalYaw.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_offboard_set_position_global(raw, positionGlobalYaw.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setPositionGlobal")
         }
@@ -622,8 +623,10 @@ extension Offboard {
     /// Set the velocity in body coordinates and yaw angular rate. Not available for fixed-wing aircraft.
     public func setVelocityBody(velocityBodyYawspeed: VelocityBodyYawspeed) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_velocity_body(handle, velocityBodyYawspeed.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_offboard_set_velocity_body(raw, velocityBodyYawspeed.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setVelocityBody")
         }
@@ -632,8 +635,10 @@ extension Offboard {
     /// Set the velocity in NED coordinates and yaw. Not available for fixed-wing aircraft.
     public func setVelocityNed(velocityNedYaw: VelocityNedYaw) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_velocity_ned(handle, velocityNedYaw.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_offboard_set_velocity_ned(raw, velocityNedYaw.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setVelocityNed")
         }
@@ -644,9 +649,12 @@ extension Offboard {
         positionNedYaw: PositionNedYaw, velocityNedYaw: VelocityNedYaw
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_position_velocity_ned(
-            handle, positionNedYaw.toC(scope), velocityNedYaw.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_offboard_set_position_velocity_ned(
+                    raw, positionNedYaw.toC(scope), velocityNedYaw.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setPositionVelocityNed")
         }
@@ -658,10 +666,13 @@ extension Offboard {
         accelerationNed: AccelerationNed
     ) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_position_velocity_acceleration_ned(
-            handle, positionNedYaw.toC(scope), velocityNedYaw.toC(scope), accelerationNed.toC(scope)
-        )
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(
+                mavsdk_offboard_set_position_velocity_acceleration_ned(
+                    raw, positionNedYaw.toC(scope), velocityNedYaw.toC(scope),
+                    accelerationNed.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setPositionVelocityAccelerationNed")
         }
@@ -670,8 +681,10 @@ extension Offboard {
     /// Set the acceleration in NED coordinates.
     public func setAccelerationNed(accelerationNed: AccelerationNed) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_offboard_set_acceleration_ned(handle, accelerationNed.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_offboard_set_acceleration_ned(raw, accelerationNed.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setAccelerationNed")
         }

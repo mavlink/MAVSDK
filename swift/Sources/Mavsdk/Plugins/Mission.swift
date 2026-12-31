@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Enable waypoint missions.
-public final class Mission: @unchecked Sendable {
-    let handle: mavsdk_mission_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Mission: Sendable {
+    let handle: NativeHandle<mavsdk_mission_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_mission_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_mission_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_mission_create($0) },
+            destroy: { mavsdk_mission_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Enable waypoint missions.
     public var mission: Mission {
-        plugin(Mission.init(system:))
+        Mission(system: self)
     }
 }
 
@@ -76,8 +74,8 @@ extension Mission {
 
     /// A mission call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -85,7 +83,7 @@ extension Mission {
 
 extension Mission.Failure: CustomStringConvertible {
     public var description: String {
-        "Mission.\(method) failed: \(result)"
+        "Mission.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -181,33 +179,33 @@ extension Mission {
         public var vehicleAction: VehicleAction
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = .nan,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = .nan,
 
-            relativeAltitudeM: Float,
+            relativeAltitudeM: Float = .nan,
 
-            speedMS: Float,
+            speedMS: Float = .nan,
 
-            isFlyThrough: Bool,
+            isFlyThrough: Bool = false,
 
-            gimbalPitchDeg: Float,
+            gimbalPitchDeg: Float = .nan,
 
-            gimbalYawDeg: Float,
+            gimbalYawDeg: Float = .nan,
 
-            cameraAction: CameraAction,
+            cameraAction: CameraAction = .none,
 
-            loiterTimeS: Float,
+            loiterTimeS: Float = .nan,
 
-            cameraPhotoIntervalS: Double,
+            cameraPhotoIntervalS: Double = 1.0,
 
-            acceptanceRadiusM: Float,
+            acceptanceRadiusM: Float = .nan,
 
-            yawDeg: Float,
+            yawDeg: Float = .nan,
 
-            cameraPhotoDistanceM: Float,
+            cameraPhotoDistanceM: Float = .nan,
 
-            vehicleAction: VehicleAction
+            vehicleAction: VehicleAction = .none
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -301,9 +299,9 @@ extension Mission {
         public var total: Int32
 
         public init(
-            current: Int32,
+            current: Int32 = 0,
 
-            total: Int32
+            total: Int32 = 0
 
         ) {
             self.current = current
@@ -331,7 +329,7 @@ extension Mission {
         public var progress: Float
 
         public init(
-            progress: Float
+            progress: Float = .nan
 
         ) {
             self.progress = progress
@@ -362,13 +360,13 @@ extension Mission {
         public var missionPlan: MissionPlan
 
         public init(
-            hasProgress: Bool,
+            hasProgress: Bool = false,
 
-            progress: Float,
+            progress: Float = .nan,
 
-            hasMission: Bool,
+            hasMission: Bool = false,
 
-            missionPlan: MissionPlan
+            missionPlan: MissionPlan = MissionPlan()
 
         ) {
             self.hasProgress = hasProgress
@@ -394,36 +392,31 @@ extension Mission {
         }
     }
 }
-
 extension Mission {
     /// Upload a list of mission items to the system.
     ///
     ///  The mission items are uploaded to a drone. Once uploaded the mission can be started and
     ///  executed even if the connection is lost.
     ///
-    /// - Throws: ``Mission/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Mission/Failure`` if it does not succeed.
     public func uploadMission(missionPlan: MissionPlan) async throws(Mission.Failure) {
         let scope = CScope()
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_mission_upload_mission_async(
-                    handle,
-                    missionPlan.toC(scope),
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "uploadMission"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_mission_upload_mission_async(
+                raw, missionPlan.toC(scope),
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "uploadMission"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "uploadMission") }
         try outcome.get()
     }
 
@@ -433,16 +426,19 @@ extension Mission {
     ///  executed even if the connection is lost.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``Mission/Failure`` if it fails.
+    /// finishes, or throws ``Mission/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func uploadMissionWithProgress(
         missionPlan: MissionPlan
     ) -> AsyncThrowingStream<ProgressData, Swift.Error> {
-        AsyncThrowingStream { continuation in
-            let scope = CScope()
-            let box = ThrowingStreamBox<ProgressData>(continuation, keepAlive: self)
+        let scope = CScope()
+        defer { scope.free() }
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "uploadMissionWithProgress")
+        ) { raw, userData in
             mavsdk_mission_upload_mission_with_progress_async(
-                handle,
-                missionPlan.toC(scope),
+                raw, missionPlan.toC(scope),
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressData(mutableValue)
@@ -455,19 +451,18 @@ extension Mission {
                                 ? nil
                                 : Failure(result: result, method: "uploadMissionWithProgress")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressData>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressData>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
     /// Cancel an ongoing mission upload.
     public func cancelMissionUpload() throws(Failure) {
-        let cResult = mavsdk_mission_cancel_mission_upload(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_mission_cancel_mission_upload(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "cancelMissionUpload")
         }
@@ -478,29 +473,26 @@ extension Mission {
     ///  Will fail if any of the downloaded mission items are not supported
     ///  by the MAVSDK API.
     ///
-    /// - Throws: ``Mission/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Mission/Failure`` if it does not succeed.
     public func downloadMission() async throws(Mission.Failure) -> MissionPlan {
-        let outcome: Swift.Result<MissionPlan, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<MissionPlan, Failure>(continuation, keepAlive: self)
-                mavsdk_mission_download_mission_async(
-                    handle,
-                    { cResult, cValue, userData in
-                        var mutableValue = cValue
-                        let value = MissionPlan(mutableValue)
-                        mavsdk_mission_mission_plan_destroy(&mutableValue)
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<MissionPlan, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "downloadMission"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<MissionPlan, Failure>? = await handle.call { raw, userData in
+            mavsdk_mission_download_mission_async(
+                raw,
+                { cResult, cValue, userData in
+                    var mutableValue = cValue
+                    let value = MissionPlan(mutableValue)
+                    mavsdk_mission_mission_plan_destroy(&mutableValue)
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<MissionPlan, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "downloadMission"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "downloadMission") }
         return try outcome.get()
     }
 
@@ -510,14 +502,17 @@ extension Mission {
     ///  by the MAVSDK API.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``Mission/Failure`` if it fails.
+    /// finishes, or throws ``Mission/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func downloadMissionWithProgress() -> AsyncThrowingStream<
         ProgressDataOrMission, Swift.Error
     > {
-        AsyncThrowingStream { continuation in
-            let box = ThrowingStreamBox<ProgressDataOrMission>(continuation, keepAlive: self)
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "downloadMissionWithProgress")
+        ) { raw, userData in
             mavsdk_mission_download_mission_with_progress_async(
-                handle,
+                raw,
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressDataOrMission(mutableValue)
@@ -530,19 +525,18 @@ extension Mission {
                                 ? nil
                                 : Failure(result: result, method: "downloadMissionWithProgress")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressDataOrMission>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressDataOrMission>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
     /// Cancel an ongoing mission download.
     public func cancelMissionDownload() throws(Failure) {
-        let cResult = mavsdk_mission_cancel_mission_download(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_mission_cancel_mission_download(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "cancelMissionDownload")
         }
@@ -552,27 +546,23 @@ extension Mission {
     ///
     ///  A mission must be uploaded to the vehicle before this can be called.
     ///
-    /// - Throws: ``Mission/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Mission/Failure`` if it does not succeed.
     public func startMission() async throws(Mission.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_mission_start_mission_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "startMission"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_mission_start_mission_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "startMission"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "startMission") }
         try outcome.get()
     }
 
@@ -583,53 +573,45 @@ extension Mission {
     ///  A multicopter should just hover at the spot while a fixedwing vehicle should loiter
     ///  around the location where it paused.
     ///
-    /// - Throws: ``Mission/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Mission/Failure`` if it does not succeed.
     public func pauseMission() async throws(Mission.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_mission_pause_mission_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "pauseMission"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_mission_pause_mission_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "pauseMission"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "pauseMission") }
         try outcome.get()
     }
 
     /// Clear the mission saved on the vehicle.
     ///
-    /// - Throws: ``Mission/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Mission/Failure`` if it does not succeed.
     public func clearMission() async throws(Mission.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_mission_clear_mission_async(
-                    handle,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "clearMission"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_mission_clear_mission_async(
+                raw,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "clearMission"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "clearMission") }
         try outcome.get()
     }
 
@@ -641,28 +623,23 @@ extension Mission {
     ///  Note that this is not necessarily true for general missions using MAVLink if loop counters
     ///  are used.
     ///
-    /// - Throws: ``Mission/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Mission/Failure`` if it does not succeed.
     public func setCurrentMissionItem(index: Int32) async throws(Mission.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_mission_set_current_mission_item_async(
-                    handle,
-                    index,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setCurrentMissionItem"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_mission_set_current_mission_item_async(
+                raw, index,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setCurrentMissionItem"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setCurrentMissionItem") }
         try outcome.get()
     }
 
@@ -670,12 +647,14 @@ extension Mission {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func isMissionFinished() throws(Failure) -> Bool {
-        var out = Bool()
-        let cResult = mavsdk_mission_is_mission_finished(handle, &out)
-        let value = out
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "isMissionFinished")
+        let returned = handle.use { raw in
+            var out = Bool()
+            let cResult = mavsdk_mission_is_mission_finished(raw, &out)
+            let value = out
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "isMissionFinished")
         }
         return value
     }
@@ -684,37 +663,30 @@ extension Mission {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentMissionProgress() -> MissionProgress {
-        var out = mavsdk_mission_mission_progress_t()
-        mavsdk_mission_mission_progress(handle, &out)
-        let value = MissionProgress(out)
-        mavsdk_mission_mission_progress_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_mission_mission_progress_t()
+            mavsdk_mission_mission_progress(raw, &out)
+            let value = MissionProgress(out)
+            mavsdk_mission_mission_progress_destroy(&out)
+            return value
+        } ?? MissionProgress()
     }
 
     /// Subscribe to mission progress updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var missionProgress: AsyncStream<MissionProgress> {
-        AsyncStream { continuation in
-            let box = StreamBox<MissionProgress>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_mission_subscribe_mission_progress(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = MissionProgress(mutableValue)
-                        mavsdk_mission_mission_progress_destroy(&mutableValue)
-                        StreamBox<MissionProgress>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_mission_unsubscribe_mission_progress(handle, subscription.value)
-                StreamBox<MissionProgress>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_mission_subscribe_mission_progress(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = MissionProgress(mutableValue)
+                    mavsdk_mission_mission_progress_destroy(&mutableValue)
+                    StreamBox<MissionProgress>.yield(userData, value)
+                }, userData)
+            return { mavsdk_mission_unsubscribe_mission_progress($0, subscription) }
         }
     }
 
@@ -725,12 +697,14 @@ extension Mission {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getReturnToLaunchAfterMission() throws(Failure) -> Bool {
-        var out = Bool()
-        let cResult = mavsdk_mission_get_return_to_launch_after_mission(handle, &out)
-        let value = out
-        let result = Result(cResult)
-        guard result == .success else {
-            throw Failure(result: result, method: "getReturnToLaunchAfterMission")
+        let returned = handle.use { raw in
+            var out = Bool()
+            let cResult = mavsdk_mission_get_return_to_launch_after_mission(raw, &out)
+            let value = out
+            return (Result(cResult), value)
+        }
+        guard let (result, value) = returned, result == .success else {
+            throw Failure(result: returned?.0, method: "getReturnToLaunchAfterMission")
         }
         return value
     }
@@ -740,8 +714,9 @@ extension Mission {
     ///  This will only take effect for the next mission upload, meaning that
     ///  the mission may have to be uploaded again.
     public func setReturnToLaunchAfterMission(enable: Bool) throws(Failure) {
-        let cResult = mavsdk_mission_set_return_to_launch_after_mission(handle, enable)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_mission_set_return_to_launch_after_mission(raw, enable))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setReturnToLaunchAfterMission")
         }

@@ -12,19 +12,17 @@ import Foundation
 ///  OPEN_DRONE_ID_SELF_ID, OPEN_DRONE_ID_SYSTEM) to the vehicle or onboard
 ///  Remote ID transmitter, and exposes arming readiness from
 ///  OPEN_DRONE_ID_ARM_STATUS.
-public final class RemoteId: @unchecked Sendable {
-    let handle: mavsdk_remote_id_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct RemoteId: Sendable {
+    let handle: NativeHandle<mavsdk_remote_id_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_remote_id_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_remote_id_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_remote_id_create($0) },
+            destroy: { mavsdk_remote_id_destroy($0) }
+        )
     }
 }
 
@@ -37,7 +35,7 @@ extension System {
     ///  Remote ID transmitter, and exposes arming readiness from
     ///  OPEN_DRONE_ID_ARM_STATUS.
     public var remoteId: RemoteId {
-        plugin(RemoteId.init(system:))
+        RemoteId(system: self)
     }
 }
 
@@ -68,8 +66,8 @@ extension RemoteId {
 
     /// A remote_id call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -77,7 +75,7 @@ extension RemoteId {
 
 extension RemoteId.Failure: CustomStringConvertible {
     public var description: String {
-        "RemoteId.\(method) failed: \(result)"
+        "RemoteId.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -308,11 +306,11 @@ extension RemoteId {
         public var uasId: String
 
         public init(
-            idType: IdType,
+            idType: IdType = .none,
 
-            uaType: UaType,
+            uaType: UaType = .none,
 
-            uasId: String
+            uasId: String = ""
 
         ) {
             self.idType = idType
@@ -345,9 +343,9 @@ extension RemoteId {
         public var operatorId: String
 
         public init(
-            operatorIdType: OperatorIdType,
+            operatorIdType: OperatorIdType = .caa,
 
-            operatorId: String
+            operatorId: String = ""
 
         ) {
             self.operatorIdType = operatorIdType
@@ -377,9 +375,9 @@ extension RemoteId {
         public var description: String
 
         public init(
-            descriptionType: DescriptionType,
+            descriptionType: DescriptionType = .text,
 
-            description: String
+            description: String = ""
 
         ) {
             self.descriptionType = descriptionType
@@ -429,29 +427,29 @@ extension RemoteId {
         public var timeUtcUs: UInt64
 
         public init(
-            locationType: OperatorLocationType,
+            locationType: OperatorLocationType = .takeoff,
 
-            latitudeDeg: Double,
+            latitudeDeg: Double = .nan,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = .nan,
 
-            altitudeGeodeticM: Float,
+            altitudeGeodeticM: Float = .nan,
 
-            classificationType: ClassificationType,
+            classificationType: ClassificationType = .undeclared,
 
-            categoryEu: CategoryEu,
+            categoryEu: CategoryEu = .undeclared,
 
-            classEu: ClassEu,
+            classEu: ClassEu = .undeclared,
 
-            areaCount: UInt32,
+            areaCount: UInt32 = 0,
 
-            areaRadiusM: UInt32,
+            areaRadiusM: UInt32 = 0,
 
-            areaCeilingM: Float,
+            areaCeilingM: Float = .nan,
 
-            areaFloorM: Float,
+            areaFloorM: Float = .nan,
 
-            timeUtcUs: UInt64
+            timeUtcUs: UInt64 = 0
 
         ) {
             self.locationType = locationType
@@ -511,9 +509,9 @@ extension RemoteId {
         public var error: String
 
         public init(
-            status: ArmStatus,
+            status: ArmStatus = .unknown,
 
-            error: String
+            error: String = ""
 
         ) {
             self.status = status
@@ -533,7 +531,6 @@ extension RemoteId {
         }
     }
 }
-
 extension RemoteId {
     /// Set the unmanned aircraft basic identification (OPEN_DRONE_ID_BASIC_ID).
     ///
@@ -542,8 +539,10 @@ extension RemoteId {
     ///  immediately and refreshes it periodically.
     public func setBasicId(basicId: BasicId) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_remote_id_set_basic_id(handle, basicId.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_remote_id_set_basic_id(raw, basicId.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setBasicId")
         }
@@ -554,8 +553,10 @@ extension RemoteId {
     ///  Once set, the plugin sends it immediately and refreshes it periodically.
     public func setOperatorId(operatorId: OperatorId) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_remote_id_set_operator_id(handle, operatorId.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_remote_id_set_operator_id(raw, operatorId.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setOperatorId")
         }
@@ -566,8 +567,10 @@ extension RemoteId {
     ///  Once set, the plugin sends it immediately and refreshes it periodically.
     public func setSelfId(selfId: SelfId) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_remote_id_set_self_id(handle, selfId.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_remote_id_set_self_id(raw, selfId.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setSelfId")
         }
@@ -580,8 +583,10 @@ extension RemoteId {
     ///  location updates.
     public func setOperatorLocation(operatorLocation: OperatorLocation) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_remote_id_set_operator_location(handle, operatorLocation.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_remote_id_set_operator_location(raw, operatorLocation.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setOperatorLocation")
         }
@@ -591,37 +596,30 @@ extension RemoteId {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentArmStatus() -> ArmStatusInfo {
-        var out = mavsdk_remote_id_arm_status_info_t()
-        mavsdk_remote_id_arm_status(handle, &out)
-        let value = ArmStatusInfo(out)
-        mavsdk_remote_id_arm_status_info_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_remote_id_arm_status_info_t()
+            mavsdk_remote_id_arm_status(raw, &out)
+            let value = ArmStatusInfo(out)
+            mavsdk_remote_id_arm_status_info_destroy(&out)
+            return value
+        } ?? ArmStatusInfo()
     }
 
     /// Subscribe to Remote ID arm status updates (OPEN_DRONE_ID_ARM_STATUS).
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var armStatus: AsyncStream<ArmStatusInfo> {
-        AsyncStream { continuation in
-            let box = StreamBox<ArmStatusInfo>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_remote_id_subscribe_arm_status(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = ArmStatusInfo(mutableValue)
-                        mavsdk_remote_id_arm_status_info_destroy(&mutableValue)
-                        StreamBox<ArmStatusInfo>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_remote_id_unsubscribe_arm_status(handle, subscription.value)
-                StreamBox<ArmStatusInfo>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_remote_id_subscribe_arm_status(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = ArmStatusInfo(mutableValue)
+                    mavsdk_remote_id_arm_status_info_destroy(&mutableValue)
+                    StreamBox<ArmStatusInfo>.yield(userData, value)
+                }, userData)
+            return { mavsdk_remote_id_unsubscribe_arm_status($0, subscription) }
         }
     }
 

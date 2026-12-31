@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Use arm authorization.
-public final class ArmAuthorizerServer: @unchecked Sendable {
-    let handle: mavsdk_arm_authorizer_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct ArmAuthorizerServer: Sendable {
+    let handle: NativeHandle<mavsdk_arm_authorizer_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_arm_authorizer_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_arm_authorizer_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_arm_authorizer_server_create($0) },
+            destroy: { mavsdk_arm_authorizer_server_destroy($0) }
+        )
     }
 }
 
 extension ServerComponent {
     /// Use arm authorization.
     public var armAuthorizerServer: ArmAuthorizerServer {
-        plugin(ArmAuthorizerServer.init(serverComponent:))
+        ArmAuthorizerServer(serverComponent: self)
     }
 }
 
@@ -50,8 +48,8 @@ extension ArmAuthorizerServer {
 
     /// A arm_authorizer_server call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -59,7 +57,7 @@ extension ArmAuthorizerServer {
 
 extension ArmAuthorizerServer.Failure: CustomStringConvertible {
     public var description: String {
-        "ArmAuthorizerServer.\(method) failed: \(result)"
+        "ArmAuthorizerServer.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -88,38 +86,28 @@ extension ArmAuthorizerServer {
         }
     }
 }
-
 extension ArmAuthorizerServer {
     /// Subscribe to arm authorization request messages. Each request received should respond to using RespondArmAuthorization
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var armAuthorization: AsyncStream<UInt32> {
-        AsyncStream { continuation in
-            let box = StreamBox<UInt32>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_arm_authorizer_server_subscribe_arm_authorization(
-                    handle,
-                    { cValue, userData in
-                        let value = cValue
-                        StreamBox<UInt32>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_arm_authorizer_server_unsubscribe_arm_authorization(
-                    handle, subscription.value)
-                StreamBox<UInt32>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_arm_authorizer_server_subscribe_arm_authorization(
+                raw,
+                { cValue, userData in
+                    let value = cValue
+                    StreamBox<UInt32>.yield(userData, value)
+                }, userData)
+            return { mavsdk_arm_authorizer_server_unsubscribe_arm_authorization($0, subscription) }
         }
     }
 
     /// Authorize arm for the specific time
     public func acceptArmAuthorization(validTimeS: Int32) throws(Failure) {
-        let cResult = mavsdk_arm_authorizer_server_accept_arm_authorization(handle, validTimeS)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_arm_authorizer_server_accept_arm_authorization(raw, validTimeS))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "acceptArmAuthorization")
         }
@@ -129,9 +117,11 @@ extension ArmAuthorizerServer {
     public func rejectArmAuthorization(
         temporarily: Bool, reason: RejectionReason, extraInfo: Int32
     ) throws(Failure) {
-        let cResult = mavsdk_arm_authorizer_server_reject_arm_authorization(
-            handle, temporarily, reason.cValue, extraInfo)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(
+                mavsdk_arm_authorizer_server_reject_arm_authorization(
+                    raw, temporarily, reason.cValue, extraInfo))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "rejectArmAuthorization")
         }

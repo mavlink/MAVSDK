@@ -10,19 +10,17 @@ import Foundation
 ///  Unlike MavlinkDirect, this does not require a discovered system: it sends from
 ///  the local server component, which makes it suitable for broadcasting messages
 ///  (e.g. as an autopilot or custom component) without a connected counterpart.
-public final class MavlinkDirectServer: @unchecked Sendable {
-    let handle: mavsdk_mavlink_direct_server_t
-
-    /// Keeps the owning component alive; the handle belongs to it.
-    private let serverComponent: ServerComponent
+public struct MavlinkDirectServer: Sendable {
+    let handle: NativeHandle<mavsdk_mavlink_direct_server_t>
+    private let mavsdk: Mavsdk
 
     init(serverComponent: ServerComponent) {
-        self.serverComponent = serverComponent
-        handle = mavsdk_mavlink_direct_server_create(serverComponent.handle)
-    }
-
-    deinit {
-        mavsdk_mavlink_direct_server_destroy(handle)
+        mavsdk = serverComponent.mavsdk
+        handle = serverComponent.handle.plugin(
+            Self.self,
+            create: { mavsdk_mavlink_direct_server_create($0) },
+            destroy: { mavsdk_mavlink_direct_server_destroy($0) }
+        )
     }
 }
 
@@ -33,7 +31,7 @@ extension ServerComponent {
     ///  the local server component, which makes it suitable for broadcasting messages
     ///  (e.g. as an autopilot or custom component) without a connected counterpart.
     public var mavlinkDirectServer: MavlinkDirectServer {
-        plugin(MavlinkDirectServer.init(serverComponent:))
+        MavlinkDirectServer(serverComponent: self)
     }
 }
 
@@ -68,8 +66,8 @@ extension MavlinkDirectServer {
 
     /// A mavlink_direct_server call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -77,7 +75,7 @@ extension MavlinkDirectServer {
 
 extension MavlinkDirectServer.Failure: CustomStringConvertible {
     public var description: String {
-        "MavlinkDirectServer.\(method) failed: \(result)"
+        "MavlinkDirectServer.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -98,17 +96,17 @@ extension MavlinkDirectServer {
         public var fieldsJson: String
 
         public init(
-            messageName: String,
+            messageName: String = "",
 
-            systemId: UInt32,
+            systemId: UInt32 = 0,
 
-            componentId: UInt32,
+            componentId: UInt32 = 0,
 
-            targetSystemId: UInt32,
+            targetSystemId: UInt32 = 0,
 
-            targetComponentId: UInt32,
+            targetComponentId: UInt32 = 0,
 
-            fieldsJson: String
+            fieldsJson: String = ""
 
         ) {
             self.messageName = messageName
@@ -140,7 +138,6 @@ extension MavlinkDirectServer {
         }
     }
 }
-
 extension MavlinkDirectServer {
     /// Send a MAVLink message directly.
     ///
@@ -148,8 +145,10 @@ extension MavlinkDirectServer {
     ///  Leave target_system_id and target_component_id at 0 to broadcast.
     public func sendMessage(message: MavlinkMessage) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_mavlink_direct_server_send_message(handle, message.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_mavlink_direct_server_send_message(raw, message.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "sendMessage")
         }
@@ -163,30 +162,21 @@ extension MavlinkDirectServer {
     ///  MavlinkDirect (client) plugin, this is not scoped to a single system: it
     ///  receives matching messages from all systems.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public func message(messageName: String) -> AsyncStream<MavlinkMessage> {
-        AsyncStream { continuation in
-            let scope = CScope()
-            let box = StreamBox<MavlinkMessage>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_mavlink_direct_server_subscribe_message(
-                    handle,
-                    scope.cString(messageName),
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = MavlinkMessage(mutableValue)
-                        mavsdk_mavlink_direct_server_mavlink_message_destroy(&mutableValue)
-                        StreamBox<MavlinkMessage>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_mavlink_direct_server_unsubscribe_message(handle, subscription.value)
-                StreamBox<MavlinkMessage>.release(userData.value)
-            }
+        let scope = CScope()
+        defer { scope.free() }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_mavlink_direct_server_subscribe_message(
+                raw, scope.cString(messageName),
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = MavlinkMessage(mutableValue)
+                    mavsdk_mavlink_direct_server_mavlink_message_destroy(&mutableValue)
+                    StreamBox<MavlinkMessage>.yield(userData, value)
+                }, userData)
+            return { mavsdk_mavlink_direct_server_unsubscribe_message($0, subscription) }
         }
     }
 
@@ -196,9 +186,10 @@ extension MavlinkDirectServer {
     ///  extending the available message types beyond the built-in definitions.
     public func loadCustomXml(xmlContent: String) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_mavlink_direct_server_load_custom_xml(
-            handle, scope.cString(xmlContent))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_mavlink_direct_server_load_custom_xml(raw, scope.cString(xmlContent)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "loadCustomXml")
         }
@@ -220,29 +211,19 @@ extension MavlinkDirectServer {
     ///  The sender may retransmit the command if the ack is lost, so the same command
     ///  can arrive more than once.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public func command(command: UInt32) -> AsyncStream<MavlinkMessage> {
-        AsyncStream { continuation in
-            let box = StreamBox<MavlinkMessage>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_mavlink_direct_server_subscribe_command(
-                    handle,
-                    command,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = MavlinkMessage(mutableValue)
-                        mavsdk_mavlink_direct_server_mavlink_message_destroy(&mutableValue)
-                        StreamBox<MavlinkMessage>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_mavlink_direct_server_unsubscribe_command(handle, subscription.value)
-                StreamBox<MavlinkMessage>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_mavlink_direct_server_subscribe_command(
+                raw, command,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = MavlinkMessage(mutableValue)
+                    mavsdk_mavlink_direct_server_mavlink_message_destroy(&mutableValue)
+                    StreamBox<MavlinkMessage>.yield(userData, value)
+                }, userData)
+            return { mavsdk_mavlink_direct_server_unsubscribe_command($0, subscription) }
         }
     }
 

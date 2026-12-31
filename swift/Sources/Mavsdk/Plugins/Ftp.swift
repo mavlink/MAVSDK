@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Implements file transfer functionality using MAVLink FTP.
-public final class Ftp: @unchecked Sendable {
-    let handle: mavsdk_ftp_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Ftp: Sendable {
+    let handle: NativeHandle<mavsdk_ftp_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_ftp_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_ftp_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_ftp_create($0) },
+            destroy: { mavsdk_ftp_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Implements file transfer functionality using MAVLink FTP.
     public var ftp: Ftp {
-        plugin(Ftp.init(system:))
+        Ftp(system: self)
     }
 }
 
@@ -74,8 +72,8 @@ extension Ftp {
 
     /// A ftp call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -83,7 +81,7 @@ extension Ftp {
 
 extension Ftp.Failure: CustomStringConvertible {
     public var description: String {
-        "Ftp.\(method) failed: \(result)"
+        "Ftp.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -120,13 +118,13 @@ extension Ftp {
         public var modificationTimeS: UInt64
 
         public init(
-            name: String,
+            name: String = "",
 
-            entryType: EntryType,
+            entryType: EntryType = .unknown,
 
-            sizeBytes: UInt64,
+            sizeBytes: UInt64 = 0,
 
-            modificationTimeS: UInt64
+            modificationTimeS: UInt64 = 0
 
         ) {
             self.name = name
@@ -188,9 +186,9 @@ extension Ftp {
         public var totalBytes: UInt32
 
         public init(
-            bytesTransferred: UInt32,
+            bytesTransferred: UInt32 = 0,
 
-            totalBytes: UInt32
+            totalBytes: UInt32 = 0
 
         ) {
             self.bytesTransferred = bytesTransferred
@@ -210,21 +208,23 @@ extension Ftp {
         }
     }
 }
-
 extension Ftp {
     /// Downloads a file to local directory.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``Ftp/Failure`` if it fails.
+    /// finishes, or throws ``Ftp/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func download(
         remoteFilePath: String, localDir: String, useBurst: Bool
     ) -> AsyncThrowingStream<ProgressData, Swift.Error> {
-        AsyncThrowingStream { continuation in
-            let scope = CScope()
-            let box = ThrowingStreamBox<ProgressData>(continuation, keepAlive: self)
+        let scope = CScope()
+        defer { scope.free() }
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "download")
+        ) { raw, userData in
             mavsdk_ftp_download_async(
-                handle,
-                scope.cString(remoteFilePath), scope.cString(localDir), useBurst,
+                raw, scope.cString(remoteFilePath), scope.cString(localDir), useBurst,
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressData(mutableValue)
@@ -237,12 +237,10 @@ extension Ftp {
                                 ? nil
                                 : Failure(result: result, method: "download")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressData>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressData>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
@@ -253,8 +251,9 @@ extension Ftp {
     ///  the one in progress once the vehicle has closed the file or stopped
     ///  answering. The partially downloaded local file is deleted.
     public func cancelDownload() throws(Failure) {
-        let cResult = mavsdk_ftp_cancel_download(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_ftp_cancel_download(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "cancelDownload")
         }
@@ -263,16 +262,19 @@ extension Ftp {
     /// Uploads local file to remote directory.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``Ftp/Failure`` if it fails.
+    /// finishes, or throws ``Ftp/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func upload(
         localFilePath: String, remoteDir: String
     ) -> AsyncThrowingStream<ProgressData, Swift.Error> {
-        AsyncThrowingStream { continuation in
-            let scope = CScope()
-            let box = ThrowingStreamBox<ProgressData>(continuation, keepAlive: self)
+        let scope = CScope()
+        defer { scope.free() }
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "upload")
+        ) { raw, userData in
             mavsdk_ftp_upload_async(
-                handle,
-                scope.cString(localFilePath), scope.cString(remoteDir),
+                raw, scope.cString(localFilePath), scope.cString(remoteDir),
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressData(mutableValue)
@@ -285,12 +287,10 @@ extension Ftp {
                                 ? nil
                                 : Failure(result: result, method: "upload")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressData>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressData>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
@@ -301,8 +301,9 @@ extension Ftp {
     ///  the one in progress once the vehicle has closed the file or stopped
     ///  answering. The partially written file stays on the vehicle.
     public func cancelUpload() throws(Failure) {
-        let cResult = mavsdk_ftp_cancel_upload(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_ftp_cancel_upload(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "cancelUpload")
         }
@@ -310,180 +311,160 @@ extension Ftp {
 
     /// Lists items from a remote directory.
     ///
-    /// - Throws: ``Ftp/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Ftp/Failure`` if it does not succeed.
     public func listDirectory(remoteDir: String) async throws(Ftp.Failure) -> ListDirectoryData {
         let scope = CScope()
-        let outcome: Swift.Result<ListDirectoryData, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<ListDirectoryData, Failure>(continuation, keepAlive: self)
-                mavsdk_ftp_list_directory_async(
-                    handle,
-                    scope.cString(remoteDir),
-                    { cResult, cValue, userData in
-                        var mutableValue = cValue
-                        let value = ListDirectoryData(mutableValue)
-                        mavsdk_ftp_list_directory_data_destroy(&mutableValue)
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<ListDirectoryData, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "listDirectory"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<ListDirectoryData, Failure>? = await handle.call {
+            raw, userData in
+            mavsdk_ftp_list_directory_async(
+                raw, scope.cString(remoteDir),
+                { cResult, cValue, userData in
+                    var mutableValue = cValue
+                    let value = ListDirectoryData(mutableValue)
+                    mavsdk_ftp_list_directory_data_destroy(&mutableValue)
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<ListDirectoryData, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "listDirectory"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "listDirectory") }
         return try outcome.get()
     }
 
     /// Creates a remote directory.
     ///
-    /// - Throws: ``Ftp/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Ftp/Failure`` if it does not succeed.
     public func createDirectory(remoteDir: String) async throws(Ftp.Failure) {
         let scope = CScope()
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_ftp_create_directory_async(
-                    handle,
-                    scope.cString(remoteDir),
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "createDirectory"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_ftp_create_directory_async(
+                raw, scope.cString(remoteDir),
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "createDirectory"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "createDirectory") }
         try outcome.get()
     }
 
     /// Removes a remote directory.
     ///
-    /// - Throws: ``Ftp/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Ftp/Failure`` if it does not succeed.
     public func removeDirectory(remoteDir: String) async throws(Ftp.Failure) {
         let scope = CScope()
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_ftp_remove_directory_async(
-                    handle,
-                    scope.cString(remoteDir),
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "removeDirectory"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_ftp_remove_directory_async(
+                raw, scope.cString(remoteDir),
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "removeDirectory"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "removeDirectory") }
         try outcome.get()
     }
 
     /// Removes a remote file.
     ///
-    /// - Throws: ``Ftp/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Ftp/Failure`` if it does not succeed.
     public func removeFile(remoteFilePath: String) async throws(Ftp.Failure) {
         let scope = CScope()
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_ftp_remove_file_async(
-                    handle,
-                    scope.cString(remoteFilePath),
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "removeFile"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_ftp_remove_file_async(
+                raw, scope.cString(remoteFilePath),
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "removeFile"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "removeFile") }
         try outcome.get()
     }
 
     /// Renames a remote file or remote directory.
     ///
-    /// - Throws: ``Ftp/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Ftp/Failure`` if it does not succeed.
     public func rename(remoteFromPath: String, remoteToPath: String) async throws(Ftp.Failure) {
         let scope = CScope()
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_ftp_rename_async(
-                    handle,
-                    scope.cString(remoteFromPath), scope.cString(remoteToPath),
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "rename"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_ftp_rename_async(
+                raw, scope.cString(remoteFromPath), scope.cString(remoteToPath),
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "rename"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "rename") }
         try outcome.get()
     }
 
     /// Compares a local file to a remote file using a CRC32 checksum.
     ///
-    /// - Throws: ``Ftp/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Ftp/Failure`` if it does not succeed.
     public func areFilesIdentical(
         localFilePath: String, remoteFilePath: String
     ) async throws(Ftp.Failure) -> Bool {
         let scope = CScope()
-        let outcome: Swift.Result<Bool, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Bool, Failure>(continuation, keepAlive: self)
-                mavsdk_ftp_are_files_identical_async(
-                    handle,
-                    scope.cString(localFilePath), scope.cString(remoteFilePath),
-                    { cResult, cValue, userData in
-                        let value = cValue
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Bool, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "areFilesIdentical"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<Bool, Failure>? = await handle.call { raw, userData in
+            mavsdk_ftp_are_files_identical_async(
+                raw, scope.cString(localFilePath), scope.cString(remoteFilePath),
+                { cResult, cValue, userData in
+                    let value = cValue
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Bool, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "areFilesIdentical"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "areFilesIdentical") }
         return try outcome.get()
     }
 
     /// Set target component ID. By default it is the autopilot.
     public func setTargetCompid(compid: UInt32) throws(Failure) {
-        let cResult = mavsdk_ftp_set_target_compid(handle, compid)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_ftp_set_target_compid(raw, compid))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setTargetCompid")
         }

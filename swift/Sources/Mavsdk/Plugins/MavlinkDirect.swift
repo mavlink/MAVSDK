@@ -6,26 +6,24 @@ import CMavsdk
 import Foundation
 
 /// Enable direct MAVLink communication using libmav.
-public final class MavlinkDirect: @unchecked Sendable {
-    let handle: mavsdk_mavlink_direct_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct MavlinkDirect: Sendable {
+    let handle: NativeHandle<mavsdk_mavlink_direct_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_mavlink_direct_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_mavlink_direct_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_mavlink_direct_create($0) },
+            destroy: { mavsdk_mavlink_direct_destroy($0) }
+        )
     }
 }
 
 extension System {
     /// Enable direct MAVLink communication using libmav.
     public var mavlinkDirect: MavlinkDirect {
-        plugin(MavlinkDirect.init(system:))
+        MavlinkDirect(system: self)
     }
 }
 
@@ -60,8 +58,8 @@ extension MavlinkDirect {
 
     /// A mavlink_direct call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -69,7 +67,7 @@ extension MavlinkDirect {
 
 extension MavlinkDirect.Failure: CustomStringConvertible {
     public var description: String {
-        "MavlinkDirect.\(method) failed: \(result)"
+        "MavlinkDirect.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -90,17 +88,17 @@ extension MavlinkDirect {
         public var fieldsJson: String
 
         public init(
-            messageName: String,
+            messageName: String = "",
 
-            systemId: UInt32,
+            systemId: UInt32 = 0,
 
-            componentId: UInt32,
+            componentId: UInt32 = 0,
 
-            targetSystemId: UInt32,
+            targetSystemId: UInt32 = 0,
 
-            targetComponentId: UInt32,
+            targetComponentId: UInt32 = 0,
 
-            fieldsJson: String
+            fieldsJson: String = ""
 
         ) {
             self.messageName = messageName
@@ -132,15 +130,16 @@ extension MavlinkDirect {
         }
     }
 }
-
 extension MavlinkDirect {
     /// Send a MAVLink message directly to the system.
     ///
     ///  This allows sending any MAVLink message with full control over the message content.
     public func sendMessage(message: MavlinkMessage) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_mavlink_direct_send_message(handle, message.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_mavlink_direct_send_message(raw, message.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "sendMessage")
         }
@@ -152,30 +151,21 @@ extension MavlinkDirect {
     ///  in message_name to subscribe to all messages, or specify a message name
     ///  (e.g., "HEARTBEAT") to filter for specific message types.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public func message(messageName: String) -> AsyncStream<MavlinkMessage> {
-        AsyncStream { continuation in
-            let scope = CScope()
-            let box = StreamBox<MavlinkMessage>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_mavlink_direct_subscribe_message(
-                    handle,
-                    scope.cString(messageName),
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = MavlinkMessage(mutableValue)
-                        mavsdk_mavlink_direct_mavlink_message_destroy(&mutableValue)
-                        StreamBox<MavlinkMessage>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_mavlink_direct_unsubscribe_message(handle, subscription.value)
-                StreamBox<MavlinkMessage>.release(userData.value)
-            }
+        let scope = CScope()
+        defer { scope.free() }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_mavlink_direct_subscribe_message(
+                raw, scope.cString(messageName),
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = MavlinkMessage(mutableValue)
+                    mavsdk_mavlink_direct_mavlink_message_destroy(&mutableValue)
+                    StreamBox<MavlinkMessage>.yield(userData, value)
+                }, userData)
+            return { mavsdk_mavlink_direct_unsubscribe_message($0, subscription) }
         }
     }
 
@@ -185,8 +175,10 @@ extension MavlinkDirect {
     ///  extending the available message types beyond the built-in definitions.
     public func loadCustomXml(xmlContent: String) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_mavlink_direct_load_custom_xml(handle, scope.cString(xmlContent))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_mavlink_direct_load_custom_xml(raw, scope.cString(xmlContent)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "loadCustomXml")
         }
@@ -207,33 +199,30 @@ extension MavlinkDirect {
     ///  e.g. 0 for MAV_RESULT_ACCEPTED, 2 for MAV_RESULT_DENIED). Any other result means
     ///  no final ack was received and the returned ack is empty.
     ///
-    /// - Throws: ``MavlinkDirect/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``MavlinkDirect/Failure`` if it does not succeed.
     public func sendCommand(
         command: MavlinkMessage
     ) async throws(MavlinkDirect.Failure) -> MavlinkMessage {
         let scope = CScope()
-        let outcome: Swift.Result<MavlinkMessage, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<MavlinkMessage, Failure>(continuation, keepAlive: self)
-                mavsdk_mavlink_direct_send_command_async(
-                    handle,
-                    command.toC(scope),
-                    { cResult, cValue, userData in
-                        var mutableValue = cValue
-                        let value = MavlinkMessage(mutableValue)
-                        mavsdk_mavlink_direct_mavlink_message_destroy(&mutableValue)
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<MavlinkMessage, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "sendCommand"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        defer { scope.free() }
+        let outcome: Swift.Result<MavlinkMessage, Failure>? = await handle.call { raw, userData in
+            mavsdk_mavlink_direct_send_command_async(
+                raw, command.toC(scope),
+                { cResult, cValue, userData in
+                    var mutableValue = cValue
+                    let value = MavlinkMessage(mutableValue)
+                    mavsdk_mavlink_direct_mavlink_message_destroy(&mutableValue)
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<MavlinkMessage, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "sendCommand"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "sendCommand") }
         return try outcome.get()
     }
 

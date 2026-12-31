@@ -7,19 +7,17 @@ import Foundation
 
 /// Allow to download log files from the vehicle after a flight is complete.
 ///  For log streaming during flight check the logging plugin.
-public final class LogFiles: @unchecked Sendable {
-    let handle: mavsdk_log_files_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct LogFiles: Sendable {
+    let handle: NativeHandle<mavsdk_log_files_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_log_files_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_log_files_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_log_files_create($0) },
+            destroy: { mavsdk_log_files_destroy($0) }
+        )
     }
 }
 
@@ -27,7 +25,7 @@ extension System {
     /// Allow to download log files from the vehicle after a flight is complete.
     ///  For log streaming during flight check the logging plugin.
     public var logFiles: LogFiles {
-        plugin(LogFiles.init(system:))
+        LogFiles(system: self)
     }
 }
 
@@ -64,8 +62,8 @@ extension LogFiles {
 
     /// A log_files call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -73,7 +71,7 @@ extension LogFiles {
 
 extension LogFiles.Failure: CustomStringConvertible {
     public var description: String {
-        "LogFiles.\(method) failed: \(result)"
+        "LogFiles.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -84,7 +82,7 @@ extension LogFiles {
         public var progress: Float
 
         public init(
-            progress: Float
+            progress: Float = .nan
 
         ) {
             self.progress = progress
@@ -113,11 +111,11 @@ extension LogFiles {
         public var sizeBytes: UInt32
 
         public init(
-            id: UInt32,
+            id: UInt32 = 0,
 
-            date: String,
+            date: String = "",
 
-            sizeBytes: UInt32
+            sizeBytes: UInt32 = 0
 
         ) {
             self.id = id
@@ -140,51 +138,48 @@ extension LogFiles {
         }
     }
 }
-
 extension LogFiles {
     /// Get List of log files.
     ///
-    /// - Throws: ``LogFiles/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``LogFiles/Failure`` if it does not succeed.
     public func getEntries() async throws(LogFiles.Failure) -> [Entry] {
-        let outcome: Swift.Result<[Entry], Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<[Entry], Failure>(continuation, keepAlive: self)
-                mavsdk_log_files_get_entries_async(
-                    handle,
-                    { cResult, cValue, cValueSize, userData in
-                        var mutableValue = UnsafeMutablePointer(mutating: cValue)
-                        let value = Array(mavsdk: mutableValue, count: Int(cValueSize)) {
-                            Entry($0)
-                        }
-                        mavsdk_log_files_entry_array_destroy(&mutableValue, cValueSize)
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<[Entry], Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "getEntries"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<[Entry], Failure>? = await handle.call { raw, userData in
+            mavsdk_log_files_get_entries_async(
+                raw,
+                { cResult, cValue, cValueSize, userData in
+                    var mutableValue = UnsafeMutablePointer(mutating: cValue)
+                    let value = Array(mavsdk: mutableValue, count: Int(cValueSize)) { Entry($0) }
+                    mavsdk_log_files_entry_array_destroy(&mutableValue, cValueSize)
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<[Entry], Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(value)
+                            : .failure(Failure(result: result, method: "getEntries"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "getEntries") }
         return try outcome.get()
     }
 
     /// Download log file.
     ///
     /// The sequence reports progress until the operation completes, then
-    /// finishes — or throws ``LogFiles/Failure`` if it fails.
+    /// finishes, or throws ``LogFiles/Failure`` if it fails. Not iterating to
+    /// the end does not cancel the operation.
     public func downloadLogFile(
         entry: Entry, path: String
     ) -> AsyncThrowingStream<ProgressData, Swift.Error> {
-        AsyncThrowingStream { continuation in
-            let scope = CScope()
-            let box = ThrowingStreamBox<ProgressData>(continuation, keepAlive: self)
+        let scope = CScope()
+        defer { scope.free() }
+        return handle.progressStream(
+            keepingAlive: mavsdk,
+            closedError: Failure(result: nil, method: "downloadLogFile")
+        ) { raw, userData in
             mavsdk_log_files_download_log_file_async(
-                handle,
-                entry.toC(scope), scope.cString(path),
+                raw, entry.toC(scope), scope.cString(path),
                 { cResult, cValue, userData in
                     var mutableValue = cValue
                     let value = ProgressData(mutableValue)
@@ -197,12 +192,10 @@ extension LogFiles {
                                 ? nil
                                 : Failure(result: result, method: "downloadLogFile")
                         )
-                        return
+                    } else {
+                        ThrowingStreamBox<ProgressData>.yield(userData, value)
                     }
-                    ThrowingStreamBox<ProgressData>.borrow(userData)?.yield(value)
-                },
-                box.retainedPointer()
-            )
+                }, userData)
         }
     }
 
@@ -212,8 +205,9 @@ extension LogFiles {
     ///  The callback of the ongoing download is called once with Cancelled,
     ///  the vehicle is told to stop sending, and the partially downloaded file is deleted.
     public func cancelDownloadLogFile() throws(Failure) {
-        let cResult = mavsdk_log_files_cancel_download_log_file(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_log_files_cancel_download_log_file(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "cancelDownloadLogFile")
         }
@@ -221,8 +215,9 @@ extension LogFiles {
 
     /// Erase all log files.
     public func eraseAllLogFiles() throws(Failure) {
-        let cResult = mavsdk_log_files_erase_all_log_files(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_log_files_erase_all_log_files(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "eraseAllLogFiles")
         }

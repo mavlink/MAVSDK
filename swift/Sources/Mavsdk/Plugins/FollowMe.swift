@@ -7,19 +7,17 @@ import Foundation
 
 /// Allow users to command the vehicle to follow a specific target.
 ///  The target is provided as a GPS coordinate and altitude.
-public final class FollowMe: @unchecked Sendable {
-    let handle: mavsdk_follow_me_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct FollowMe: Sendable {
+    let handle: NativeHandle<mavsdk_follow_me_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_follow_me_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_follow_me_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_follow_me_create($0) },
+            destroy: { mavsdk_follow_me_destroy($0) }
+        )
     }
 }
 
@@ -27,7 +25,7 @@ extension System {
     /// Allow users to command the vehicle to follow a specific target.
     ///  The target is provided as a GPS coordinate and altitude.
     public var followMe: FollowMe {
-        plugin(FollowMe.init(system:))
+        FollowMe(system: self)
     }
 }
 
@@ -64,8 +62,8 @@ extension FollowMe {
 
     /// A follow_me call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -73,7 +71,7 @@ extension FollowMe {
 
 extension FollowMe.Failure: CustomStringConvertible {
     public var description: String {
-        "FollowMe.\(method) failed: \(result)"
+        "FollowMe.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -114,17 +112,17 @@ extension FollowMe {
         public var followAngleDeg: Float
 
         public init(
-            followHeightM: Float,
+            followHeightM: Float = 8.0,
 
-            followDistanceM: Float,
+            followDistanceM: Float = 8.0,
 
-            responsiveness: Float,
+            responsiveness: Float = 0.1,
 
-            altitudeMode: FollowAltitudeMode,
+            altitudeMode: FollowAltitudeMode = .constant,
 
-            maxTangentialVelMS: Float,
+            maxTangentialVelMS: Float = 8.0,
 
-            followAngleDeg: Float
+            followAngleDeg: Float = 180.0
 
         ) {
             self.followHeightM = followHeightM
@@ -174,17 +172,17 @@ extension FollowMe {
         public var velocityZMS: Float
 
         public init(
-            latitudeDeg: Double,
+            latitudeDeg: Double = .nan,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = .nan,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = .nan,
 
-            velocityXMS: Float,
+            velocityXMS: Float = .nan,
 
-            velocityYMS: Float,
+            velocityYMS: Float = .nan,
 
-            velocityZMS: Float
+            velocityZMS: Float = .nan
 
         ) {
             self.latitudeDeg = latitudeDeg
@@ -216,24 +214,27 @@ extension FollowMe {
         }
     }
 }
-
 extension FollowMe {
     /// Get current configuration.
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getConfig() -> Config {
-        var out = mavsdk_follow_me_config_t()
-        mavsdk_follow_me_get_config(handle, &out)
-        let value = Config(out)
-        mavsdk_follow_me_config_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_follow_me_config_t()
+            mavsdk_follow_me_get_config(raw, &out)
+            let value = Config(out)
+            mavsdk_follow_me_config_destroy(&out)
+            return value
+        } ?? Config()
     }
 
     /// Apply configuration by sending it to the system.
     public func setConfig(config: Config) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_follow_me_set_config(handle, config.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_follow_me_set_config(raw, config.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setConfig")
         }
@@ -243,17 +244,21 @@ extension FollowMe {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func isActive() -> Bool {
-        var out = Bool()
-        mavsdk_follow_me_is_active(handle, &out)
-        let value = out
-        return value
+        return handle.use { raw in
+            var out = Bool()
+            mavsdk_follow_me_is_active(raw, &out)
+            let value = out
+            return value
+        } ?? false
     }
 
     /// Set location of the moving target.
     public func setTargetLocation(location: TargetLocation) throws(Failure) {
         let scope = CScope()
-        let cResult = mavsdk_follow_me_set_target_location(handle, location.toC(scope))
-        let result = Result(cResult)
+        defer { scope.free() }
+        let result = handle.use { raw in
+            Result(mavsdk_follow_me_set_target_location(raw, location.toC(scope)))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "setTargetLocation")
         }
@@ -263,17 +268,20 @@ extension FollowMe {
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func getLastLocation() -> TargetLocation {
-        var out = mavsdk_follow_me_target_location_t()
-        mavsdk_follow_me_get_last_location(handle, &out)
-        let value = TargetLocation(out)
-        mavsdk_follow_me_target_location_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_follow_me_target_location_t()
+            mavsdk_follow_me_get_last_location(raw, &out)
+            let value = TargetLocation(out)
+            mavsdk_follow_me_target_location_destroy(&out)
+            return value
+        } ?? TargetLocation()
     }
 
     /// Start FollowMe mode.
     public func start() throws(Failure) {
-        let cResult = mavsdk_follow_me_start(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_follow_me_start(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "start")
         }
@@ -281,8 +289,9 @@ extension FollowMe {
 
     /// Stop FollowMe mode.
     public func stop() throws(Failure) {
-        let cResult = mavsdk_follow_me_stop(handle)
-        let result = Result(cResult)
+        let result = handle.use { raw in
+            Result(mavsdk_follow_me_stop(raw))
+        }
         guard result == .success else {
             throw Failure(result: result, method: "stop")
         }

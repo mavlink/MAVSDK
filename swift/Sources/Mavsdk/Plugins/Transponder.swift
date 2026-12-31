@@ -7,19 +7,17 @@ import Foundation
 
 /// Allow users to get ADS-B information
 ///  and set ADS-B update rates.
-public final class Transponder: @unchecked Sendable {
-    let handle: mavsdk_transponder_t
-
-    /// Keeps the owning system alive; the handle belongs to it.
-    private let system: System
+public struct Transponder: Sendable {
+    let handle: NativeHandle<mavsdk_transponder_t>
+    private let mavsdk: Mavsdk
 
     init(system: System) {
-        self.system = system
-        handle = mavsdk_transponder_create(system.handle)
-    }
-
-    deinit {
-        mavsdk_transponder_destroy(handle)
+        mavsdk = system.mavsdk
+        handle = system.handle.plugin(
+            Self.self,
+            create: { mavsdk_transponder_create($0) },
+            destroy: { mavsdk_transponder_destroy($0) }
+        )
     }
 }
 
@@ -27,7 +25,7 @@ extension System {
     /// Allow users to get ADS-B information
     ///  and set ADS-B update rates.
     public var transponder: Transponder {
-        plugin(Transponder.init(system:))
+        Transponder(system: self)
     }
 }
 
@@ -60,8 +58,8 @@ extension Transponder {
 
     /// A transponder call that did not succeed.
     public struct Failure: Error, Sendable, Equatable {
-        /// Why the call failed.
-        public let result: Result
+        /// Why the call failed, or `nil` if the ``Mavsdk`` was closed.
+        public let result: Result?
         /// The call that failed, for diagnostics.
         public let method: String
     }
@@ -69,7 +67,7 @@ extension Transponder {
 
 extension Transponder.Failure: CustomStringConvertible {
     public var description: String {
-        "Transponder.\(method) failed: \(result)"
+        "Transponder.\(method) failed: \(result.map { "\($0)" } ?? "Mavsdk is closed")"
     }
 }
 
@@ -174,29 +172,29 @@ extension Transponder {
         public var tslcS: UInt32
 
         public init(
-            icaoAddress: UInt32,
+            icaoAddress: UInt32 = 0,
 
-            latitudeDeg: Double,
+            latitudeDeg: Double = 0,
 
-            longitudeDeg: Double,
+            longitudeDeg: Double = 0,
 
-            altitudeType: AdsbAltitudeType,
+            altitudeType: AdsbAltitudeType = .pressureQnh,
 
-            absoluteAltitudeM: Float,
+            absoluteAltitudeM: Float = 0,
 
-            headingDeg: Float,
+            headingDeg: Float = 0,
 
-            horizontalVelocityMS: Float,
+            horizontalVelocityMS: Float = 0,
 
-            verticalVelocityMS: Float,
+            verticalVelocityMS: Float = 0,
 
-            callsign: String,
+            callsign: String = "",
 
-            emitterType: AdsbEmitterType,
+            emitterType: AdsbEmitterType = .noInfo,
 
-            squawk: UInt32,
+            squawk: UInt32 = 0,
 
-            tslcS: UInt32
+            tslcS: UInt32 = 0
 
         ) {
             self.icaoAddress = icaoAddress
@@ -246,70 +244,57 @@ extension Transponder {
         }
     }
 }
-
 extension Transponder {
     /// Subscribe to 'transponder' updates.
     ///
     /// Reads the value MAVSDK has most recently received, without waiting.
     public func currentTransponder() -> AdsbVehicle {
-        var out = mavsdk_transponder_adsb_vehicle_t()
-        mavsdk_transponder_transponder(handle, &out)
-        let value = AdsbVehicle(out)
-        mavsdk_transponder_adsb_vehicle_destroy(&out)
-        return value
+        return handle.use { raw in
+            var out = mavsdk_transponder_adsb_vehicle_t()
+            mavsdk_transponder_transponder(raw, &out)
+            let value = AdsbVehicle(out)
+            mavsdk_transponder_adsb_vehicle_destroy(&out)
+            return value
+        } ?? AdsbVehicle()
     }
 
     /// Subscribe to 'transponder' updates.
     ///
-    /// Each iteration of the returned sequence starts its own subscription and
-    /// cancels it when iteration stops.
+    /// Every use of this starts its own subscription, which ends when iteration
+    /// stops or the ``Mavsdk`` is closed.
     public var transponder: AsyncStream<AdsbVehicle> {
-        AsyncStream { continuation in
-            let box = StreamBox<AdsbVehicle>(continuation)
-            let userData = UnsafeSendable(box.retainedPointer())
-            let subscription = UnsafeSendable(
-                mavsdk_transponder_subscribe_transponder(
-                    handle,
-                    { cValue, userData in
-                        var mutableValue = cValue
-                        let value = AdsbVehicle(mutableValue)
-                        mavsdk_transponder_adsb_vehicle_destroy(&mutableValue)
-                        StreamBox<AdsbVehicle>.borrow(userData)?.yield(value)
-                    },
-                    userData.value
-                )
-            )
-            continuation.onTermination = { [self] _ in
-                mavsdk_transponder_unsubscribe_transponder(handle, subscription.value)
-                StreamBox<AdsbVehicle>.release(userData.value)
-            }
+        return handle.stream(keepingAlive: mavsdk) { raw, userData in
+            let subscription = mavsdk_transponder_subscribe_transponder(
+                raw,
+                { cValue, userData in
+                    var mutableValue = cValue
+                    let value = AdsbVehicle(mutableValue)
+                    mavsdk_transponder_adsb_vehicle_destroy(&mutableValue)
+                    StreamBox<AdsbVehicle>.yield(userData, value)
+                }, userData)
+            return { mavsdk_transponder_unsubscribe_transponder($0, subscription) }
         }
     }
 
     /// Set rate to 'transponder' updates.
     ///
-    /// - Throws: ``Transponder/Failure`` if the vehicle rejects the request.
+    /// - Throws: ``Transponder/Failure`` if it does not succeed.
     public func setRateTransponder(rateHz: Double) async throws(Transponder.Failure) {
-        let outcome: Swift.Result<Void, Failure> =
-            await withCheckedContinuation { continuation in
-                let box = OneShot<Void, Failure>(continuation, keepAlive: self)
-                mavsdk_transponder_set_rate_transponder_async(
-                    handle,
-                    rateHz,
-                    { cResult, userData in
-                        let value: Void = ()
-                        let result = Result(cResult)
-                        guard result.isTerminal else { return }
-                        OneShot<Void, Failure>.finish(
-                            userData,
-                            result == .success
-                                ? .success(value)
-                                : .failure(Failure(result: result, method: "setRateTransponder"))
-                        )
-                    },
-                    box.retainedPointer()
-                )
-            }
+        let outcome: Swift.Result<Void, Failure>? = await handle.call { raw, userData in
+            mavsdk_transponder_set_rate_transponder_async(
+                raw, rateHz,
+                { cResult, userData in
+                    let result = Result(cResult)
+                    guard result.isTerminal else { return }
+                    OneShot<Void, Failure>.finish(
+                        userData,
+                        result == .success
+                            ? .success(())
+                            : .failure(Failure(result: result, method: "setRateTransponder"))
+                    )
+                }, userData)
+        }
+        guard let outcome else { throw Failure(result: nil, method: "setRateTransponder") }
         try outcome.get()
     }
 
