@@ -271,6 +271,7 @@
         * [Documentation](cpp/contributing/documentation.md)
         * [Release process](cpp/contributing/release.md)
 * [iOS/Swift](swift/index.md)
+    * [Migrating from the gRPC version](swift/migration.md)
 * [Python](python/index.md)
     * [QuickStart](python/quickstart.md)
     * [MavlinkDirect](python/mavlink_direct.md)
