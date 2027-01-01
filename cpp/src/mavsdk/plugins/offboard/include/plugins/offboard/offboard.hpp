@@ -358,6 +358,31 @@ public:
 
 
 
+    /**
+     * @brief Configuration for offboard control.
+     */
+    struct Config {
+        
+        bool automatic_mode_switching{true}; /**< @brief Automatically switch flight modes on start/stop and stop streaming setpoints if the vehicle leaves offboard mode. Disable to manage flight modes externally (e.g. via RC switch) or to stop streaming setpoints without switching to Hold mode. */
+    };
+
+    /**
+     * @brief Equal operator to compare two `Offboard::Config` objects.
+     *
+     * @return `true` if items are equal.
+     */
+    friend MAVSDK_PUBLIC bool operator==(const Offboard::Config& lhs, const Offboard::Config& rhs);
+
+    /**
+     * @brief Stream operator to print information about a `Offboard::Config`.
+     *
+     * @return A reference to the stream.
+     */
+    friend MAVSDK_PUBLIC std::ostream& operator<<(std::ostream& str, Offboard::Config const& config);
+
+
+
+
 
     /**
      * @brief Possible results returned for offboard requests
@@ -401,6 +426,10 @@ public:
     /**
      * @brief Start offboard control.
      *
+     * Switches the vehicle into offboard mode when automatic mode switching is enabled
+     * (the default). When automatic mode switching is disabled in `Config`, verifies
+     * that a setpoint has been set without changing the vehicle's flight mode.
+     *
      * This function is non-blocking. See 'start' for the blocking counterpart.
      */
     void start_async(const ResultCallback callback);
@@ -409,6 +438,10 @@ public:
 
     /**
      * @brief Start offboard control.
+     *
+     * Switches the vehicle into offboard mode when automatic mode switching is enabled
+     * (the default). When automatic mode switching is disabled in `Config`, verifies
+     * that a setpoint has been set without changing the vehicle's flight mode.
      *
      * This function is blocking. See 'start_async' for the non-blocking counterpart.
      *
@@ -424,7 +457,10 @@ public:
     /**
      * @brief Stop offboard control.
      *
-     * The vehicle will be put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+     * Stops sending setpoints. When automatic mode switching is enabled (the default),
+     * the vehicle is also put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+     * When automatic mode switching is disabled in `Config`, setpoints stop without
+     * changing the vehicle's flight mode.
      *
      * This function is non-blocking. See 'stop' for the blocking counterpart.
      */
@@ -435,7 +471,10 @@ public:
     /**
      * @brief Stop offboard control.
      *
-     * The vehicle will be put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+     * Stops sending setpoints. When automatic mode switching is enabled (the default),
+     * the vehicle is also put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+     * When automatic mode switching is disabled in `Config`, setpoints stop without
+     * changing the vehicle's flight mode.
      *
      * This function is blocking. See 'stop_async' for the non-blocking counterpart.
      *
@@ -453,14 +492,44 @@ public:
     /**
      * @brief Check if offboard control is active.
      *
-     * True means that the vehicle is in offboard mode and we are actively sending
-     * setpoints.
+     * True means that we are actively sending setpoints (and, when automatic mode
+     * switching is enabled, that the vehicle is in offboard mode).
      *
      * This function is blocking.
      *
      * @return Result of request.
      */
     bool is_active() const;
+
+
+
+
+
+
+    /**
+     * @brief Get current configuration.
+     *
+     * This function is blocking.
+     *
+     * @return Result of request.
+     */
+    Offboard::Config get_config() const;
+
+
+
+
+
+
+    /**
+     * @brief Set configuration.
+     *
+     * This function is blocking.
+     *
+     
+     * @return Result of request.
+     
+     */
+    Result set_config(Config config) const;
 
 
 

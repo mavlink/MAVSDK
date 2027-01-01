@@ -27,6 +27,7 @@ from mavsdk.plugins.offboard import (
     VelocityBodyYawspeed,
     VelocityNedYaw,
     AccelerationNed,
+    Config,
 )
 
 __all__ = [
@@ -43,4 +44,5 @@ __all__ = [
     "VelocityBodyYawspeed",
     "VelocityNedYaw",
     "AccelerationNed",
+    "Config",
 ]

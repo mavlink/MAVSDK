@@ -82,6 +82,7 @@ add_executable(system_tests_runner
     mission_raw_plan_changed.cpp
     mission_transfer_lossy.cpp
     modes.cpp
+    offboard.cpp
     connections.cpp
     raw_bytes.cpp
     remote_id.cpp

@@ -83,6 +83,45 @@ Offboard mode can also be stopped by moving the vehicle into another mode (e.g. 
 :::
 
 
+## Managing Flight Modes Externally
+
+By default, `Offboard` automatically manages flight mode transitions:
+
+- `start()` switches the vehicle into Offboard mode.
+- After a 3-second grace period (starting when setpoints begin, on `start()`, or when automatic mode switching is re-enabled), MAVSDK stops sending setpoints if the vehicle is not in Offboard mode.
+- `stop()` stops sending setpoints and puts the vehicle into Hold mode.
+
+In some workflows you want to stream setpoints without MAVSDK changing the vehicle's flight mode or stopping the stream when the vehicle is not in Offboard mode — for example:
+
+- **Engaging Offboard mode with an RC switch:** PX4 requires offboard setpoints to arrive (>2 Hz) *before* allowing an RC switch into Offboard mode, and a safety pilot may switch in and out of Offboard mode repeatedly.
+- **Testing offboard-loss failsafes:** Stopping setpoints without switching to Hold mode lets the autopilot execute its configured offboard-loss failsafe (e.g. PX4 `COM_OBL_RC_ACT`).
+
+Disable automatic mode switching through `Offboard::Config`:
+
+```cpp
+Offboard::Config config{};
+config.automatic_mode_switching = false;
+offboard.set_config(config);
+
+// Setpoints keep streaming at 20 Hz even while the vehicle is not in Offboard mode.
+// A pilot can now engage/disengage Offboard mode via an RC switch at any time.
+offboard.set_velocity_body({0.0f, 0.0f, 0.0f, 0.0f});
+
+// Keep updating setpoints until your application shuts down.
+while (running) {
+    offboard.set_velocity_body(next_velocity_setpoint());
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+}
+
+// On shutdown, stop sending setpoints without switching the vehicle to Hold mode.
+offboard.stop();
+```
+
+With `automatic_mode_switching` set to `false`, setpoints keep streaming until `stop()` is called or the `Offboard` plugin instance is destroyed. When using `mavsdk_server` (gRPC), the plugin instance stays alive for the lifetime of the server, so gRPC clients must call `stop()` explicitly when they want streaming to end.
+
+Use [Telemetry::subscribe_flight_mode()](../api_reference/classmavsdk_1_1_telemetry.md#classmavsdk_1_1_telemetry_1a53db5fb36bf10fbc7ac004a3be9100a4) to monitor when the vehicle enters or exits Offboard mode.
+
+
 ## Velocity Setpoints
 
 The API provides methods to set velocity and yaw components using the NED frame (`set_velocity_ned()`) and the body frame (`set_velocity_body()`).

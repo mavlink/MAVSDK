@@ -428,6 +428,39 @@ void mavsdk_offboard_acceleration_ned_array_destroy(
 }
 
 
+static mavsdk::Offboard::Config
+translate_config_from_c(const mavsdk_offboard_config_t& c_struct) {
+    mavsdk::Offboard::Config cpp_struct{};
+    cpp_struct.automatic_mode_switching = c_struct.automatic_mode_switching;
+    return cpp_struct;
+}
+
+static mavsdk_offboard_config_t
+translate_config_to_c(const mavsdk::Offboard::Config& cpp_struct) {
+    mavsdk_offboard_config_t c_struct{};
+    c_struct.automatic_mode_switching = cpp_struct.automatic_mode_switching;
+    return c_struct;
+}
+
+void mavsdk_offboard_config_destroy(
+    mavsdk_offboard_config_t* target) {
+    if (!target) return;
+}
+
+void mavsdk_offboard_config_array_destroy(
+    mavsdk_offboard_config_t** array,
+    size_t size) {
+    if (!array || !*array) return;
+
+    for (size_t i = 0; i < size; i++) {
+        mavsdk_offboard_config_destroy(&(*array)[i]);
+    }
+
+    delete[] *array;
+    *array = nullptr;
+}
+
+
 
 // ===== Primitive Array Destroy Functions =====
 void mavsdk_offboard_float_array_destroy(float** array) {
@@ -592,6 +625,36 @@ mavsdk_offboard_is_active(
     auto ret_value = wrapper->cpp_plugin->is_active();
 
     *is_active_out = ret_value;
+}
+
+
+// GetConfig sync
+void
+mavsdk_offboard_get_config(
+    mavsdk_offboard_t offboard,
+    mavsdk_offboard_config_t* config_out)
+{
+    auto wrapper = reinterpret_cast<mavsdk_offboard_wrapper*>(offboard);
+
+    auto ret_value = wrapper->cpp_plugin->get_config();
+
+    if (config_out != nullptr) {
+        *config_out = translate_config_to_c(ret_value);
+    }
+}
+
+
+// SetConfig sync
+mavsdk_offboard_result_t
+mavsdk_offboard_set_config(
+    mavsdk_offboard_t offboard,
+    mavsdk_offboard_config_t config)
+{
+    auto wrapper = reinterpret_cast<mavsdk_offboard_wrapper*>(offboard);
+
+    auto ret_value = wrapper->cpp_plugin->set_config(        translate_config_from_c(config));
+
+    return translate_result(ret_value);
 }
 
 

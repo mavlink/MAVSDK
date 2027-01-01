@@ -29,6 +29,9 @@ public:
 
     bool is_active();
 
+    Offboard::Config get_config() const;
+    Offboard::Result set_config(Offboard::Config config);
+
     Offboard::Result set_position_ned(Offboard::PositionNedYaw position_ned_yaw);
     Offboard::Result set_position_global(Offboard::PositionGlobalYaw position_global_yaw);
     Offboard::Result set_velocity_ned(Offboard::VelocityNedYaw velocity_ned_yaw);
@@ -95,6 +98,7 @@ private:
     Offboard::Attitude _attitude{};
     Offboard::AttitudeRate _attitude_rate{};
     Offboard::ActuatorControl _actuator_control{};
+    Offboard::Config _config{};
     SteadyTimePoint _watchdog_grace_start{};
 
     CallEveryHandler::Cookie _call_every_cookie{};

@@ -196,7 +196,21 @@ class Offboard internal constructor(private val native: OffboardNative) {
     data class AccelerationNed(val northMS2: Float, val eastMS2: Float, val downMS2: Float)
 
     /**
+     * Configuration for offboard control.
+     *
+     * @property automaticModeSwitching Automatically switch flight modes on start/stop and stop
+     *   streaming setpoints if the vehicle leaves offboard mode. Disable to manage flight modes
+     *   externally (e.g. via RC switch) or to stop streaming setpoints without switching to Hold
+     *   mode.
+     */
+    data class Config(val automaticModeSwitching: Boolean)
+
+    /**
      * Start offboard control.
+     *
+     * Switches the vehicle into offboard mode when automatic mode switching is enabled (the
+     * default). When automatic mode switching is disabled in `Config`, verifies that a setpoint has
+     * been set without changing the vehicle's flight mode.
      *
      * @return The result of the request.
      */
@@ -213,7 +227,10 @@ class Offboard internal constructor(private val native: OffboardNative) {
     /**
      * Stop offboard control.
      *
-     * The vehicle will be put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+     * Stops sending setpoints. When automatic mode switching is enabled (the default), the vehicle
+     * is also put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html When
+     * automatic mode switching is disabled in `Config`, setpoints stop without changing the
+     * vehicle's flight mode.
      *
      * @return The result of the request.
      */
@@ -230,11 +247,27 @@ class Offboard internal constructor(private val native: OffboardNative) {
     /**
      * Check if offboard control is active.
      *
-     * True means that the vehicle is in offboard mode and we are actively sending setpoints.
+     * True means that we are actively sending setpoints (and, when automatic mode switching is
+     * enabled, that the vehicle is in offboard mode).
      *
      * @return True if offboard is active
      */
     fun isActive(): Boolean = native.isActive()
+
+    /**
+     * Get current configuration.
+     *
+     * @return The current configuration
+     */
+    fun getConfig(): Config = native.getConfig()
+
+    /**
+     * Set configuration.
+     *
+     * @param config The new configuration to be set
+     * @return The result of the request.
+     */
+    fun setConfig(config: Config): Result = Result.fromValue(native.setConfig(config))
 
     /**
      * Set the attitude in terms of roll, pitch and yaw in degrees with thrust.
@@ -360,6 +393,10 @@ internal interface OffboardNative {
     fun stopAsync(callback: (Int) -> Unit)
 
     fun isActive(): Boolean
+
+    fun getConfig(): Offboard.Config
+
+    fun setConfig(config: Offboard.Config): Int
 
     fun setAttitude(attitude: Offboard.Attitude): Int
 

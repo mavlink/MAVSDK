@@ -165,6 +165,7 @@
             * [struct ActuatorControl](cpp/api_reference/structmavsdk_1_1_offboard_1_1_actuator_control.md)
             * [struct Attitude](cpp/api_reference/structmavsdk_1_1_offboard_1_1_attitude.md)
             * [struct AttitudeRate](cpp/api_reference/structmavsdk_1_1_offboard_1_1_attitude_rate.md)
+            * [struct Config](cpp/api_reference/structmavsdk_1_1_offboard_1_1_config.md)
             * [struct PositionGlobalYaw](cpp/api_reference/structmavsdk_1_1_offboard_1_1_position_global_yaw.md)
             * [struct PositionNedYaw](cpp/api_reference/structmavsdk_1_1_offboard_1_1_position_ned_yaw.md)
             * [struct VelocityBodyYawspeed](cpp/api_reference/structmavsdk_1_1_offboard_1_1_velocity_body_yawspeed.md)

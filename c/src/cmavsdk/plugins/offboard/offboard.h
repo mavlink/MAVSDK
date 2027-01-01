@@ -439,6 +439,43 @@ CMAVSDK_EXPORT void mavsdk_offboard_acceleration_ned_array_destroy(
     size_t size);
 
 /**
+ * @brief Configuration for offboard control.
+ *
+ * @note This struct may contain dynamically allocated memory. Always call
+ *       mavsdk_offboard_config_destroy() when done to avoid memory leaks.
+ */
+typedef struct CMAVSDK_EXPORT {
+    /**  Automatically switch flight modes on start/stop and stop streaming setpoints if the vehicle leaves offboard mode. Disable to manage flight modes externally (e.g. via RC switch) or to stop streaming setpoints without switching to Hold mode. */
+    bool automatic_mode_switching;
+} mavsdk_offboard_config_t;
+
+/**
+ * @brief Destroy a config struct.
+ *
+ * Frees all memory allocated by MAVSDK for this struct, including any
+ * dynamically allocated arrays or strings. Must be called to avoid memory leaks.
+ * Always call this function when done with the struct, even if it currently
+ * contains no dynamic allocations.
+ *
+ * @param target Pointer to the struct to destroy. Can be NULL (no-op).
+ */
+CMAVSDK_EXPORT void mavsdk_offboard_config_destroy(
+    mavsdk_offboard_config_t* target);
+
+/**
+ * @brief Destroy an array of config structs.
+ *
+ * Frees all memory allocated for the array and its elements, including any
+ * nested dynamic allocations. Must be called to avoid memory leaks.
+ *
+ * @param array Pointer to the array pointer. Will be set to NULL after freeing.
+ * @param size Number of elements in the array.
+ */
+CMAVSDK_EXPORT void mavsdk_offboard_config_array_destroy(
+    mavsdk_offboard_config_t** array,
+    size_t size);
+
+/**
  * @brief Possible results returned for offboard requests
  */
 typedef enum {
@@ -552,6 +589,10 @@ CMAVSDK_EXPORT void mavsdk_offboard_destroy(mavsdk_offboard_t offboard);
 
 /**
  * @brief Start offboard control.
+ * 
+ *  Switches the vehicle into offboard mode when automatic mode switching is enabled
+ *  (the default). When automatic mode switching is disabled in `Config`, verifies
+ *  that a setpoint has been set without changing the vehicle's flight mode.
  *
  * @param offboard The offboard instance.
  *
@@ -581,7 +622,10 @@ mavsdk_offboard_start(
 /**
  * @brief Stop offboard control.
  * 
- *  The vehicle will be put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+ *  Stops sending setpoints. When automatic mode switching is enabled (the default),
+ *  the vehicle is also put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+ *  When automatic mode switching is disabled in `Config`, setpoints stop without
+ *  changing the vehicle's flight mode.
  *
  * @param offboard The offboard instance.
  *
@@ -621,6 +665,36 @@ void
 mavsdk_offboard_is_active(
     mavsdk_offboard_t offboard,
     bool* is_active_out);
+
+
+/**
+ * @brief Get the current get config (blocking).
+ *
+ * This function blocks until a value is available.
+ *
+ * @param telemetry The telemetry instance.
+ * @param get_config_out Pointer to store the result.
+ */
+CMAVSDK_EXPORT
+void
+mavsdk_offboard_get_config(
+    mavsdk_offboard_t offboard,
+    mavsdk_offboard_config_t* config_out);
+
+
+/**
+ * @brief Get the current set config (blocking).
+ *
+ * This function blocks until a value is available.
+ *
+ * @param telemetry The telemetry instance.
+ * @param set_config_out Pointer to store the result.
+ */
+CMAVSDK_EXPORT
+mavsdk_offboard_result_t
+mavsdk_offboard_set_config(
+    mavsdk_offboard_t offboard,
+    mavsdk_offboard_config_t config);
 
 
 /**

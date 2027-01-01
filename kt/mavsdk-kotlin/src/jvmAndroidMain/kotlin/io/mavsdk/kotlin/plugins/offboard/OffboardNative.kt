@@ -70,6 +70,12 @@ private fun Offboard.AccelerationNed.toNative(): NativeOffboard.AccelerationNed 
 private fun NativeOffboard.AccelerationNed.toKotlin(): Offboard.AccelerationNed =
     Offboard.AccelerationNed(northMS2, eastMS2, downMS2)
 
+private fun Offboard.Config.toNative(): NativeOffboard.Config =
+    NativeOffboard.Config(automaticModeSwitching)
+
+private fun NativeOffboard.Config.toKotlin(): Offboard.Config =
+    Offboard.Config(automaticModeSwitching)
+
 private class OffboardNativeImpl(private val handle: Long) : OffboardNative {
     // The read lock keeps `handle` alive for the duration of a native call; destroy()
     // takes the write lock, which waits for in-flight calls to finish. Readers do not
@@ -104,6 +110,15 @@ private class OffboardNativeImpl(private val handle: Long) : OffboardNative {
     override fun isActive(): Boolean = withOpen {
         val value = NativeOffboard.isActive(handle)
         value
+    }
+
+    override fun getConfig(): Offboard.Config = withOpen {
+        val value = NativeOffboard.getConfig(handle)
+        value.toKotlin()
+    }
+
+    override fun setConfig(config: Offboard.Config): Int = withOpen {
+        NativeOffboard.setConfig(handle, config.toNative())
     }
 
     override fun setAttitude(attitude: Offboard.Attitude): Int = withOpen {

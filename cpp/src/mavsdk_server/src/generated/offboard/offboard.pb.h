@@ -72,6 +72,15 @@ extern AttitudeDefaultTypeInternal _Attitude_default_instance_;
 class AttitudeRate;
 struct AttitudeRateDefaultTypeInternal;
 extern AttitudeRateDefaultTypeInternal _AttitudeRate_default_instance_;
+class Config;
+struct ConfigDefaultTypeInternal;
+extern ConfigDefaultTypeInternal _Config_default_instance_;
+class GetConfigRequest;
+struct GetConfigRequestDefaultTypeInternal;
+extern GetConfigRequestDefaultTypeInternal _GetConfigRequest_default_instance_;
+class GetConfigResponse;
+struct GetConfigResponseDefaultTypeInternal;
+extern GetConfigResponseDefaultTypeInternal _GetConfigResponse_default_instance_;
 class IsActiveRequest;
 struct IsActiveRequestDefaultTypeInternal;
 extern IsActiveRequestDefaultTypeInternal _IsActiveRequest_default_instance_;
@@ -111,6 +120,12 @@ extern SetAttitudeRequestDefaultTypeInternal _SetAttitudeRequest_default_instanc
 class SetAttitudeResponse;
 struct SetAttitudeResponseDefaultTypeInternal;
 extern SetAttitudeResponseDefaultTypeInternal _SetAttitudeResponse_default_instance_;
+class SetConfigRequest;
+struct SetConfigRequestDefaultTypeInternal;
+extern SetConfigRequestDefaultTypeInternal _SetConfigRequest_default_instance_;
+class SetConfigResponse;
+struct SetConfigResponseDefaultTypeInternal;
+extern SetConfigResponseDefaultTypeInternal _SetConfigResponse_default_instance_;
 class SetPositionGlobalRequest;
 struct SetPositionGlobalRequestDefaultTypeInternal;
 extern SetPositionGlobalRequestDefaultTypeInternal _SetPositionGlobalRequest_default_instance_;
@@ -316,7 +331,7 @@ class VelocityNedYaw final
     return reinterpret_cast<const VelocityNedYaw*>(
         &_VelocityNedYaw_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 33;
+  static constexpr int kIndexInFileMessages = 37;
   friend void swap(VelocityNedYaw& a, VelocityNedYaw& b) { a.Swap(&b); }
   inline void Swap(VelocityNedYaw* other) {
     if (other == this) return;
@@ -543,7 +558,7 @@ class VelocityBodyYawspeed final
     return reinterpret_cast<const VelocityBodyYawspeed*>(
         &_VelocityBodyYawspeed_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 32;
+  static constexpr int kIndexInFileMessages = 36;
   friend void swap(VelocityBodyYawspeed& a, VelocityBodyYawspeed& b) { a.Swap(&b); }
   inline void Swap(VelocityBodyYawspeed* other) {
     if (other == this) return;
@@ -1062,7 +1077,7 @@ class PositionNedYaw final
     return reinterpret_cast<const PositionNedYaw*>(
         &_PositionNedYaw_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 30;
+  static constexpr int kIndexInFileMessages = 34;
   friend void swap(PositionNedYaw& a, PositionNedYaw& b) { a.Swap(&b); }
   inline void Swap(PositionNedYaw* other) {
     if (other == this) return;
@@ -1289,7 +1304,7 @@ class PositionGlobalYaw final
     return reinterpret_cast<const PositionGlobalYaw*>(
         &_PositionGlobalYaw_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 31;
+  static constexpr int kIndexInFileMessages = 35;
   friend void swap(PositionGlobalYaw& a, PositionGlobalYaw& b) { a.Swap(&b); }
   inline void Swap(PositionGlobalYaw* other) {
     if (other == this) return;
@@ -1548,7 +1563,7 @@ class OffboardResult final
     return reinterpret_cast<const OffboardResult*>(
         &_OffboardResult_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 35;
+  static constexpr int kIndexInFileMessages = 40;
   friend void swap(OffboardResult& a, OffboardResult& b) { a.Swap(&b); }
   inline void Swap(OffboardResult* other) {
     if (other == this) return;
@@ -2060,6 +2075,343 @@ class IsActiveRequest final
 };
 // -------------------------------------------------------------------
 
+class GetConfigRequest final
+    : public ::google::protobuf::internal::ZeroFieldsBase
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.offboard.GetConfigRequest) */ {
+ public:
+  inline GetConfigRequest() : GetConfigRequest(nullptr) {}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(GetConfigRequest* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(GetConfigRequest));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR GetConfigRequest(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline GetConfigRequest(const GetConfigRequest& from) : GetConfigRequest(nullptr, from) {}
+  inline GetConfigRequest(GetConfigRequest&& from) noexcept
+      : GetConfigRequest(nullptr, std::move(from)) {}
+  inline GetConfigRequest& operator=(const GetConfigRequest& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline GetConfigRequest& operator=(GetConfigRequest&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const GetConfigRequest& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const GetConfigRequest* internal_default_instance() {
+    return reinterpret_cast<const GetConfigRequest*>(
+        &_GetConfigRequest_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 6;
+  friend void swap(GetConfigRequest& a, GetConfigRequest& b) { a.Swap(&b); }
+  inline void Swap(GetConfigRequest* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(GetConfigRequest* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  GetConfigRequest* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::internal::ZeroFieldsBase::DefaultConstruct<GetConfigRequest>(arena);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::CopyFrom;
+  inline void CopyFrom(const GetConfigRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::CopyImpl(*this, from);
+  }
+  using ::google::protobuf::internal::ZeroFieldsBase::MergeFrom;
+  void MergeFrom(const GetConfigRequest& from) {
+    ::google::protobuf::internal::ZeroFieldsBase::MergeImpl(*this, from);
+  }
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.offboard.GetConfigRequest"; }
+
+ protected:
+  explicit GetConfigRequest(::google::protobuf::Arena* arena);
+  GetConfigRequest(::google::protobuf::Arena* arena, const GetConfigRequest& from);
+  GetConfigRequest(::google::protobuf::Arena* arena, GetConfigRequest&& from) noexcept
+      : GetConfigRequest(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.offboard.GetConfigRequest)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 0, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const GetConfigRequest& from_msg);
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  friend struct ::TableStruct_offboard_2foffboard_2eproto;
+};
+// -------------------------------------------------------------------
+
+class Config final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.offboard.Config) */ {
+ public:
+  inline Config() : Config(nullptr) {}
+  ~Config() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(Config* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(Config));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR Config(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline Config(const Config& from) : Config(nullptr, from) {}
+  inline Config(Config&& from) noexcept
+      : Config(nullptr, std::move(from)) {}
+  inline Config& operator=(const Config& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline Config& operator=(Config&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const Config& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const Config* internal_default_instance() {
+    return reinterpret_cast<const Config*>(
+        &_Config_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 39;
+  friend void swap(Config& a, Config& b) { a.Swap(&b); }
+  inline void Swap(Config* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(Config* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  Config* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<Config>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const Config& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const Config& from) { Config::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(Config* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.offboard.Config"; }
+
+ protected:
+  explicit Config(::google::protobuf::Arena* arena);
+  Config(::google::protobuf::Arena* arena, const Config& from);
+  Config(::google::protobuf::Arena* arena, Config&& from) noexcept
+      : Config(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kAutomaticModeSwitchingFieldNumber = 1,
+  };
+  // bool automatic_mode_switching = 1 [(.mavsdk.options.default_value) = "true"];
+  void clear_automatic_mode_switching() ;
+  bool automatic_mode_switching() const;
+  void set_automatic_mode_switching(bool value);
+
+  private:
+  bool _internal_automatic_mode_switching() const;
+  void _internal_set_automatic_mode_switching(bool value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.offboard.Config)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 0,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const Config& from_msg);
+    bool automatic_mode_switching_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_offboard_2foffboard_2eproto;
+};
+// -------------------------------------------------------------------
+
 class AttitudeRate final
     : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:mavsdk.rpc.offboard.AttitudeRate) */ {
@@ -2120,7 +2472,7 @@ class AttitudeRate final
     return reinterpret_cast<const AttitudeRate*>(
         &_AttitudeRate_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 29;
+  static constexpr int kIndexInFileMessages = 33;
   friend void swap(AttitudeRate& a, AttitudeRate& b) { a.Swap(&b); }
   inline void Swap(AttitudeRate* other) {
     if (other == this) return;
@@ -2347,7 +2699,7 @@ class Attitude final
     return reinterpret_cast<const Attitude*>(
         &_Attitude_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 26;
+  static constexpr int kIndexInFileMessages = 30;
   friend void swap(Attitude& a, Attitude& b) { a.Swap(&b); }
   inline void Swap(Attitude* other) {
     if (other == this) return;
@@ -2574,7 +2926,7 @@ class ActuatorControlGroup final
     return reinterpret_cast<const ActuatorControlGroup*>(
         &_ActuatorControlGroup_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 27;
+  static constexpr int kIndexInFileMessages = 31;
   friend void swap(ActuatorControlGroup& a, ActuatorControlGroup& b) { a.Swap(&b); }
   inline void Swap(ActuatorControlGroup* other) {
     if (other == this) return;
@@ -2773,7 +3125,7 @@ class AccelerationNed final
     return reinterpret_cast<const AccelerationNed*>(
         &_AccelerationNed_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 34;
+  static constexpr int kIndexInFileMessages = 38;
   friend void swap(AccelerationNed& a, AccelerationNed& b) { a.Swap(&b); }
   inline void Swap(AccelerationNed* other) {
     if (other == this) return;
@@ -3382,7 +3734,7 @@ class SetVelocityNedResponse final
     return reinterpret_cast<const SetVelocityNedResponse*>(
         &_SetVelocityNedResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 19;
+  static constexpr int kIndexInFileMessages = 23;
   friend void swap(SetVelocityNedResponse& a, SetVelocityNedResponse& b) { a.Swap(&b); }
   inline void Swap(SetVelocityNedResponse* other) {
     if (other == this) return;
@@ -3579,7 +3931,7 @@ class SetVelocityNedRequest final
     return reinterpret_cast<const SetVelocityNedRequest*>(
         &_SetVelocityNedRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 18;
+  static constexpr int kIndexInFileMessages = 22;
   friend void swap(SetVelocityNedRequest& a, SetVelocityNedRequest& b) { a.Swap(&b); }
   inline void Swap(SetVelocityNedRequest* other) {
     if (other == this) return;
@@ -3776,7 +4128,7 @@ class SetVelocityBodyResponse final
     return reinterpret_cast<const SetVelocityBodyResponse*>(
         &_SetVelocityBodyResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 17;
+  static constexpr int kIndexInFileMessages = 21;
   friend void swap(SetVelocityBodyResponse& a, SetVelocityBodyResponse& b) { a.Swap(&b); }
   inline void Swap(SetVelocityBodyResponse* other) {
     if (other == this) return;
@@ -3973,7 +4325,7 @@ class SetVelocityBodyRequest final
     return reinterpret_cast<const SetVelocityBodyRequest*>(
         &_SetVelocityBodyRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 16;
+  static constexpr int kIndexInFileMessages = 20;
   friend void swap(SetVelocityBodyRequest& a, SetVelocityBodyRequest& b) { a.Swap(&b); }
   inline void Swap(SetVelocityBodyRequest* other) {
     if (other == this) return;
@@ -4170,7 +4522,7 @@ class SetPositionVelocityNedResponse final
     return reinterpret_cast<const SetPositionVelocityNedResponse*>(
         &_SetPositionVelocityNedResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 22;
+  static constexpr int kIndexInFileMessages = 26;
   friend void swap(SetPositionVelocityNedResponse& a, SetPositionVelocityNedResponse& b) { a.Swap(&b); }
   inline void Swap(SetPositionVelocityNedResponse* other) {
     if (other == this) return;
@@ -4367,7 +4719,7 @@ class SetPositionVelocityNedRequest final
     return reinterpret_cast<const SetPositionVelocityNedRequest*>(
         &_SetPositionVelocityNedRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 20;
+  static constexpr int kIndexInFileMessages = 24;
   friend void swap(SetPositionVelocityNedRequest& a, SetPositionVelocityNedRequest& b) { a.Swap(&b); }
   inline void Swap(SetPositionVelocityNedRequest* other) {
     if (other == this) return;
@@ -4581,7 +4933,7 @@ class SetPositionVelocityAccelerationNedResponse final
     return reinterpret_cast<const SetPositionVelocityAccelerationNedResponse*>(
         &_SetPositionVelocityAccelerationNedResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 23;
+  static constexpr int kIndexInFileMessages = 27;
   friend void swap(SetPositionVelocityAccelerationNedResponse& a, SetPositionVelocityAccelerationNedResponse& b) { a.Swap(&b); }
   inline void Swap(SetPositionVelocityAccelerationNedResponse* other) {
     if (other == this) return;
@@ -4778,7 +5130,7 @@ class SetPositionVelocityAccelerationNedRequest final
     return reinterpret_cast<const SetPositionVelocityAccelerationNedRequest*>(
         &_SetPositionVelocityAccelerationNedRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 21;
+  static constexpr int kIndexInFileMessages = 25;
   friend void swap(SetPositionVelocityAccelerationNedRequest& a, SetPositionVelocityAccelerationNedRequest& b) { a.Swap(&b); }
   inline void Swap(SetPositionVelocityAccelerationNedRequest* other) {
     if (other == this) return;
@@ -5009,7 +5361,7 @@ class SetPositionNedResponse final
     return reinterpret_cast<const SetPositionNedResponse*>(
         &_SetPositionNedResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 13;
+  static constexpr int kIndexInFileMessages = 17;
   friend void swap(SetPositionNedResponse& a, SetPositionNedResponse& b) { a.Swap(&b); }
   inline void Swap(SetPositionNedResponse* other) {
     if (other == this) return;
@@ -5206,7 +5558,7 @@ class SetPositionNedRequest final
     return reinterpret_cast<const SetPositionNedRequest*>(
         &_SetPositionNedRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 12;
+  static constexpr int kIndexInFileMessages = 16;
   friend void swap(SetPositionNedRequest& a, SetPositionNedRequest& b) { a.Swap(&b); }
   inline void Swap(SetPositionNedRequest* other) {
     if (other == this) return;
@@ -5403,7 +5755,7 @@ class SetPositionGlobalResponse final
     return reinterpret_cast<const SetPositionGlobalResponse*>(
         &_SetPositionGlobalResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 15;
+  static constexpr int kIndexInFileMessages = 19;
   friend void swap(SetPositionGlobalResponse& a, SetPositionGlobalResponse& b) { a.Swap(&b); }
   inline void Swap(SetPositionGlobalResponse* other) {
     if (other == this) return;
@@ -5600,7 +5952,7 @@ class SetPositionGlobalRequest final
     return reinterpret_cast<const SetPositionGlobalRequest*>(
         &_SetPositionGlobalRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 14;
+  static constexpr int kIndexInFileMessages = 18;
   friend void swap(SetPositionGlobalRequest& a, SetPositionGlobalRequest& b) { a.Swap(&b); }
   inline void Swap(SetPositionGlobalRequest* other) {
     if (other == this) return;
@@ -5737,6 +6089,400 @@ class SetPositionGlobalRequest final
 };
 // -------------------------------------------------------------------
 
+class SetConfigResponse final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.offboard.SetConfigResponse) */ {
+ public:
+  inline SetConfigResponse() : SetConfigResponse(nullptr) {}
+  ~SetConfigResponse() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SetConfigResponse* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SetConfigResponse));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR SetConfigResponse(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline SetConfigResponse(const SetConfigResponse& from) : SetConfigResponse(nullptr, from) {}
+  inline SetConfigResponse(SetConfigResponse&& from) noexcept
+      : SetConfigResponse(nullptr, std::move(from)) {}
+  inline SetConfigResponse& operator=(const SetConfigResponse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SetConfigResponse& operator=(SetConfigResponse&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const SetConfigResponse& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const SetConfigResponse* internal_default_instance() {
+    return reinterpret_cast<const SetConfigResponse*>(
+        &_SetConfigResponse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 9;
+  friend void swap(SetConfigResponse& a, SetConfigResponse& b) { a.Swap(&b); }
+  inline void Swap(SetConfigResponse* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SetConfigResponse* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  SetConfigResponse* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SetConfigResponse>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SetConfigResponse& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SetConfigResponse& from) { SetConfigResponse::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SetConfigResponse* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.offboard.SetConfigResponse"; }
+
+ protected:
+  explicit SetConfigResponse(::google::protobuf::Arena* arena);
+  SetConfigResponse(::google::protobuf::Arena* arena, const SetConfigResponse& from);
+  SetConfigResponse(::google::protobuf::Arena* arena, SetConfigResponse&& from) noexcept
+      : SetConfigResponse(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kOffboardResultFieldNumber = 1,
+  };
+  // .mavsdk.rpc.offboard.OffboardResult offboard_result = 1;
+  bool has_offboard_result() const;
+  void clear_offboard_result() ;
+  const ::mavsdk::rpc::offboard::OffboardResult& offboard_result() const;
+  PROTOBUF_NODISCARD ::mavsdk::rpc::offboard::OffboardResult* release_offboard_result();
+  ::mavsdk::rpc::offboard::OffboardResult* mutable_offboard_result();
+  void set_allocated_offboard_result(::mavsdk::rpc::offboard::OffboardResult* value);
+  void unsafe_arena_set_allocated_offboard_result(::mavsdk::rpc::offboard::OffboardResult* value);
+  ::mavsdk::rpc::offboard::OffboardResult* unsafe_arena_release_offboard_result();
+
+  private:
+  const ::mavsdk::rpc::offboard::OffboardResult& _internal_offboard_result() const;
+  ::mavsdk::rpc::offboard::OffboardResult* _internal_mutable_offboard_result();
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.offboard.SetConfigResponse)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 1,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const SetConfigResponse& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::mavsdk::rpc::offboard::OffboardResult* offboard_result_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_offboard_2foffboard_2eproto;
+};
+// -------------------------------------------------------------------
+
+class SetConfigRequest final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.offboard.SetConfigRequest) */ {
+ public:
+  inline SetConfigRequest() : SetConfigRequest(nullptr) {}
+  ~SetConfigRequest() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(SetConfigRequest* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(SetConfigRequest));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR SetConfigRequest(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline SetConfigRequest(const SetConfigRequest& from) : SetConfigRequest(nullptr, from) {}
+  inline SetConfigRequest(SetConfigRequest&& from) noexcept
+      : SetConfigRequest(nullptr, std::move(from)) {}
+  inline SetConfigRequest& operator=(const SetConfigRequest& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline SetConfigRequest& operator=(SetConfigRequest&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const SetConfigRequest& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const SetConfigRequest* internal_default_instance() {
+    return reinterpret_cast<const SetConfigRequest*>(
+        &_SetConfigRequest_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 8;
+  friend void swap(SetConfigRequest& a, SetConfigRequest& b) { a.Swap(&b); }
+  inline void Swap(SetConfigRequest* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(SetConfigRequest* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  SetConfigRequest* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<SetConfigRequest>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const SetConfigRequest& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const SetConfigRequest& from) { SetConfigRequest::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(SetConfigRequest* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.offboard.SetConfigRequest"; }
+
+ protected:
+  explicit SetConfigRequest(::google::protobuf::Arena* arena);
+  SetConfigRequest(::google::protobuf::Arena* arena, const SetConfigRequest& from);
+  SetConfigRequest(::google::protobuf::Arena* arena, SetConfigRequest&& from) noexcept
+      : SetConfigRequest(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kConfigFieldNumber = 1,
+  };
+  // .mavsdk.rpc.offboard.Config config = 1;
+  bool has_config() const;
+  void clear_config() ;
+  const ::mavsdk::rpc::offboard::Config& config() const;
+  PROTOBUF_NODISCARD ::mavsdk::rpc::offboard::Config* release_config();
+  ::mavsdk::rpc::offboard::Config* mutable_config();
+  void set_allocated_config(::mavsdk::rpc::offboard::Config* value);
+  void unsafe_arena_set_allocated_config(::mavsdk::rpc::offboard::Config* value);
+  ::mavsdk::rpc::offboard::Config* unsafe_arena_release_config();
+
+  private:
+  const ::mavsdk::rpc::offboard::Config& _internal_config() const;
+  ::mavsdk::rpc::offboard::Config* _internal_mutable_config();
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.offboard.SetConfigRequest)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 1,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const SetConfigRequest& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::mavsdk::rpc::offboard::Config* config_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_offboard_2foffboard_2eproto;
+};
+// -------------------------------------------------------------------
+
 class SetAttitudeResponse final
     : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:mavsdk.rpc.offboard.SetAttitudeResponse) */ {
@@ -5797,7 +6543,7 @@ class SetAttitudeResponse final
     return reinterpret_cast<const SetAttitudeResponse*>(
         &_SetAttitudeResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 7;
+  static constexpr int kIndexInFileMessages = 11;
   friend void swap(SetAttitudeResponse& a, SetAttitudeResponse& b) { a.Swap(&b); }
   inline void Swap(SetAttitudeResponse* other) {
     if (other == this) return;
@@ -5994,7 +6740,7 @@ class SetAttitudeRequest final
     return reinterpret_cast<const SetAttitudeRequest*>(
         &_SetAttitudeRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 6;
+  static constexpr int kIndexInFileMessages = 10;
   friend void swap(SetAttitudeRequest& a, SetAttitudeRequest& b) { a.Swap(&b); }
   inline void Swap(SetAttitudeRequest* other) {
     if (other == this) return;
@@ -6191,7 +6937,7 @@ class SetAttitudeRateResponse final
     return reinterpret_cast<const SetAttitudeRateResponse*>(
         &_SetAttitudeRateResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 11;
+  static constexpr int kIndexInFileMessages = 15;
   friend void swap(SetAttitudeRateResponse& a, SetAttitudeRateResponse& b) { a.Swap(&b); }
   inline void Swap(SetAttitudeRateResponse* other) {
     if (other == this) return;
@@ -6388,7 +7134,7 @@ class SetAttitudeRateRequest final
     return reinterpret_cast<const SetAttitudeRateRequest*>(
         &_SetAttitudeRateRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 10;
+  static constexpr int kIndexInFileMessages = 14;
   friend void swap(SetAttitudeRateRequest& a, SetAttitudeRateRequest& b) { a.Swap(&b); }
   inline void Swap(SetAttitudeRateRequest* other) {
     if (other == this) return;
@@ -6585,7 +7331,7 @@ class SetActuatorControlResponse final
     return reinterpret_cast<const SetActuatorControlResponse*>(
         &_SetActuatorControlResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 9;
+  static constexpr int kIndexInFileMessages = 13;
   friend void swap(SetActuatorControlResponse& a, SetActuatorControlResponse& b) { a.Swap(&b); }
   inline void Swap(SetActuatorControlResponse* other) {
     if (other == this) return;
@@ -6782,7 +7528,7 @@ class SetAccelerationNedResponse final
     return reinterpret_cast<const SetAccelerationNedResponse*>(
         &_SetAccelerationNedResponse_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 25;
+  static constexpr int kIndexInFileMessages = 29;
   friend void swap(SetAccelerationNedResponse& a, SetAccelerationNedResponse& b) { a.Swap(&b); }
   inline void Swap(SetAccelerationNedResponse* other) {
     if (other == this) return;
@@ -6979,7 +7725,7 @@ class SetAccelerationNedRequest final
     return reinterpret_cast<const SetAccelerationNedRequest*>(
         &_SetAccelerationNedRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 24;
+  static constexpr int kIndexInFileMessages = 28;
   friend void swap(SetAccelerationNedRequest& a, SetAccelerationNedRequest& b) { a.Swap(&b); }
   inline void Swap(SetAccelerationNedRequest* other) {
     if (other == this) return;
@@ -7116,6 +7862,203 @@ class SetAccelerationNedRequest final
 };
 // -------------------------------------------------------------------
 
+class GetConfigResponse final
+    : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:mavsdk.rpc.offboard.GetConfigResponse) */ {
+ public:
+  inline GetConfigResponse() : GetConfigResponse(nullptr) {}
+  ~GetConfigResponse() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(GetConfigResponse* msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(GetConfigResponse));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR GetConfigResponse(
+      ::google::protobuf::internal::ConstantInitialized);
+
+  inline GetConfigResponse(const GetConfigResponse& from) : GetConfigResponse(nullptr, from) {}
+  inline GetConfigResponse(GetConfigResponse&& from) noexcept
+      : GetConfigResponse(nullptr, std::move(from)) {}
+  inline GetConfigResponse& operator=(const GetConfigResponse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline GetConfigResponse& operator=(GetConfigResponse&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const GetConfigResponse& default_instance() {
+    return *internal_default_instance();
+  }
+  static inline const GetConfigResponse* internal_default_instance() {
+    return reinterpret_cast<const GetConfigResponse*>(
+        &_GetConfigResponse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 7;
+  friend void swap(GetConfigResponse& a, GetConfigResponse& b) { a.Swap(&b); }
+  inline void Swap(GetConfigResponse* other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(GetConfigResponse* other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  GetConfigResponse* New(::google::protobuf::Arena* arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<GetConfigResponse>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const GetConfigResponse& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const GetConfigResponse& from) { GetConfigResponse::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(
+      ::google::protobuf::MessageLite& to_msg,
+      const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* _InternalSerialize(
+      const MessageLite& msg, ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* _InternalSerialize(
+      ::uint8_t* target,
+      ::google::protobuf::io::EpsCopyOutputStream* stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(GetConfigResponse* other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(
+      ::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "mavsdk.rpc.offboard.GetConfigResponse"; }
+
+ protected:
+  explicit GetConfigResponse(::google::protobuf::Arena* arena);
+  GetConfigResponse(::google::protobuf::Arena* arena, const GetConfigResponse& from);
+  GetConfigResponse(::google::protobuf::Arena* arena, GetConfigResponse&& from) noexcept
+      : GetConfigResponse(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* GetClassData() const PROTOBUF_FINAL;
+  static void* PlacementNew_(const void*, void* mem,
+                             ::google::protobuf::Arena* arena);
+  static constexpr auto InternalNewImpl_();
+  static const ::google::protobuf::internal::ClassDataFull _class_data_;
+
+ public:
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kConfigFieldNumber = 1,
+  };
+  // .mavsdk.rpc.offboard.Config config = 1;
+  bool has_config() const;
+  void clear_config() ;
+  const ::mavsdk::rpc::offboard::Config& config() const;
+  PROTOBUF_NODISCARD ::mavsdk::rpc::offboard::Config* release_config();
+  ::mavsdk::rpc::offboard::Config* mutable_config();
+  void set_allocated_config(::mavsdk::rpc::offboard::Config* value);
+  void unsafe_arena_set_allocated_config(::mavsdk::rpc::offboard::Config* value);
+  ::mavsdk::rpc::offboard::Config* unsafe_arena_release_config();
+
+  private:
+  const ::mavsdk::rpc::offboard::Config& _internal_config() const;
+  ::mavsdk::rpc::offboard::Config* _internal_mutable_config();
+
+  public:
+  // @@protoc_insertion_point(class_scope:mavsdk.rpc.offboard.GetConfigResponse)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<
+      0, 1, 1,
+      0, 2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(
+        ::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena);
+    inline explicit Impl_(::google::protobuf::internal::InternalVisibility visibility,
+                          ::google::protobuf::Arena* arena, const Impl_& from,
+                          const GetConfigResponse& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    ::mavsdk::rpc::offboard::Config* config_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_offboard_2foffboard_2eproto;
+};
+// -------------------------------------------------------------------
+
 class ActuatorControl final
     : public ::google::protobuf::Message
 /* @@protoc_insertion_point(class_definition:mavsdk.rpc.offboard.ActuatorControl) */ {
@@ -7176,7 +8119,7 @@ class ActuatorControl final
     return reinterpret_cast<const ActuatorControl*>(
         &_ActuatorControl_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 28;
+  static constexpr int kIndexInFileMessages = 32;
   friend void swap(ActuatorControl& a, ActuatorControl& b) { a.Swap(&b); }
   inline void Swap(ActuatorControl* other) {
     if (other == this) return;
@@ -7374,7 +8317,7 @@ class SetActuatorControlRequest final
     return reinterpret_cast<const SetActuatorControlRequest*>(
         &_SetActuatorControlRequest_default_instance_);
   }
-  static constexpr int kIndexInFileMessages = 8;
+  static constexpr int kIndexInFileMessages = 12;
   friend void swap(SetActuatorControlRequest& a, SetActuatorControlRequest& b) { a.Swap(&b); }
   inline void Swap(SetActuatorControlRequest* other) {
     if (other == this) return;
@@ -7758,6 +8701,310 @@ inline bool IsActiveResponse::_internal_is_active() const {
 inline void IsActiveResponse::_internal_set_is_active(bool value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.is_active_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// GetConfigRequest
+
+// -------------------------------------------------------------------
+
+// GetConfigResponse
+
+// .mavsdk.rpc.offboard.Config config = 1;
+inline bool GetConfigResponse::has_config() const {
+  bool value = (_impl_._has_bits_[0] & 0x00000001u) != 0;
+  PROTOBUF_ASSUME(!value || _impl_.config_ != nullptr);
+  return value;
+}
+inline void GetConfigResponse::clear_config() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.config_ != nullptr) _impl_.config_->Clear();
+  _impl_._has_bits_[0] &= ~0x00000001u;
+}
+inline const ::mavsdk::rpc::offboard::Config& GetConfigResponse::_internal_config() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::mavsdk::rpc::offboard::Config* p = _impl_.config_;
+  return p != nullptr ? *p : reinterpret_cast<const ::mavsdk::rpc::offboard::Config&>(::mavsdk::rpc::offboard::_Config_default_instance_);
+}
+inline const ::mavsdk::rpc::offboard::Config& GetConfigResponse::config() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.offboard.GetConfigResponse.config)
+  return _internal_config();
+}
+inline void GetConfigResponse::unsafe_arena_set_allocated_config(::mavsdk::rpc::offboard::Config* value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.config_);
+  }
+  _impl_.config_ = reinterpret_cast<::mavsdk::rpc::offboard::Config*>(value);
+  if (value != nullptr) {
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:mavsdk.rpc.offboard.GetConfigResponse.config)
+}
+inline ::mavsdk::rpc::offboard::Config* GetConfigResponse::release_config() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::offboard::Config* released = _impl_.config_;
+  _impl_.config_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::mavsdk::rpc::offboard::Config* GetConfigResponse::unsafe_arena_release_config() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:mavsdk.rpc.offboard.GetConfigResponse.config)
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::offboard::Config* temp = _impl_.config_;
+  _impl_.config_ = nullptr;
+  return temp;
+}
+inline ::mavsdk::rpc::offboard::Config* GetConfigResponse::_internal_mutable_config() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.config_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::mavsdk::rpc::offboard::Config>(GetArena());
+    _impl_.config_ = reinterpret_cast<::mavsdk::rpc::offboard::Config*>(p);
+  }
+  return _impl_.config_;
+}
+inline ::mavsdk::rpc::offboard::Config* GetConfigResponse::mutable_config() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  _impl_._has_bits_[0] |= 0x00000001u;
+  ::mavsdk::rpc::offboard::Config* _msg = _internal_mutable_config();
+  // @@protoc_insertion_point(field_mutable:mavsdk.rpc.offboard.GetConfigResponse.config)
+  return _msg;
+}
+inline void GetConfigResponse::set_allocated_config(::mavsdk::rpc::offboard::Config* value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete (_impl_.config_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = (value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+
+  _impl_.config_ = reinterpret_cast<::mavsdk::rpc::offboard::Config*>(value);
+  // @@protoc_insertion_point(field_set_allocated:mavsdk.rpc.offboard.GetConfigResponse.config)
+}
+
+// -------------------------------------------------------------------
+
+// SetConfigRequest
+
+// .mavsdk.rpc.offboard.Config config = 1;
+inline bool SetConfigRequest::has_config() const {
+  bool value = (_impl_._has_bits_[0] & 0x00000001u) != 0;
+  PROTOBUF_ASSUME(!value || _impl_.config_ != nullptr);
+  return value;
+}
+inline void SetConfigRequest::clear_config() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.config_ != nullptr) _impl_.config_->Clear();
+  _impl_._has_bits_[0] &= ~0x00000001u;
+}
+inline const ::mavsdk::rpc::offboard::Config& SetConfigRequest::_internal_config() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::mavsdk::rpc::offboard::Config* p = _impl_.config_;
+  return p != nullptr ? *p : reinterpret_cast<const ::mavsdk::rpc::offboard::Config&>(::mavsdk::rpc::offboard::_Config_default_instance_);
+}
+inline const ::mavsdk::rpc::offboard::Config& SetConfigRequest::config() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.offboard.SetConfigRequest.config)
+  return _internal_config();
+}
+inline void SetConfigRequest::unsafe_arena_set_allocated_config(::mavsdk::rpc::offboard::Config* value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.config_);
+  }
+  _impl_.config_ = reinterpret_cast<::mavsdk::rpc::offboard::Config*>(value);
+  if (value != nullptr) {
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:mavsdk.rpc.offboard.SetConfigRequest.config)
+}
+inline ::mavsdk::rpc::offboard::Config* SetConfigRequest::release_config() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::offboard::Config* released = _impl_.config_;
+  _impl_.config_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::mavsdk::rpc::offboard::Config* SetConfigRequest::unsafe_arena_release_config() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:mavsdk.rpc.offboard.SetConfigRequest.config)
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::offboard::Config* temp = _impl_.config_;
+  _impl_.config_ = nullptr;
+  return temp;
+}
+inline ::mavsdk::rpc::offboard::Config* SetConfigRequest::_internal_mutable_config() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.config_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::mavsdk::rpc::offboard::Config>(GetArena());
+    _impl_.config_ = reinterpret_cast<::mavsdk::rpc::offboard::Config*>(p);
+  }
+  return _impl_.config_;
+}
+inline ::mavsdk::rpc::offboard::Config* SetConfigRequest::mutable_config() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  _impl_._has_bits_[0] |= 0x00000001u;
+  ::mavsdk::rpc::offboard::Config* _msg = _internal_mutable_config();
+  // @@protoc_insertion_point(field_mutable:mavsdk.rpc.offboard.SetConfigRequest.config)
+  return _msg;
+}
+inline void SetConfigRequest::set_allocated_config(::mavsdk::rpc::offboard::Config* value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete (_impl_.config_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = (value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+
+  _impl_.config_ = reinterpret_cast<::mavsdk::rpc::offboard::Config*>(value);
+  // @@protoc_insertion_point(field_set_allocated:mavsdk.rpc.offboard.SetConfigRequest.config)
+}
+
+// -------------------------------------------------------------------
+
+// SetConfigResponse
+
+// .mavsdk.rpc.offboard.OffboardResult offboard_result = 1;
+inline bool SetConfigResponse::has_offboard_result() const {
+  bool value = (_impl_._has_bits_[0] & 0x00000001u) != 0;
+  PROTOBUF_ASSUME(!value || _impl_.offboard_result_ != nullptr);
+  return value;
+}
+inline void SetConfigResponse::clear_offboard_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.offboard_result_ != nullptr) _impl_.offboard_result_->Clear();
+  _impl_._has_bits_[0] &= ~0x00000001u;
+}
+inline const ::mavsdk::rpc::offboard::OffboardResult& SetConfigResponse::_internal_offboard_result() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  const ::mavsdk::rpc::offboard::OffboardResult* p = _impl_.offboard_result_;
+  return p != nullptr ? *p : reinterpret_cast<const ::mavsdk::rpc::offboard::OffboardResult&>(::mavsdk::rpc::offboard::_OffboardResult_default_instance_);
+}
+inline const ::mavsdk::rpc::offboard::OffboardResult& SetConfigResponse::offboard_result() const ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.offboard.SetConfigResponse.offboard_result)
+  return _internal_offboard_result();
+}
+inline void SetConfigResponse::unsafe_arena_set_allocated_offboard_result(::mavsdk::rpc::offboard::OffboardResult* value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (GetArena() == nullptr) {
+    delete reinterpret_cast<::google::protobuf::MessageLite*>(_impl_.offboard_result_);
+  }
+  _impl_.offboard_result_ = reinterpret_cast<::mavsdk::rpc::offboard::OffboardResult*>(value);
+  if (value != nullptr) {
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+  // @@protoc_insertion_point(field_unsafe_arena_set_allocated:mavsdk.rpc.offboard.SetConfigResponse.offboard_result)
+}
+inline ::mavsdk::rpc::offboard::OffboardResult* SetConfigResponse::release_offboard_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::offboard::OffboardResult* released = _impl_.offboard_result_;
+  _impl_.offboard_result_ = nullptr;
+  if (::google::protobuf::internal::DebugHardenForceCopyInRelease()) {
+    auto* old = reinterpret_cast<::google::protobuf::MessageLite*>(released);
+    released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    if (GetArena() == nullptr) {
+      delete old;
+    }
+  } else {
+    if (GetArena() != nullptr) {
+      released = ::google::protobuf::internal::DuplicateIfNonNull(released);
+    }
+  }
+  return released;
+}
+inline ::mavsdk::rpc::offboard::OffboardResult* SetConfigResponse::unsafe_arena_release_offboard_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  // @@protoc_insertion_point(field_release:mavsdk.rpc.offboard.SetConfigResponse.offboard_result)
+
+  _impl_._has_bits_[0] &= ~0x00000001u;
+  ::mavsdk::rpc::offboard::OffboardResult* temp = _impl_.offboard_result_;
+  _impl_.offboard_result_ = nullptr;
+  return temp;
+}
+inline ::mavsdk::rpc::offboard::OffboardResult* SetConfigResponse::_internal_mutable_offboard_result() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (_impl_.offboard_result_ == nullptr) {
+    auto* p = ::google::protobuf::Message::DefaultConstruct<::mavsdk::rpc::offboard::OffboardResult>(GetArena());
+    _impl_.offboard_result_ = reinterpret_cast<::mavsdk::rpc::offboard::OffboardResult*>(p);
+  }
+  return _impl_.offboard_result_;
+}
+inline ::mavsdk::rpc::offboard::OffboardResult* SetConfigResponse::mutable_offboard_result() ABSL_ATTRIBUTE_LIFETIME_BOUND {
+  _impl_._has_bits_[0] |= 0x00000001u;
+  ::mavsdk::rpc::offboard::OffboardResult* _msg = _internal_mutable_offboard_result();
+  // @@protoc_insertion_point(field_mutable:mavsdk.rpc.offboard.SetConfigResponse.offboard_result)
+  return _msg;
+}
+inline void SetConfigResponse::set_allocated_offboard_result(::mavsdk::rpc::offboard::OffboardResult* value) {
+  ::google::protobuf::Arena* message_arena = GetArena();
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  if (message_arena == nullptr) {
+    delete (_impl_.offboard_result_);
+  }
+
+  if (value != nullptr) {
+    ::google::protobuf::Arena* submessage_arena = (value)->GetArena();
+    if (message_arena != submessage_arena) {
+      value = ::google::protobuf::internal::GetOwnedMessage(message_arena, value, submessage_arena);
+    }
+    _impl_._has_bits_[0] |= 0x00000001u;
+  } else {
+    _impl_._has_bits_[0] &= ~0x00000001u;
+  }
+
+  _impl_.offboard_result_ = reinterpret_cast<::mavsdk::rpc::offboard::OffboardResult*>(value);
+  // @@protoc_insertion_point(field_set_allocated:mavsdk.rpc.offboard.SetConfigResponse.offboard_result)
 }
 
 // -------------------------------------------------------------------
@@ -10792,6 +12039,32 @@ inline float AccelerationNed::_internal_down_m_s2() const {
 inline void AccelerationNed::_internal_set_down_m_s2(float value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.down_m_s2_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// Config
+
+// bool automatic_mode_switching = 1 [(.mavsdk.options.default_value) = "true"];
+inline void Config::clear_automatic_mode_switching() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.automatic_mode_switching_ = false;
+}
+inline bool Config::automatic_mode_switching() const {
+  // @@protoc_insertion_point(field_get:mavsdk.rpc.offboard.Config.automatic_mode_switching)
+  return _internal_automatic_mode_switching();
+}
+inline void Config::set_automatic_mode_switching(bool value) {
+  _internal_set_automatic_mode_switching(value);
+  // @@protoc_insertion_point(field_set:mavsdk.rpc.offboard.Config.automatic_mode_switching)
+}
+inline bool Config::_internal_automatic_mode_switching() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.automatic_mode_switching_;
+}
+inline void Config::_internal_set_automatic_mode_switching(bool value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.automatic_mode_switching_ = value;
 }
 
 // -------------------------------------------------------------------

@@ -167,6 +167,16 @@ public final class NativeOffboard {
         }
     }
 
+    public static final class Config {
+        public final boolean automaticModeSwitching;
+
+        public Config(
+            boolean automaticModeSwitching
+        ) {
+            this.automaticModeSwitching = automaticModeSwitching;
+        }
+    }
+
     @FunctionalInterface
     public interface StartCallback {
         void invoke(int result);
@@ -190,6 +200,10 @@ public final class NativeOffboard {
     public static native void stopAsync(long pluginHandle, StopCallback callback);
 
     public static native boolean isActive(long pluginHandle);
+
+    public static native Config getConfig(long pluginHandle);
+
+    public static native int setConfig(long pluginHandle, Config config);
 
     public static native int setAttitude(long pluginHandle, Attitude attitude);
 
