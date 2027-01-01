@@ -46,12 +46,18 @@ void OffboardImpl::disable() {}
 
 Offboard::Result OffboardImpl::start()
 {
+    bool automatic_mode_switching = true;
     {
         std::lock_guard<std::mutex> lock(_mutex);
         if (_mode == Mode::NotActive) {
             return Offboard::Result::NoSetpointSet;
         }
+        automatic_mode_switching = _config.automatic_mode_switching;
         _watchdog_grace_start = _time.steady_time();
+    }
+
+    if (!automatic_mode_switching) {
+        return Offboard::Result::Success;
     }
 
     return offboard_result_from_command_result(_system_impl->set_flight_mode(FlightMode::Offboard));
@@ -59,11 +65,17 @@ Offboard::Result OffboardImpl::start()
 
 Offboard::Result OffboardImpl::stop()
 {
+    bool automatic_mode_switching = true;
     {
         std::lock_guard<std::mutex> lock(_mutex);
+        automatic_mode_switching = _config.automatic_mode_switching;
         if (_mode != Mode::NotActive) {
             stop_sending_setpoints();
         }
+    }
+
+    if (!automatic_mode_switching) {
+        return Offboard::Result::Success;
     }
 
     return offboard_result_from_command_result(_system_impl->set_flight_mode(FlightMode::Hold));
@@ -71,6 +83,7 @@ Offboard::Result OffboardImpl::stop()
 
 void OffboardImpl::start_async(Offboard::ResultCallback callback)
 {
+    bool automatic_mode_switching = true;
     {
         std::lock_guard<std::mutex> lock(_mutex);
 
@@ -81,7 +94,15 @@ void OffboardImpl::start_async(Offboard::ResultCallback callback)
             }
             return;
         }
+        automatic_mode_switching = _config.automatic_mode_switching;
         _watchdog_grace_start = _time.steady_time();
+    }
+
+    if (!automatic_mode_switching) {
+        if (callback) {
+            _system_impl->call_user_callback([callback]() { callback(Offboard::Result::Success); });
+        }
+        return;
     }
 
     _system_impl->set_flight_mode_async(
@@ -92,11 +113,20 @@ void OffboardImpl::start_async(Offboard::ResultCallback callback)
 
 void OffboardImpl::stop_async(Offboard::ResultCallback callback)
 {
+    bool automatic_mode_switching = true;
     {
         std::lock_guard<std::mutex> lock(_mutex);
+        automatic_mode_switching = _config.automatic_mode_switching;
         if (_mode != Mode::NotActive) {
             stop_sending_setpoints();
         }
+    }
+
+    if (!automatic_mode_switching) {
+        if (callback) {
+            _system_impl->call_user_callback([callback]() { callback(Offboard::Result::Success); });
+        }
+        return;
     }
 
     _system_impl->set_flight_mode_async(
@@ -109,6 +139,27 @@ bool OffboardImpl::is_active()
 {
     std::lock_guard<std::mutex> lock(_mutex);
     return (_mode != Mode::NotActive);
+}
+
+Offboard::Config OffboardImpl::get_config() const
+{
+    std::lock_guard<std::mutex> lock(_mutex);
+    return _config;
+}
+
+Offboard::Result OffboardImpl::set_config(Offboard::Config config)
+{
+    std::lock_guard<std::mutex> lock(_mutex);
+    const bool was_automatic = _config.automatic_mode_switching;
+    _config = config;
+
+    // Give a fresh grace window when re-enabling automatic mode switching while
+    // already streaming setpoints so the next heartbeat doesn't stop them immediately.
+    if (!was_automatic && _config.automatic_mode_switching && _mode != Mode::NotActive) {
+        _watchdog_grace_start = _time.steady_time();
+    }
+
+    return Offboard::Result::Success;
 }
 
 void OffboardImpl::receive_command_result(
@@ -869,7 +920,7 @@ void OffboardImpl::process_heartbeat(const mavlink_message_t& message)
         // Therefore, we make sure we don't stop too eagerly and ignore
         // possibly stale heartbeats for some time.
         std::lock_guard<std::mutex> lock(_mutex);
-        if (!offboard_mode_active && _mode != Mode::NotActive &&
+        if (_config.automatic_mode_switching && !offboard_mode_active && _mode != Mode::NotActive &&
             _time.elapsed_since_s(_watchdog_grace_start) > 3.0) {
             // It seems that we are no longer in offboard mode but still trying to send
             // setpoints. Let's stop for now.

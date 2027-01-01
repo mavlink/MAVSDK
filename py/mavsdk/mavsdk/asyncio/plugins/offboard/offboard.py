@@ -28,6 +28,7 @@ from mavsdk.plugins.offboard import (
     VelocityBodyYawspeed,
     VelocityNedYaw,
     AccelerationNed,
+    Config,
 )
 
 
@@ -51,12 +52,16 @@ class OffboardAsync:
 
     async def start(self):
         """
-        Start offboard control.
+               Start offboard control.
 
-        Raises
-        ------
-        OffboardError
-            If the request fails. The error contains the reason for the failure.
+        Switches the vehicle into offboard mode when automatic mode switching is enabled
+        (the default). When automatic mode switching is disabled in `Config`, verifies
+        that a setpoint has been set without changing the vehicle's flight mode.
+
+               Raises
+               ------
+               OffboardError
+                   If the request fails. The error contains the reason for the failure.
         """
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, lambda: self._plugin.start())
@@ -65,7 +70,10 @@ class OffboardAsync:
         """
                Stop offboard control.
 
-        The vehicle will be put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+        Stops sending setpoints. When automatic mode switching is enabled (the default),
+        the vehicle is also put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+        When automatic mode switching is disabled in `Config`, setpoints stop without
+        changing the vehicle's flight mode.
 
                Raises
                ------
@@ -79,8 +87,8 @@ class OffboardAsync:
         """
                Check if offboard control is active.
 
-        True means that the vehicle is in offboard mode and we are actively sending
-        setpoints.
+        True means that we are actively sending setpoints (and, when automatic mode
+        switching is enabled, that the vehicle is in offboard mode).
 
                Returns
                -------
@@ -92,6 +100,36 @@ class OffboardAsync:
         """
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, lambda: self._plugin.is_active())
+
+    async def get_config(self):
+        """
+        Get current configuration.
+
+        Returns
+        -------
+        config : Config
+        Raises
+        ------
+        OffboardError
+            If the request fails. The error contains the reason for the failure.
+        """
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, lambda: self._plugin.get_config())
+
+    async def set_config(self, config):
+        """
+        Set configuration.
+
+        Parameters
+        ----------
+        config : Config
+        Raises
+        ------
+        OffboardError
+            If the request fails. The error contains the reason for the failure.
+        """
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, lambda: self._plugin.set_config(config))
 
     async def set_attitude(self, attitude):
         """

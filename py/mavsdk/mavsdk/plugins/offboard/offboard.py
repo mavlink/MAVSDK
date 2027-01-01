@@ -189,6 +189,17 @@ class AccelerationNedCStruct(ctypes.Structure):
     ]
 
 
+class ConfigCStruct(ctypes.Structure):
+    """
+    Internal C structure for Config.
+    Used only for C library communication.
+    """
+
+    _fields_ = [
+        ("automatic_mode_switching", ctypes.c_bool),
+    ]
+
+
 # ===== Structures =====
 class Attitude:
     """
@@ -569,6 +580,35 @@ class AccelerationNed:
         return f"AccelerationNed({', '.join(fields)})"
 
 
+class Config:
+    """
+    Configuration for offboard control.
+    """
+
+    def __init__(self, automatic_mode_switching=None):
+        self.automatic_mode_switching = (
+            automatic_mode_switching if automatic_mode_switching is not None else True
+        )
+
+    @classmethod
+    def from_c_struct(cls, c_struct):
+        """Convert from C structure to Python object"""
+        instance = cls()
+        instance.automatic_mode_switching = c_struct.automatic_mode_switching
+        return instance
+
+    def to_c_struct(self):
+        """Convert to C structure for C library calls"""
+        c_struct = ConfigCStruct()
+        c_struct.automatic_mode_switching = self.automatic_mode_switching
+        return c_struct
+
+    def __str__(self):
+        fields = []
+        fields.append(f"automatic_mode_switching={self.automatic_mode_switching}")
+        return f"Config({', '.join(fields)})"
+
+
 # ===== Plugin =====
 class Offboard:
     """Control a drone with position, velocity, attitude or motor commands.
@@ -614,7 +654,11 @@ class Offboard:
         system._track_plugin(self)
 
     def start_async(self, callback: Callable, user_data: Any = None):
-        """Start offboard control."""
+        """Start offboard control.
+
+        Switches the vehicle into offboard mode when automatic mode switching is enabled
+        (the default). When automatic mode switching is disabled in `Config`, verifies
+        that a setpoint has been set without changing the vehicle's flight mode."""
 
         def c_callback(result, ud):
             try:
@@ -645,7 +689,10 @@ class Offboard:
     def stop_async(self, callback: Callable, user_data: Any = None):
         """Stop offboard control.
 
-        The vehicle will be put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html"""
+        Stops sending setpoints. When automatic mode switching is enabled (the default),
+        the vehicle is also put into Hold mode: https://docs.px4.io/main/en/flight_modes_mc/hold.html
+        When automatic mode switching is disabled in `Config`, setpoints stop without
+        changing the vehicle's flight mode."""
 
         def c_callback(result, ud):
             try:
@@ -683,6 +730,32 @@ class Offboard:
         )
 
         return result_out.value
+
+    def get_config(self):
+        """Get get_config (blocking)"""
+
+        result_out = ConfigCStruct()
+
+        self._lib.mavsdk_offboard_get_config(
+            self._require_handle(), ctypes.byref(result_out)
+        )
+
+        py_result = Config.from_c_struct(result_out)
+        self._lib.mavsdk_offboard_config_destroy(ctypes.byref(result_out))
+        return py_result
+
+    def set_config(self, config):
+        """Get set_config (blocking)"""
+
+        result_code = self._lib.mavsdk_offboard_set_config(
+            self._require_handle(),
+            config.to_c_struct(),
+        )
+        result = OffboardResult(result_code)
+        if result != OffboardResult.SUCCESS:
+            raise OffboardError(result, "set_config()", config)
+
+        return result
 
     def set_attitude(self, attitude):
         """Get set_attitude (blocking)"""
@@ -980,6 +1053,15 @@ _cmavsdk_lib.mavsdk_offboard_acceleration_ned_array_destroy.argtypes = [
 ]
 _cmavsdk_lib.mavsdk_offboard_acceleration_ned_array_destroy.restype = None
 
+_cmavsdk_lib.mavsdk_offboard_config_destroy.argtypes = [ctypes.POINTER(ConfigCStruct)]
+_cmavsdk_lib.mavsdk_offboard_config_destroy.restype = None
+
+_cmavsdk_lib.mavsdk_offboard_config_array_destroy.argtypes = [
+    ctypes.POINTER(ctypes.POINTER(ConfigCStruct)),
+    ctypes.c_size_t,
+]
+_cmavsdk_lib.mavsdk_offboard_config_array_destroy.restype = None
+
 
 _cmavsdk_lib.mavsdk_offboard_string_destroy.argtypes = [ctypes.POINTER(ctypes.c_char_p)]
 _cmavsdk_lib.mavsdk_offboard_string_destroy.restype = None
@@ -1017,6 +1099,20 @@ _cmavsdk_lib.mavsdk_offboard_is_active.argtypes = [
 ]
 
 _cmavsdk_lib.mavsdk_offboard_is_active.restype = None
+
+_cmavsdk_lib.mavsdk_offboard_get_config.argtypes = [
+    ctypes.c_void_p,
+    ctypes.POINTER(ConfigCStruct),
+]
+
+_cmavsdk_lib.mavsdk_offboard_get_config.restype = None
+
+_cmavsdk_lib.mavsdk_offboard_set_config.argtypes = [
+    ctypes.c_void_p,
+    ConfigCStruct,
+]
+
+_cmavsdk_lib.mavsdk_offboard_set_config.restype = ctypes.c_int
 
 _cmavsdk_lib.mavsdk_offboard_set_attitude.argtypes = [
     ctypes.c_void_p,

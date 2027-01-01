@@ -523,6 +523,35 @@ public:
 
 
 
+
+    static std::unique_ptr<rpc::offboard::Config> translateToRpcConfig(const mavsdk::Offboard::Config &config)
+    {
+        auto rpc_obj = std::make_unique<rpc::offboard::Config>();
+
+
+            
+        rpc_obj->set_automatic_mode_switching(config.automatic_mode_switching);
+            
+        
+
+        return rpc_obj;
+    }
+
+    static mavsdk::Offboard::Config translateFromRpcConfig(const rpc::offboard::Config& config)
+    {
+        mavsdk::Offboard::Config obj;
+
+
+            
+        obj.automatic_mode_switching = config.automatic_mode_switching();
+            
+        
+        return obj;
+    }
+
+
+
+
     static rpc::offboard::OffboardResult::Result translateToRpcResult(const mavsdk::Offboard::Result& result)
     {
         switch (result) {
@@ -656,6 +685,63 @@ public:
             response->set_is_active(result);
              }
 
+
+        return grpc::Status::OK;
+    }
+
+    grpc::Status GetConfig(
+        grpc::ServerContext* /* context */,
+        const rpc::offboard::GetConfigRequest* /* request */,
+        rpc::offboard::GetConfigResponse* response) override
+    {
+        if (_lazy_plugin.maybe_plugin() == nullptr) {
+            
+            return grpc::Status::OK;
+        }
+
+        
+
+        auto result = _lazy_plugin.maybe_plugin()->get_config();
+
+        if (response != nullptr) {
+            
+            
+            response->set_allocated_config(translateToRpcConfig(result ).release());
+             }
+
+
+        return grpc::Status::OK;
+    }
+
+    grpc::Status SetConfig(
+        grpc::ServerContext* /* context */,
+        const rpc::offboard::SetConfigRequest* request,
+        rpc::offboard::SetConfigResponse* response) override
+    {
+        if (_lazy_plugin.maybe_plugin() == nullptr) {
+            
+            if (response != nullptr) {
+                auto result = mavsdk::Offboard::Result::NoSystem;
+                fillResponseWithResult(response, result);
+            }
+            
+            return grpc::Status::OK;
+        }
+
+        if (request == nullptr) {
+            LogWarn("SetConfig sent with a null request! Ignoring...");
+            return grpc::Status::OK;
+        }
+            
+        
+        auto result = _lazy_plugin.maybe_plugin()->set_config(translateFromRpcConfig(request->config()));
+        
+
+        
+        if (response != nullptr) {
+            fillResponseWithResult(response, result);
+        }
+        
 
         return grpc::Status::OK;
     }

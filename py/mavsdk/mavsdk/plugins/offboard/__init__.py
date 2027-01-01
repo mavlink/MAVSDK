@@ -32,6 +32,7 @@ from .offboard import PositionGlobalYaw
 from .offboard import VelocityBodyYawspeed
 from .offboard import VelocityNedYaw
 from .offboard import AccelerationNed
+from .offboard import Config
 
 # Define __all__ for explicit exports
 __all__ = [
@@ -47,4 +48,5 @@ __all__ = [
     "VelocityBodyYawspeed",
     "VelocityNedYaw",
     "AccelerationNed",
+    "Config",
 ]

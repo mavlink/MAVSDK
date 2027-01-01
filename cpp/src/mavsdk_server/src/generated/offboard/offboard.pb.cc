@@ -247,6 +247,49 @@ struct IsActiveRequestDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 IsActiveRequestDefaultTypeInternal _IsActiveRequest_default_instance_;
+              template <typename>
+PROTOBUF_CONSTEXPR GetConfigRequest::GetConfigRequest(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(_class_data_.base()){}
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase() {
+}
+#endif  // PROTOBUF_CUSTOM_VTABLE
+struct GetConfigRequestDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR GetConfigRequestDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~GetConfigRequestDefaultTypeInternal() {}
+  union {
+    GetConfigRequest _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 GetConfigRequestDefaultTypeInternal _GetConfigRequest_default_instance_;
+
+inline constexpr Config::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : automatic_mode_switching_{false},
+        _cached_size_{0} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR Config::Config(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct ConfigDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR ConfigDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~ConfigDefaultTypeInternal() {}
+  union {
+    Config _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 ConfigDefaultTypeInternal _Config_default_instance_;
 
 inline constexpr AttitudeRate::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
@@ -709,6 +752,56 @@ struct SetPositionGlobalRequestDefaultTypeInternal {
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 SetPositionGlobalRequestDefaultTypeInternal _SetPositionGlobalRequest_default_instance_;
 
+inline constexpr SetConfigResponse::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        offboard_result_{nullptr} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR SetConfigResponse::SetConfigResponse(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct SetConfigResponseDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR SetConfigResponseDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~SetConfigResponseDefaultTypeInternal() {}
+  union {
+    SetConfigResponse _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 SetConfigResponseDefaultTypeInternal _SetConfigResponse_default_instance_;
+
+inline constexpr SetConfigRequest::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        config_{nullptr} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR SetConfigRequest::SetConfigRequest(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct SetConfigRequestDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR SetConfigRequestDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~SetConfigRequestDefaultTypeInternal() {}
+  union {
+    SetConfigRequest _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 SetConfigRequestDefaultTypeInternal _SetConfigRequest_default_instance_;
+
 inline constexpr SetAttitudeResponse::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
       : _cached_size_{0},
@@ -884,6 +977,31 @@ struct SetAccelerationNedRequestDefaultTypeInternal {
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 SetAccelerationNedRequestDefaultTypeInternal _SetAccelerationNedRequest_default_instance_;
 
+inline constexpr GetConfigResponse::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        config_{nullptr} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR GetConfigResponse::GetConfigResponse(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct GetConfigResponseDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR GetConfigResponseDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~GetConfigResponseDefaultTypeInternal() {}
+  union {
+    GetConfigResponse _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 GetConfigResponseDefaultTypeInternal _GetConfigResponse_default_instance_;
+
 inline constexpr ActuatorControl::Impl_::Impl_(
     ::_pbi::ConstantInitialized) noexcept
       : groups_{},
@@ -995,6 +1113,44 @@ const ::uint32_t
         ~0u,  // no _split_
         ~0u,  // no sizeof(Split)
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::IsActiveResponse, _impl_.is_active_),
+        ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::GetConfigRequest, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::GetConfigResponse, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::GetConfigResponse, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::GetConfigResponse, _impl_.config_),
+        0,
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::SetConfigRequest, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::SetConfigRequest, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::SetConfigRequest, _impl_.config_),
+        0,
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::SetConfigResponse, _impl_._has_bits_),
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::SetConfigResponse, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::SetConfigResponse, _impl_.offboard_result_),
+        0,
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::SetAttitudeRequest, _impl_._has_bits_),
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::SetAttitudeRequest, _internal_metadata_),
         ~0u,  // no _extensions_
@@ -1304,6 +1460,15 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::AccelerationNed, _impl_.east_m_s2_),
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::AccelerationNed, _impl_.down_m_s2_),
         ~0u,  // no _has_bits_
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::Config, _internal_metadata_),
+        ~0u,  // no _extensions_
+        ~0u,  // no _oneof_case_
+        ~0u,  // no _weak_field_map_
+        ~0u,  // no _inlined_string_donated_
+        ~0u,  // no _split_
+        ~0u,  // no sizeof(Split)
+        PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::Config, _impl_.automatic_mode_switching_),
+        ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::mavsdk::rpc::offboard::OffboardResult, _internal_metadata_),
         ~0u,  // no _extensions_
         ~0u,  // no _oneof_case_
@@ -1323,36 +1488,41 @@ static const ::_pbi::MigrationSchema
         {26, 35, -1, sizeof(::mavsdk::rpc::offboard::StopResponse)},
         {36, -1, -1, sizeof(::mavsdk::rpc::offboard::IsActiveRequest)},
         {44, -1, -1, sizeof(::mavsdk::rpc::offboard::IsActiveResponse)},
-        {53, 62, -1, sizeof(::mavsdk::rpc::offboard::SetAttitudeRequest)},
-        {63, 72, -1, sizeof(::mavsdk::rpc::offboard::SetAttitudeResponse)},
-        {73, 82, -1, sizeof(::mavsdk::rpc::offboard::SetActuatorControlRequest)},
-        {83, 92, -1, sizeof(::mavsdk::rpc::offboard::SetActuatorControlResponse)},
-        {93, 102, -1, sizeof(::mavsdk::rpc::offboard::SetAttitudeRateRequest)},
-        {103, 112, -1, sizeof(::mavsdk::rpc::offboard::SetAttitudeRateResponse)},
-        {113, 122, -1, sizeof(::mavsdk::rpc::offboard::SetPositionNedRequest)},
-        {123, 132, -1, sizeof(::mavsdk::rpc::offboard::SetPositionNedResponse)},
-        {133, 142, -1, sizeof(::mavsdk::rpc::offboard::SetPositionGlobalRequest)},
-        {143, 152, -1, sizeof(::mavsdk::rpc::offboard::SetPositionGlobalResponse)},
-        {153, 162, -1, sizeof(::mavsdk::rpc::offboard::SetVelocityBodyRequest)},
-        {163, 172, -1, sizeof(::mavsdk::rpc::offboard::SetVelocityBodyResponse)},
-        {173, 182, -1, sizeof(::mavsdk::rpc::offboard::SetVelocityNedRequest)},
-        {183, 192, -1, sizeof(::mavsdk::rpc::offboard::SetVelocityNedResponse)},
-        {193, 203, -1, sizeof(::mavsdk::rpc::offboard::SetPositionVelocityNedRequest)},
-        {205, 216, -1, sizeof(::mavsdk::rpc::offboard::SetPositionVelocityAccelerationNedRequest)},
-        {219, 228, -1, sizeof(::mavsdk::rpc::offboard::SetPositionVelocityNedResponse)},
-        {229, 238, -1, sizeof(::mavsdk::rpc::offboard::SetPositionVelocityAccelerationNedResponse)},
-        {239, 248, -1, sizeof(::mavsdk::rpc::offboard::SetAccelerationNedRequest)},
-        {249, 258, -1, sizeof(::mavsdk::rpc::offboard::SetAccelerationNedResponse)},
-        {259, -1, -1, sizeof(::mavsdk::rpc::offboard::Attitude)},
-        {271, -1, -1, sizeof(::mavsdk::rpc::offboard::ActuatorControlGroup)},
-        {280, -1, -1, sizeof(::mavsdk::rpc::offboard::ActuatorControl)},
-        {289, -1, -1, sizeof(::mavsdk::rpc::offboard::AttitudeRate)},
-        {301, -1, -1, sizeof(::mavsdk::rpc::offboard::PositionNedYaw)},
-        {313, -1, -1, sizeof(::mavsdk::rpc::offboard::PositionGlobalYaw)},
-        {326, -1, -1, sizeof(::mavsdk::rpc::offboard::VelocityBodyYawspeed)},
-        {338, -1, -1, sizeof(::mavsdk::rpc::offboard::VelocityNedYaw)},
-        {350, -1, -1, sizeof(::mavsdk::rpc::offboard::AccelerationNed)},
-        {361, -1, -1, sizeof(::mavsdk::rpc::offboard::OffboardResult)},
+        {53, -1, -1, sizeof(::mavsdk::rpc::offboard::GetConfigRequest)},
+        {61, 70, -1, sizeof(::mavsdk::rpc::offboard::GetConfigResponse)},
+        {71, 80, -1, sizeof(::mavsdk::rpc::offboard::SetConfigRequest)},
+        {81, 90, -1, sizeof(::mavsdk::rpc::offboard::SetConfigResponse)},
+        {91, 100, -1, sizeof(::mavsdk::rpc::offboard::SetAttitudeRequest)},
+        {101, 110, -1, sizeof(::mavsdk::rpc::offboard::SetAttitudeResponse)},
+        {111, 120, -1, sizeof(::mavsdk::rpc::offboard::SetActuatorControlRequest)},
+        {121, 130, -1, sizeof(::mavsdk::rpc::offboard::SetActuatorControlResponse)},
+        {131, 140, -1, sizeof(::mavsdk::rpc::offboard::SetAttitudeRateRequest)},
+        {141, 150, -1, sizeof(::mavsdk::rpc::offboard::SetAttitudeRateResponse)},
+        {151, 160, -1, sizeof(::mavsdk::rpc::offboard::SetPositionNedRequest)},
+        {161, 170, -1, sizeof(::mavsdk::rpc::offboard::SetPositionNedResponse)},
+        {171, 180, -1, sizeof(::mavsdk::rpc::offboard::SetPositionGlobalRequest)},
+        {181, 190, -1, sizeof(::mavsdk::rpc::offboard::SetPositionGlobalResponse)},
+        {191, 200, -1, sizeof(::mavsdk::rpc::offboard::SetVelocityBodyRequest)},
+        {201, 210, -1, sizeof(::mavsdk::rpc::offboard::SetVelocityBodyResponse)},
+        {211, 220, -1, sizeof(::mavsdk::rpc::offboard::SetVelocityNedRequest)},
+        {221, 230, -1, sizeof(::mavsdk::rpc::offboard::SetVelocityNedResponse)},
+        {231, 241, -1, sizeof(::mavsdk::rpc::offboard::SetPositionVelocityNedRequest)},
+        {243, 254, -1, sizeof(::mavsdk::rpc::offboard::SetPositionVelocityAccelerationNedRequest)},
+        {257, 266, -1, sizeof(::mavsdk::rpc::offboard::SetPositionVelocityNedResponse)},
+        {267, 276, -1, sizeof(::mavsdk::rpc::offboard::SetPositionVelocityAccelerationNedResponse)},
+        {277, 286, -1, sizeof(::mavsdk::rpc::offboard::SetAccelerationNedRequest)},
+        {287, 296, -1, sizeof(::mavsdk::rpc::offboard::SetAccelerationNedResponse)},
+        {297, -1, -1, sizeof(::mavsdk::rpc::offboard::Attitude)},
+        {309, -1, -1, sizeof(::mavsdk::rpc::offboard::ActuatorControlGroup)},
+        {318, -1, -1, sizeof(::mavsdk::rpc::offboard::ActuatorControl)},
+        {327, -1, -1, sizeof(::mavsdk::rpc::offboard::AttitudeRate)},
+        {339, -1, -1, sizeof(::mavsdk::rpc::offboard::PositionNedYaw)},
+        {351, -1, -1, sizeof(::mavsdk::rpc::offboard::PositionGlobalYaw)},
+        {364, -1, -1, sizeof(::mavsdk::rpc::offboard::VelocityBodyYawspeed)},
+        {376, -1, -1, sizeof(::mavsdk::rpc::offboard::VelocityNedYaw)},
+        {388, -1, -1, sizeof(::mavsdk::rpc::offboard::AccelerationNed)},
+        {399, -1, -1, sizeof(::mavsdk::rpc::offboard::Config)},
+        {408, -1, -1, sizeof(::mavsdk::rpc::offboard::OffboardResult)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::offboard::_StartRequest_default_instance_._instance,
@@ -1361,6 +1531,10 @@ static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::offboard::_StopResponse_default_instance_._instance,
     &::mavsdk::rpc::offboard::_IsActiveRequest_default_instance_._instance,
     &::mavsdk::rpc::offboard::_IsActiveResponse_default_instance_._instance,
+    &::mavsdk::rpc::offboard::_GetConfigRequest_default_instance_._instance,
+    &::mavsdk::rpc::offboard::_GetConfigResponse_default_instance_._instance,
+    &::mavsdk::rpc::offboard::_SetConfigRequest_default_instance_._instance,
+    &::mavsdk::rpc::offboard::_SetConfigResponse_default_instance_._instance,
     &::mavsdk::rpc::offboard::_SetAttitudeRequest_default_instance_._instance,
     &::mavsdk::rpc::offboard::_SetAttitudeResponse_default_instance_._instance,
     &::mavsdk::rpc::offboard::_SetActuatorControlRequest_default_instance_._instance,
@@ -1390,6 +1564,7 @@ static const ::_pb::Message* const file_default_instances[] = {
     &::mavsdk::rpc::offboard::_VelocityBodyYawspeed_default_instance_._instance,
     &::mavsdk::rpc::offboard::_VelocityNedYaw_default_instance_._instance,
     &::mavsdk::rpc::offboard::_AccelerationNed_default_instance_._instance,
+    &::mavsdk::rpc::offboard::_Config_default_instance_._instance,
     &::mavsdk::rpc::offboard::_OffboardResult_default_instance_._instance,
 };
 const char descriptor_table_protodef_offboard_2foffboard_2eproto[] ABSL_ATTRIBUTE_SECTION_VARIABLE(
@@ -1401,128 +1576,140 @@ const char descriptor_table_protodef_offboard_2foffboard_2eproto[] ABSL_ATTRIBUT
     "ult\"\r\n\013StopRequest\"L\n\014StopResponse\022<\n\017of"
     "fboard_result\030\001 \001(\0132#.mavsdk.rpc.offboar"
     "d.OffboardResult\"\021\n\017IsActiveRequest\"%\n\020I"
-    "sActiveResponse\022\021\n\tis_active\030\001 \001(\010\"E\n\022Se"
-    "tAttitudeRequest\022/\n\010attitude\030\001 \001(\0132\035.mav"
-    "sdk.rpc.offboard.Attitude\"S\n\023SetAttitude"
-    "Response\022<\n\017offboard_result\030\001 \001(\0132#.mavs"
-    "dk.rpc.offboard.OffboardResult\"[\n\031SetAct"
-    "uatorControlRequest\022>\n\020actuator_control\030"
-    "\001 \001(\0132$.mavsdk.rpc.offboard.ActuatorCont"
-    "rol\"Z\n\032SetActuatorControlResponse\022<\n\017off"
-    "board_result\030\001 \001(\0132#.mavsdk.rpc.offboard"
-    ".OffboardResult\"R\n\026SetAttitudeRateReques"
-    "t\0228\n\rattitude_rate\030\001 \001(\0132!.mavsdk.rpc.of"
-    "fboard.AttitudeRate\"W\n\027SetAttitudeRateRe"
+    "sActiveResponse\022\021\n\tis_active\030\001 \001(\010\"\022\n\020Ge"
+    "tConfigRequest\"@\n\021GetConfigResponse\022+\n\006c"
+    "onfig\030\001 \001(\0132\033.mavsdk.rpc.offboard.Config"
+    "\"\?\n\020SetConfigRequest\022+\n\006config\030\001 \001(\0132\033.m"
+    "avsdk.rpc.offboard.Config\"Q\n\021SetConfigRe"
     "sponse\022<\n\017offboard_result\030\001 \001(\0132#.mavsdk"
-    ".rpc.offboard.OffboardResult\"V\n\025SetPosit"
-    "ionNedRequest\022=\n\020position_ned_yaw\030\001 \001(\0132"
-    "#.mavsdk.rpc.offboard.PositionNedYaw\"V\n\026"
-    "SetPositionNedResponse\022<\n\017offboard_resul"
-    "t\030\001 \001(\0132#.mavsdk.rpc.offboard.OffboardRe"
-    "sult\"_\n\030SetPositionGlobalRequest\022C\n\023posi"
-    "tion_global_yaw\030\001 \001(\0132&.mavsdk.rpc.offbo"
-    "ard.PositionGlobalYaw\"Y\n\031SetPositionGlob"
-    "alResponse\022<\n\017offboard_result\030\001 \001(\0132#.ma"
-    "vsdk.rpc.offboard.OffboardResult\"c\n\026SetV"
-    "elocityBodyRequest\022I\n\026velocity_body_yaws"
-    "peed\030\001 \001(\0132).mavsdk.rpc.offboard.Velocit"
-    "yBodyYawspeed\"W\n\027SetVelocityBodyResponse"
+    ".rpc.offboard.OffboardResult\"E\n\022SetAttit"
+    "udeRequest\022/\n\010attitude\030\001 \001(\0132\035.mavsdk.rp"
+    "c.offboard.Attitude\"S\n\023SetAttitudeRespon"
+    "se\022<\n\017offboard_result\030\001 \001(\0132#.mavsdk.rpc"
+    ".offboard.OffboardResult\"[\n\031SetActuatorC"
+    "ontrolRequest\022>\n\020actuator_control\030\001 \001(\0132"
+    "$.mavsdk.rpc.offboard.ActuatorControl\"Z\n"
+    "\032SetActuatorControlResponse\022<\n\017offboard_"
+    "result\030\001 \001(\0132#.mavsdk.rpc.offboard.Offbo"
+    "ardResult\"R\n\026SetAttitudeRateRequest\0228\n\ra"
+    "ttitude_rate\030\001 \001(\0132!.mavsdk.rpc.offboard"
+    ".AttitudeRate\"W\n\027SetAttitudeRateResponse"
     "\022<\n\017offboard_result\030\001 \001(\0132#.mavsdk.rpc.o"
-    "ffboard.OffboardResult\"V\n\025SetVelocityNed"
-    "Request\022=\n\020velocity_ned_yaw\030\001 \001(\0132#.mavs"
-    "dk.rpc.offboard.VelocityNedYaw\"V\n\026SetVel"
-    "ocityNedResponse\022<\n\017offboard_result\030\001 \001("
-    "\0132#.mavsdk.rpc.offboard.OffboardResult\"\235"
-    "\001\n\035SetPositionVelocityNedRequest\022=\n\020posi"
-    "tion_ned_yaw\030\001 \001(\0132#.mavsdk.rpc.offboard"
-    ".PositionNedYaw\022=\n\020velocity_ned_yaw\030\002 \001("
-    "\0132#.mavsdk.rpc.offboard.VelocityNedYaw\"\351"
-    "\001\n)SetPositionVelocityAccelerationNedReq"
-    "uest\022=\n\020position_ned_yaw\030\001 \001(\0132#.mavsdk."
-    "rpc.offboard.PositionNedYaw\022=\n\020velocity_"
-    "ned_yaw\030\002 \001(\0132#.mavsdk.rpc.offboard.Velo"
-    "cityNedYaw\022>\n\020acceleration_ned\030\003 \001(\0132$.m"
-    "avsdk.rpc.offboard.AccelerationNed\"^\n\036Se"
-    "tPositionVelocityNedResponse\022<\n\017offboard"
-    "_result\030\001 \001(\0132#.mavsdk.rpc.offboard.Offb"
-    "oardResult\"j\n*SetPositionVelocityAcceler"
-    "ationNedResponse\022<\n\017offboard_result\030\001 \001("
-    "\0132#.mavsdk.rpc.offboard.OffboardResult\"["
-    "\n\031SetAccelerationNedRequest\022>\n\020accelerat"
-    "ion_ned\030\001 \001(\0132$.mavsdk.rpc.offboard.Acce"
-    "lerationNed\"Z\n\032SetAccelerationNedRespons"
-    "e\022<\n\017offboard_result\030\001 \001(\0132#.mavsdk.rpc."
-    "offboard.OffboardResult\"V\n\010Attitude\022\020\n\010r"
-    "oll_deg\030\001 \001(\002\022\021\n\tpitch_deg\030\002 \001(\002\022\017\n\007yaw_"
-    "deg\030\003 \001(\002\022\024\n\014thrust_value\030\004 \001(\002\"(\n\024Actua"
-    "torControlGroup\022\020\n\010controls\030\001 \003(\002\"L\n\017Act"
-    "uatorControl\0229\n\006groups\030\001 \003(\0132).mavsdk.rp"
-    "c.offboard.ActuatorControlGroup\"`\n\014Attit"
-    "udeRate\022\022\n\nroll_deg_s\030\001 \001(\002\022\023\n\013pitch_deg"
-    "_s\030\002 \001(\002\022\021\n\tyaw_deg_s\030\003 \001(\002\022\024\n\014thrust_va"
-    "lue\030\004 \001(\002\"R\n\016PositionNedYaw\022\017\n\007north_m\030\001"
-    " \001(\002\022\016\n\006east_m\030\002 \001(\002\022\016\n\006down_m\030\003 \001(\002\022\017\n\007"
-    "yaw_deg\030\004 \001(\002\"\374\001\n\021PositionGlobalYaw\022\017\n\007l"
-    "at_deg\030\001 \001(\001\022\017\n\007lon_deg\030\002 \001(\001\022\r\n\005alt_m\030\003"
-    " \001(\002\022\017\n\007yaw_deg\030\004 \001(\002\022J\n\raltitude_type\030\005"
-    " \001(\01623.mavsdk.rpc.offboard.PositionGloba"
-    "lYaw.AltitudeType\"Y\n\014AltitudeType\022\032\n\026ALT"
-    "ITUDE_TYPE_REL_HOME\020\000\022\026\n\022ALTITUDE_TYPE_A"
-    "MSL\020\001\022\025\n\021ALTITUDE_TYPE_AGL\020\002\"h\n\024Velocity"
-    "BodyYawspeed\022\023\n\013forward_m_s\030\001 \001(\002\022\021\n\trig"
-    "ht_m_s\030\002 \001(\002\022\020\n\010down_m_s\030\003 \001(\002\022\026\n\016yawspe"
-    "ed_deg_s\030\004 \001(\002\"X\n\016VelocityNedYaw\022\021\n\tnort"
-    "h_m_s\030\001 \001(\002\022\020\n\010east_m_s\030\002 \001(\002\022\020\n\010down_m_"
-    "s\030\003 \001(\002\022\017\n\007yaw_deg\030\004 \001(\002\"K\n\017Acceleration"
-    "Ned\022\022\n\nnorth_m_s2\030\001 \001(\002\022\021\n\teast_m_s2\030\002 \001"
-    "(\002\022\021\n\tdown_m_s2\030\003 \001(\002\"\265\002\n\016OffboardResult"
-    "\022:\n\006result\030\001 \001(\0162*.mavsdk.rpc.offboard.O"
-    "ffboardResult.Result\022\022\n\nresult_str\030\002 \001(\t"
-    "\"\322\001\n\006Result\022\022\n\016RESULT_UNKNOWN\020\000\022\022\n\016RESUL"
-    "T_SUCCESS\020\001\022\024\n\020RESULT_NO_SYSTEM\020\002\022\033\n\027RES"
-    "ULT_CONNECTION_ERROR\020\003\022\017\n\013RESULT_BUSY\020\004\022"
-    "\031\n\025RESULT_COMMAND_DENIED\020\005\022\022\n\016RESULT_TIM"
-    "EOUT\020\006\022\032\n\026RESULT_NO_SETPOINT_SET\020\007\022\021\n\rRE"
-    "SULT_FAILED\020\0102\357\013\n\017OffboardService\022P\n\005Sta"
-    "rt\022!.mavsdk.rpc.offboard.StartRequest\032\"."
-    "mavsdk.rpc.offboard.StartResponse\"\000\022M\n\004S"
-    "top\022 .mavsdk.rpc.offboard.StopRequest\032!."
-    "mavsdk.rpc.offboard.StopResponse\"\000\022]\n\010Is"
-    "Active\022$.mavsdk.rpc.offboard.IsActiveReq"
-    "uest\032%.mavsdk.rpc.offboard.IsActiveRespo"
-    "nse\"\004\200\265\030\001\022f\n\013SetAttitude\022\'.mavsdk.rpc.of"
-    "fboard.SetAttitudeRequest\032(.mavsdk.rpc.o"
-    "ffboard.SetAttitudeResponse\"\004\200\265\030\001\022{\n\022Set"
-    "ActuatorControl\022..mavsdk.rpc.offboard.Se"
-    "tActuatorControlRequest\032/.mavsdk.rpc.off"
-    "board.SetActuatorControlResponse\"\004\200\265\030\001\022r"
-    "\n\017SetAttitudeRate\022+.mavsdk.rpc.offboard."
-    "SetAttitudeRateRequest\032,.mavsdk.rpc.offb"
-    "oard.SetAttitudeRateResponse\"\004\200\265\030\001\022o\n\016Se"
-    "tPositionNed\022*.mavsdk.rpc.offboard.SetPo"
-    "sitionNedRequest\032+.mavsdk.rpc.offboard.S"
-    "etPositionNedResponse\"\004\200\265\030\001\022x\n\021SetPositi"
-    "onGlobal\022-.mavsdk.rpc.offboard.SetPositi"
-    "onGlobalRequest\032..mavsdk.rpc.offboard.Se"
-    "tPositionGlobalResponse\"\004\200\265\030\001\022r\n\017SetVelo"
-    "cityBody\022+.mavsdk.rpc.offboard.SetVeloci"
-    "tyBodyRequest\032,.mavsdk.rpc.offboard.SetV"
-    "elocityBodyResponse\"\004\200\265\030\001\022o\n\016SetVelocity"
-    "Ned\022*.mavsdk.rpc.offboard.SetVelocityNed"
-    "Request\032+.mavsdk.rpc.offboard.SetVelocit"
-    "yNedResponse\"\004\200\265\030\001\022\207\001\n\026SetPositionVeloci"
-    "tyNed\0222.mavsdk.rpc.offboard.SetPositionV"
-    "elocityNedRequest\0323.mavsdk.rpc.offboard."
-    "SetPositionVelocityNedResponse\"\004\200\265\030\001\022\253\001\n"
-    "\"SetPositionVelocityAccelerationNed\022>.ma"
-    "vsdk.rpc.offboard.SetPositionVelocityAcc"
-    "elerationNedRequest\032\?.mavsdk.rpc.offboar"
-    "d.SetPositionVelocityAccelerationNedResp"
-    "onse\"\004\200\265\030\001\022{\n\022SetAccelerationNed\022..mavsd"
-    "k.rpc.offboard.SetAccelerationNedRequest"
-    "\032/.mavsdk.rpc.offboard.SetAccelerationNe"
-    "dResponse\"\004\200\265\030\001B#\n\022io.mavsdk.offboardB\rO"
-    "ffboardProtob\006proto3"
+    "ffboard.OffboardResult\"V\n\025SetPositionNed"
+    "Request\022=\n\020position_ned_yaw\030\001 \001(\0132#.mavs"
+    "dk.rpc.offboard.PositionNedYaw\"V\n\026SetPos"
+    "itionNedResponse\022<\n\017offboard_result\030\001 \001("
+    "\0132#.mavsdk.rpc.offboard.OffboardResult\"_"
+    "\n\030SetPositionGlobalRequest\022C\n\023position_g"
+    "lobal_yaw\030\001 \001(\0132&.mavsdk.rpc.offboard.Po"
+    "sitionGlobalYaw\"Y\n\031SetPositionGlobalResp"
+    "onse\022<\n\017offboard_result\030\001 \001(\0132#.mavsdk.r"
+    "pc.offboard.OffboardResult\"c\n\026SetVelocit"
+    "yBodyRequest\022I\n\026velocity_body_yawspeed\030\001"
+    " \001(\0132).mavsdk.rpc.offboard.VelocityBodyY"
+    "awspeed\"W\n\027SetVelocityBodyResponse\022<\n\017of"
+    "fboard_result\030\001 \001(\0132#.mavsdk.rpc.offboar"
+    "d.OffboardResult\"V\n\025SetVelocityNedReques"
+    "t\022=\n\020velocity_ned_yaw\030\001 \001(\0132#.mavsdk.rpc"
+    ".offboard.VelocityNedYaw\"V\n\026SetVelocityN"
+    "edResponse\022<\n\017offboard_result\030\001 \001(\0132#.ma"
+    "vsdk.rpc.offboard.OffboardResult\"\235\001\n\035Set"
+    "PositionVelocityNedRequest\022=\n\020position_n"
+    "ed_yaw\030\001 \001(\0132#.mavsdk.rpc.offboard.Posit"
+    "ionNedYaw\022=\n\020velocity_ned_yaw\030\002 \001(\0132#.ma"
+    "vsdk.rpc.offboard.VelocityNedYaw\"\351\001\n)Set"
+    "PositionVelocityAccelerationNedRequest\022="
+    "\n\020position_ned_yaw\030\001 \001(\0132#.mavsdk.rpc.of"
+    "fboard.PositionNedYaw\022=\n\020velocity_ned_ya"
+    "w\030\002 \001(\0132#.mavsdk.rpc.offboard.VelocityNe"
+    "dYaw\022>\n\020acceleration_ned\030\003 \001(\0132$.mavsdk."
+    "rpc.offboard.AccelerationNed\"^\n\036SetPosit"
+    "ionVelocityNedResponse\022<\n\017offboard_resul"
+    "t\030\001 \001(\0132#.mavsdk.rpc.offboard.OffboardRe"
+    "sult\"j\n*SetPositionVelocityAccelerationN"
+    "edResponse\022<\n\017offboard_result\030\001 \001(\0132#.ma"
+    "vsdk.rpc.offboard.OffboardResult\"[\n\031SetA"
+    "ccelerationNedRequest\022>\n\020acceleration_ne"
+    "d\030\001 \001(\0132$.mavsdk.rpc.offboard.Accelerati"
+    "onNed\"Z\n\032SetAccelerationNedResponse\022<\n\017o"
+    "ffboard_result\030\001 \001(\0132#.mavsdk.rpc.offboa"
+    "rd.OffboardResult\"V\n\010Attitude\022\020\n\010roll_de"
+    "g\030\001 \001(\002\022\021\n\tpitch_deg\030\002 \001(\002\022\017\n\007yaw_deg\030\003 "
+    "\001(\002\022\024\n\014thrust_value\030\004 \001(\002\"(\n\024ActuatorCon"
+    "trolGroup\022\020\n\010controls\030\001 \003(\002\"L\n\017ActuatorC"
+    "ontrol\0229\n\006groups\030\001 \003(\0132).mavsdk.rpc.offb"
+    "oard.ActuatorControlGroup\"`\n\014AttitudeRat"
+    "e\022\022\n\nroll_deg_s\030\001 \001(\002\022\023\n\013pitch_deg_s\030\002 \001"
+    "(\002\022\021\n\tyaw_deg_s\030\003 \001(\002\022\024\n\014thrust_value\030\004 "
+    "\001(\002\"R\n\016PositionNedYaw\022\017\n\007north_m\030\001 \001(\002\022\016"
+    "\n\006east_m\030\002 \001(\002\022\016\n\006down_m\030\003 \001(\002\022\017\n\007yaw_de"
+    "g\030\004 \001(\002\"\374\001\n\021PositionGlobalYaw\022\017\n\007lat_deg"
+    "\030\001 \001(\001\022\017\n\007lon_deg\030\002 \001(\001\022\r\n\005alt_m\030\003 \001(\002\022\017"
+    "\n\007yaw_deg\030\004 \001(\002\022J\n\raltitude_type\030\005 \001(\01623"
+    ".mavsdk.rpc.offboard.PositionGlobalYaw.A"
+    "ltitudeType\"Y\n\014AltitudeType\022\032\n\026ALTITUDE_"
+    "TYPE_REL_HOME\020\000\022\026\n\022ALTITUDE_TYPE_AMSL\020\001\022"
+    "\025\n\021ALTITUDE_TYPE_AGL\020\002\"h\n\024VelocityBodyYa"
+    "wspeed\022\023\n\013forward_m_s\030\001 \001(\002\022\021\n\tright_m_s"
+    "\030\002 \001(\002\022\020\n\010down_m_s\030\003 \001(\002\022\026\n\016yawspeed_deg"
+    "_s\030\004 \001(\002\"X\n\016VelocityNedYaw\022\021\n\tnorth_m_s\030"
+    "\001 \001(\002\022\020\n\010east_m_s\030\002 \001(\002\022\020\n\010down_m_s\030\003 \001("
+    "\002\022\017\n\007yaw_deg\030\004 \001(\002\"K\n\017AccelerationNed\022\022\n"
+    "\nnorth_m_s2\030\001 \001(\002\022\021\n\teast_m_s2\030\002 \001(\002\022\021\n\t"
+    "down_m_s2\030\003 \001(\002\"4\n\006Config\022*\n\030automatic_m"
+    "ode_switching\030\001 \001(\010B\010\202\265\030\004true\"\265\002\n\016Offboa"
+    "rdResult\022:\n\006result\030\001 \001(\0162*.mavsdk.rpc.of"
+    "fboard.OffboardResult.Result\022\022\n\nresult_s"
+    "tr\030\002 \001(\t\"\322\001\n\006Result\022\022\n\016RESULT_UNKNOWN\020\000\022"
+    "\022\n\016RESULT_SUCCESS\020\001\022\024\n\020RESULT_NO_SYSTEM\020"
+    "\002\022\033\n\027RESULT_CONNECTION_ERROR\020\003\022\017\n\013RESULT"
+    "_BUSY\020\004\022\031\n\025RESULT_COMMAND_DENIED\020\005\022\022\n\016RE"
+    "SULT_TIMEOUT\020\006\022\032\n\026RESULT_NO_SETPOINT_SET"
+    "\020\007\022\021\n\rRESULT_FAILED\020\0102\263\r\n\017OffboardServic"
+    "e\022P\n\005Start\022!.mavsdk.rpc.offboard.StartRe"
+    "quest\032\".mavsdk.rpc.offboard.StartRespons"
+    "e\"\000\022M\n\004Stop\022 .mavsdk.rpc.offboard.StopRe"
+    "quest\032!.mavsdk.rpc.offboard.StopResponse"
+    "\"\000\022]\n\010IsActive\022$.mavsdk.rpc.offboard.IsA"
+    "ctiveRequest\032%.mavsdk.rpc.offboard.IsAct"
+    "iveResponse\"\004\200\265\030\001\022`\n\tGetConfig\022%.mavsdk."
+    "rpc.offboard.GetConfigRequest\032&.mavsdk.r"
+    "pc.offboard.GetConfigResponse\"\004\200\265\030\001\022`\n\tS"
+    "etConfig\022%.mavsdk.rpc.offboard.SetConfig"
+    "Request\032&.mavsdk.rpc.offboard.SetConfigR"
+    "esponse\"\004\200\265\030\001\022f\n\013SetAttitude\022\'.mavsdk.rp"
+    "c.offboard.SetAttitudeRequest\032(.mavsdk.r"
+    "pc.offboard.SetAttitudeResponse\"\004\200\265\030\001\022{\n"
+    "\022SetActuatorControl\022..mavsdk.rpc.offboar"
+    "d.SetActuatorControlRequest\032/.mavsdk.rpc"
+    ".offboard.SetActuatorControlResponse\"\004\200\265"
+    "\030\001\022r\n\017SetAttitudeRate\022+.mavsdk.rpc.offbo"
+    "ard.SetAttitudeRateRequest\032,.mavsdk.rpc."
+    "offboard.SetAttitudeRateResponse\"\004\200\265\030\001\022o"
+    "\n\016SetPositionNed\022*.mavsdk.rpc.offboard.S"
+    "etPositionNedRequest\032+.mavsdk.rpc.offboa"
+    "rd.SetPositionNedResponse\"\004\200\265\030\001\022x\n\021SetPo"
+    "sitionGlobal\022-.mavsdk.rpc.offboard.SetPo"
+    "sitionGlobalRequest\032..mavsdk.rpc.offboar"
+    "d.SetPositionGlobalResponse\"\004\200\265\030\001\022r\n\017Set"
+    "VelocityBody\022+.mavsdk.rpc.offboard.SetVe"
+    "locityBodyRequest\032,.mavsdk.rpc.offboard."
+    "SetVelocityBodyResponse\"\004\200\265\030\001\022o\n\016SetVelo"
+    "cityNed\022*.mavsdk.rpc.offboard.SetVelocit"
+    "yNedRequest\032+.mavsdk.rpc.offboard.SetVel"
+    "ocityNedResponse\"\004\200\265\030\001\022\207\001\n\026SetPositionVe"
+    "locityNed\0222.mavsdk.rpc.offboard.SetPosit"
+    "ionVelocityNedRequest\0323.mavsdk.rpc.offbo"
+    "ard.SetPositionVelocityNedResponse\"\004\200\265\030\001"
+    "\022\253\001\n\"SetPositionVelocityAccelerationNed\022"
+    ">.mavsdk.rpc.offboard.SetPositionVelocit"
+    "yAccelerationNedRequest\032\?.mavsdk.rpc.off"
+    "board.SetPositionVelocityAccelerationNed"
+    "Response\"\004\200\265\030\001\022{\n\022SetAccelerationNed\022..m"
+    "avsdk.rpc.offboard.SetAccelerationNedReq"
+    "uest\032/.mavsdk.rpc.offboard.SetAccelerati"
+    "onNedResponse\"\004\200\265\030\001B#\n\022io.mavsdk.offboar"
+    "dB\rOffboardProtob\006proto3"
 };
 static const ::_pbi::DescriptorTable* const descriptor_table_offboard_2foffboard_2eproto_deps[1] =
     {
@@ -1532,13 +1719,13 @@ static ::absl::once_flag descriptor_table_offboard_2foffboard_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_offboard_2foffboard_2eproto = {
     false,
     false,
-    5140,
+    5624,
     descriptor_table_protodef_offboard_2foffboard_2eproto,
     "offboard/offboard.proto",
     &descriptor_table_offboard_2foffboard_2eproto_once,
     descriptor_table_offboard_2foffboard_2eproto_deps,
     1,
-    36,
+    41,
     schemas,
     file_default_instances,
     TableStruct_offboard_2foffboard_2eproto::offsets,
@@ -2609,6 +2796,859 @@ void IsActiveResponse::InternalSwap(IsActiveResponse* PROTOBUF_RESTRICT other) {
 }
 
 ::google::protobuf::Metadata IsActiveResponse::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class GetConfigRequest::_Internal {
+ public:
+};
+
+GetConfigRequest::GetConfigRequest(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.offboard.GetConfigRequest)
+}
+GetConfigRequest::GetConfigRequest(
+    ::google::protobuf::Arena* arena,
+    const GetConfigRequest& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::internal::ZeroFieldsBase(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::internal::ZeroFieldsBase(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GetConfigRequest* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.offboard.GetConfigRequest)
+}
+
+inline void* GetConfigRequest::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) GetConfigRequest(arena);
+}
+constexpr auto GetConfigRequest::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GetConfigRequest),
+                                            alignof(GetConfigRequest));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull GetConfigRequest::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_GetConfigRequest_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &GetConfigRequest::MergeImpl,
+        ::google::protobuf::internal::ZeroFieldsBase::GetNewImpl<GetConfigRequest>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &GetConfigRequest::SharedDtor,
+        ::google::protobuf::internal::ZeroFieldsBase::GetClearImpl<GetConfigRequest>(), &GetConfigRequest::ByteSizeLong,
+            &GetConfigRequest::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(GetConfigRequest, _impl_._cached_size_),
+        false,
+    },
+    &GetConfigRequest::kDescriptorMethods,
+    &descriptor_table_offboard_2foffboard_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* GetConfigRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 0, 0, 0, 2> GetConfigRequest::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    0, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967295,  // skipmap
+    offsetof(decltype(_table_), field_names),  // no field_entries
+    0,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::offboard::GetConfigRequest>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    {::_pbi::TcParser::MiniParse, {}},
+  }}, {{
+    65535, 65535
+  }},
+  // no field_entries, or aux_entries
+  {{
+  }},
+};
+
+
+
+
+
+
+
+
+::google::protobuf::Metadata GetConfigRequest::GetMetadata() const {
+  return ::google::protobuf::internal::ZeroFieldsBase::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class GetConfigResponse::_Internal {
+ public:
+  using HasBits =
+      decltype(std::declval<GetConfigResponse>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GetConfigResponse, _impl_._has_bits_);
+};
+
+GetConfigResponse::GetConfigResponse(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.offboard.GetConfigResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE GetConfigResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility, ::google::protobuf::Arena* arena,
+    const Impl_& from, const ::mavsdk::rpc::offboard::GetConfigResponse& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0} {}
+
+GetConfigResponse::GetConfigResponse(
+    ::google::protobuf::Arena* arena,
+    const GetConfigResponse& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  GetConfigResponse* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.config_ = (cached_has_bits & 0x00000001u) ? ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::offboard::Config>(
+                              arena, *from._impl_.config_)
+                        : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.offboard.GetConfigResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE GetConfigResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void GetConfigResponse::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.config_ = {};
+}
+GetConfigResponse::~GetConfigResponse() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.offboard.GetConfigResponse)
+  SharedDtor(*this);
+}
+inline void GetConfigResponse::SharedDtor(MessageLite& self) {
+  GetConfigResponse& this_ = static_cast<GetConfigResponse&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.config_;
+  this_._impl_.~Impl_();
+}
+
+inline void* GetConfigResponse::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) GetConfigResponse(arena);
+}
+constexpr auto GetConfigResponse::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GetConfigResponse),
+                                            alignof(GetConfigResponse));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull GetConfigResponse::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_GetConfigResponse_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &GetConfigResponse::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<GetConfigResponse>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &GetConfigResponse::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<GetConfigResponse>(), &GetConfigResponse::ByteSizeLong,
+            &GetConfigResponse::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(GetConfigResponse, _impl_._cached_size_),
+        false,
+    },
+    &GetConfigResponse::kDescriptorMethods,
+    &descriptor_table_offboard_2foffboard_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* GetConfigResponse::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 1, 0, 2> GetConfigResponse::_table_ = {
+  {
+    PROTOBUF_FIELD_OFFSET(GetConfigResponse, _impl_._has_bits_),
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    1,  // num_aux_entries
+    offsetof(decltype(_table_), aux_entries),
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::offboard::GetConfigResponse>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // .mavsdk.rpc.offboard.Config config = 1;
+    {::_pbi::TcParser::FastMtS1,
+     {10, 0, 0, PROTOBUF_FIELD_OFFSET(GetConfigResponse, _impl_.config_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // .mavsdk.rpc.offboard.Config config = 1;
+    {PROTOBUF_FIELD_OFFSET(GetConfigResponse, _impl_.config_), _Internal::kHasBitsOffset + 0, 0,
+    (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+  }}, {{
+    {::_pbi::TcParser::GetTable<::mavsdk::rpc::offboard::Config>()},
+  }}, {{
+  }},
+};
+
+PROTOBUF_NOINLINE void GetConfigResponse::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.offboard.GetConfigResponse)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(_impl_.config_ != nullptr);
+    _impl_.config_->Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* GetConfigResponse::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const GetConfigResponse& this_ = static_cast<const GetConfigResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* GetConfigResponse::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const GetConfigResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.offboard.GetConfigResponse)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          cached_has_bits = this_._impl_._has_bits_[0];
+          // .mavsdk.rpc.offboard.Config config = 1;
+          if (cached_has_bits & 0x00000001u) {
+            target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                1, *this_._impl_.config_, this_._impl_.config_->GetCachedSize(), target,
+                stream);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.offboard.GetConfigResponse)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t GetConfigResponse::ByteSizeLong(const MessageLite& base) {
+          const GetConfigResponse& this_ = static_cast<const GetConfigResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t GetConfigResponse::ByteSizeLong() const {
+          const GetConfigResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.offboard.GetConfigResponse)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // .mavsdk.rpc.offboard.Config config = 1;
+            cached_has_bits = this_._impl_._has_bits_[0];
+            if (cached_has_bits & 0x00000001u) {
+              total_size += 1 +
+                            ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.config_);
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void GetConfigResponse::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<GetConfigResponse*>(&to_msg);
+  auto& from = static_cast<const GetConfigResponse&>(from_msg);
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.offboard.GetConfigResponse)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(from._impl_.config_ != nullptr);
+    if (_this->_impl_.config_ == nullptr) {
+      _this->_impl_.config_ =
+          ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::offboard::Config>(arena, *from._impl_.config_);
+    } else {
+      _this->_impl_.config_->MergeFrom(*from._impl_.config_);
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void GetConfigResponse::CopyFrom(const GetConfigResponse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.offboard.GetConfigResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GetConfigResponse::InternalSwap(GetConfigResponse* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.config_, other->_impl_.config_);
+}
+
+::google::protobuf::Metadata GetConfigResponse::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class SetConfigRequest::_Internal {
+ public:
+  using HasBits =
+      decltype(std::declval<SetConfigRequest>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SetConfigRequest, _impl_._has_bits_);
+};
+
+SetConfigRequest::SetConfigRequest(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.offboard.SetConfigRequest)
+}
+inline PROTOBUF_NDEBUG_INLINE SetConfigRequest::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility, ::google::protobuf::Arena* arena,
+    const Impl_& from, const ::mavsdk::rpc::offboard::SetConfigRequest& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0} {}
+
+SetConfigRequest::SetConfigRequest(
+    ::google::protobuf::Arena* arena,
+    const SetConfigRequest& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SetConfigRequest* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.config_ = (cached_has_bits & 0x00000001u) ? ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::offboard::Config>(
+                              arena, *from._impl_.config_)
+                        : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.offboard.SetConfigRequest)
+}
+inline PROTOBUF_NDEBUG_INLINE SetConfigRequest::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void SetConfigRequest::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.config_ = {};
+}
+SetConfigRequest::~SetConfigRequest() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.offboard.SetConfigRequest)
+  SharedDtor(*this);
+}
+inline void SetConfigRequest::SharedDtor(MessageLite& self) {
+  SetConfigRequest& this_ = static_cast<SetConfigRequest&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.config_;
+  this_._impl_.~Impl_();
+}
+
+inline void* SetConfigRequest::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) SetConfigRequest(arena);
+}
+constexpr auto SetConfigRequest::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(SetConfigRequest),
+                                            alignof(SetConfigRequest));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull SetConfigRequest::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_SetConfigRequest_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &SetConfigRequest::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<SetConfigRequest>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &SetConfigRequest::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<SetConfigRequest>(), &SetConfigRequest::ByteSizeLong,
+            &SetConfigRequest::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(SetConfigRequest, _impl_._cached_size_),
+        false,
+    },
+    &SetConfigRequest::kDescriptorMethods,
+    &descriptor_table_offboard_2foffboard_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* SetConfigRequest::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 1, 0, 2> SetConfigRequest::_table_ = {
+  {
+    PROTOBUF_FIELD_OFFSET(SetConfigRequest, _impl_._has_bits_),
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    1,  // num_aux_entries
+    offsetof(decltype(_table_), aux_entries),
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::offboard::SetConfigRequest>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // .mavsdk.rpc.offboard.Config config = 1;
+    {::_pbi::TcParser::FastMtS1,
+     {10, 0, 0, PROTOBUF_FIELD_OFFSET(SetConfigRequest, _impl_.config_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // .mavsdk.rpc.offboard.Config config = 1;
+    {PROTOBUF_FIELD_OFFSET(SetConfigRequest, _impl_.config_), _Internal::kHasBitsOffset + 0, 0,
+    (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+  }}, {{
+    {::_pbi::TcParser::GetTable<::mavsdk::rpc::offboard::Config>()},
+  }}, {{
+  }},
+};
+
+PROTOBUF_NOINLINE void SetConfigRequest::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.offboard.SetConfigRequest)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(_impl_.config_ != nullptr);
+    _impl_.config_->Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* SetConfigRequest::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const SetConfigRequest& this_ = static_cast<const SetConfigRequest&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* SetConfigRequest::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const SetConfigRequest& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.offboard.SetConfigRequest)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          cached_has_bits = this_._impl_._has_bits_[0];
+          // .mavsdk.rpc.offboard.Config config = 1;
+          if (cached_has_bits & 0x00000001u) {
+            target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                1, *this_._impl_.config_, this_._impl_.config_->GetCachedSize(), target,
+                stream);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.offboard.SetConfigRequest)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t SetConfigRequest::ByteSizeLong(const MessageLite& base) {
+          const SetConfigRequest& this_ = static_cast<const SetConfigRequest&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t SetConfigRequest::ByteSizeLong() const {
+          const SetConfigRequest& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.offboard.SetConfigRequest)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // .mavsdk.rpc.offboard.Config config = 1;
+            cached_has_bits = this_._impl_._has_bits_[0];
+            if (cached_has_bits & 0x00000001u) {
+              total_size += 1 +
+                            ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.config_);
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void SetConfigRequest::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<SetConfigRequest*>(&to_msg);
+  auto& from = static_cast<const SetConfigRequest&>(from_msg);
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.offboard.SetConfigRequest)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(from._impl_.config_ != nullptr);
+    if (_this->_impl_.config_ == nullptr) {
+      _this->_impl_.config_ =
+          ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::offboard::Config>(arena, *from._impl_.config_);
+    } else {
+      _this->_impl_.config_->MergeFrom(*from._impl_.config_);
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void SetConfigRequest::CopyFrom(const SetConfigRequest& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.offboard.SetConfigRequest)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void SetConfigRequest::InternalSwap(SetConfigRequest* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.config_, other->_impl_.config_);
+}
+
+::google::protobuf::Metadata SetConfigRequest::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class SetConfigResponse::_Internal {
+ public:
+  using HasBits =
+      decltype(std::declval<SetConfigResponse>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(SetConfigResponse, _impl_._has_bits_);
+};
+
+SetConfigResponse::SetConfigResponse(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.offboard.SetConfigResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE SetConfigResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility, ::google::protobuf::Arena* arena,
+    const Impl_& from, const ::mavsdk::rpc::offboard::SetConfigResponse& from_msg)
+      : _has_bits_{from._has_bits_},
+        _cached_size_{0} {}
+
+SetConfigResponse::SetConfigResponse(
+    ::google::protobuf::Arena* arena,
+    const SetConfigResponse& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SetConfigResponse* const _this = this;
+  (void)_this;
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+  new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  ::uint32_t cached_has_bits = _impl_._has_bits_[0];
+  _impl_.offboard_result_ = (cached_has_bits & 0x00000001u) ? ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::offboard::OffboardResult>(
+                              arena, *from._impl_.offboard_result_)
+                        : nullptr;
+
+  // @@protoc_insertion_point(copy_constructor:mavsdk.rpc.offboard.SetConfigResponse)
+}
+inline PROTOBUF_NDEBUG_INLINE SetConfigResponse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void SetConfigResponse::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.offboard_result_ = {};
+}
+SetConfigResponse::~SetConfigResponse() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.offboard.SetConfigResponse)
+  SharedDtor(*this);
+}
+inline void SetConfigResponse::SharedDtor(MessageLite& self) {
+  SetConfigResponse& this_ = static_cast<SetConfigResponse&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  delete this_._impl_.offboard_result_;
+  this_._impl_.~Impl_();
+}
+
+inline void* SetConfigResponse::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) SetConfigResponse(arena);
+}
+constexpr auto SetConfigResponse::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(SetConfigResponse),
+                                            alignof(SetConfigResponse));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull SetConfigResponse::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_SetConfigResponse_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &SetConfigResponse::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<SetConfigResponse>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &SetConfigResponse::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<SetConfigResponse>(), &SetConfigResponse::ByteSizeLong,
+            &SetConfigResponse::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(SetConfigResponse, _impl_._cached_size_),
+        false,
+    },
+    &SetConfigResponse::kDescriptorMethods,
+    &descriptor_table_offboard_2foffboard_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* SetConfigResponse::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 1, 0, 2> SetConfigResponse::_table_ = {
+  {
+    PROTOBUF_FIELD_OFFSET(SetConfigResponse, _impl_._has_bits_),
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    1,  // num_aux_entries
+    offsetof(decltype(_table_), aux_entries),
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::offboard::SetConfigResponse>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // .mavsdk.rpc.offboard.OffboardResult offboard_result = 1;
+    {::_pbi::TcParser::FastMtS1,
+     {10, 0, 0, PROTOBUF_FIELD_OFFSET(SetConfigResponse, _impl_.offboard_result_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // .mavsdk.rpc.offboard.OffboardResult offboard_result = 1;
+    {PROTOBUF_FIELD_OFFSET(SetConfigResponse, _impl_.offboard_result_), _Internal::kHasBitsOffset + 0, 0,
+    (0 | ::_fl::kFcOptional | ::_fl::kMessage | ::_fl::kTvTable)},
+  }}, {{
+    {::_pbi::TcParser::GetTable<::mavsdk::rpc::offboard::OffboardResult>()},
+  }}, {{
+  }},
+};
+
+PROTOBUF_NOINLINE void SetConfigResponse::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.offboard.SetConfigResponse)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  cached_has_bits = _impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(_impl_.offboard_result_ != nullptr);
+    _impl_.offboard_result_->Clear();
+  }
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* SetConfigResponse::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const SetConfigResponse& this_ = static_cast<const SetConfigResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* SetConfigResponse::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const SetConfigResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.offboard.SetConfigResponse)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          cached_has_bits = this_._impl_._has_bits_[0];
+          // .mavsdk.rpc.offboard.OffboardResult offboard_result = 1;
+          if (cached_has_bits & 0x00000001u) {
+            target = ::google::protobuf::internal::WireFormatLite::InternalWriteMessage(
+                1, *this_._impl_.offboard_result_, this_._impl_.offboard_result_->GetCachedSize(), target,
+                stream);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.offboard.SetConfigResponse)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t SetConfigResponse::ByteSizeLong(const MessageLite& base) {
+          const SetConfigResponse& this_ = static_cast<const SetConfigResponse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t SetConfigResponse::ByteSizeLong() const {
+          const SetConfigResponse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.offboard.SetConfigResponse)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // .mavsdk.rpc.offboard.OffboardResult offboard_result = 1;
+            cached_has_bits = this_._impl_._has_bits_[0];
+            if (cached_has_bits & 0x00000001u) {
+              total_size += 1 +
+                            ::google::protobuf::internal::WireFormatLite::MessageSize(*this_._impl_.offboard_result_);
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void SetConfigResponse::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<SetConfigResponse*>(&to_msg);
+  auto& from = static_cast<const SetConfigResponse&>(from_msg);
+  ::google::protobuf::Arena* arena = _this->GetArena();
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.offboard.SetConfigResponse)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if (cached_has_bits & 0x00000001u) {
+    ABSL_DCHECK(from._impl_.offboard_result_ != nullptr);
+    if (_this->_impl_.offboard_result_ == nullptr) {
+      _this->_impl_.offboard_result_ =
+          ::google::protobuf::Message::CopyConstruct<::mavsdk::rpc::offboard::OffboardResult>(arena, *from._impl_.offboard_result_);
+    } else {
+      _this->_impl_.offboard_result_->MergeFrom(*from._impl_.offboard_result_);
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void SetConfigResponse::CopyFrom(const SetConfigResponse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.offboard.SetConfigResponse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void SetConfigResponse::InternalSwap(SetConfigResponse* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.offboard_result_, other->_impl_.offboard_result_);
+}
+
+::google::protobuf::Metadata SetConfigResponse::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================
@@ -10186,6 +11226,212 @@ void AccelerationNed::InternalSwap(AccelerationNed* PROTOBUF_RESTRICT other) {
 }
 
 ::google::protobuf::Metadata AccelerationNed::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class Config::_Internal {
+ public:
+};
+
+Config::Config(::google::protobuf::Arena* arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, _class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:mavsdk.rpc.offboard.Config)
+}
+Config::Config(
+    ::google::protobuf::Arena* arena, const Config& from)
+    : Config(arena) {
+  MergeFrom(from);
+}
+inline PROTOBUF_NDEBUG_INLINE Config::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* arena)
+      : _cached_size_{0} {}
+
+inline void Config::SharedCtor(::_pb::Arena* arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.automatic_mode_switching_ = {};
+}
+Config::~Config() {
+  // @@protoc_insertion_point(destructor:mavsdk.rpc.offboard.Config)
+  SharedDtor(*this);
+}
+inline void Config::SharedDtor(MessageLite& self) {
+  Config& this_ = static_cast<Config&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+inline void* Config::PlacementNew_(const void*, void* mem,
+                                        ::google::protobuf::Arena* arena) {
+  return ::new (mem) Config(arena);
+}
+constexpr auto Config::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(Config),
+                                            alignof(Config));
+}
+PROTOBUF_CONSTINIT
+PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::google::protobuf::internal::ClassDataFull Config::_class_data_ = {
+    ::google::protobuf::internal::ClassData{
+        &_Config_default_instance_._instance,
+        &_table_.header,
+        nullptr,  // OnDemandRegisterArenaDtor
+        nullptr,  // IsInitialized
+        &Config::MergeImpl,
+        ::google::protobuf::Message::GetNewImpl<Config>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        &Config::SharedDtor,
+        ::google::protobuf::Message::GetClearImpl<Config>(), &Config::ByteSizeLong,
+            &Config::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+        PROTOBUF_FIELD_OFFSET(Config, _impl_._cached_size_),
+        false,
+    },
+    &Config::kDescriptorMethods,
+    &descriptor_table_offboard_2foffboard_2eproto,
+    nullptr,  // tracker
+};
+const ::google::protobuf::internal::ClassData* Config::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(_class_data_.tc_table);
+  return _class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 0, 0, 2> Config::_table_ = {
+  {
+    0,  // no _has_bits_
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    _class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::mavsdk::rpc::offboard::Config>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // bool automatic_mode_switching = 1 [(.mavsdk.options.default_value) = "true"];
+    {::_pbi::TcParser::SingularVarintNoZag1<bool, offsetof(Config, _impl_.automatic_mode_switching_), 63>(),
+     {8, 63, 0, PROTOBUF_FIELD_OFFSET(Config, _impl_.automatic_mode_switching_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // bool automatic_mode_switching = 1 [(.mavsdk.options.default_value) = "true"];
+    {PROTOBUF_FIELD_OFFSET(Config, _impl_.automatic_mode_switching_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kBool)},
+  }},
+  // no aux_entries
+  {{
+  }},
+};
+
+PROTOBUF_NOINLINE void Config::Clear() {
+// @@protoc_insertion_point(message_clear_start:mavsdk.rpc.offboard.Config)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  _impl_.automatic_mode_switching_ = false;
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::uint8_t* Config::_InternalSerialize(
+            const MessageLite& base, ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) {
+          const Config& this_ = static_cast<const Config&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::uint8_t* Config::_InternalSerialize(
+            ::uint8_t* target,
+            ::google::protobuf::io::EpsCopyOutputStream* stream) const {
+          const Config& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(serialize_to_array_start:mavsdk.rpc.offboard.Config)
+          ::uint32_t cached_has_bits = 0;
+          (void)cached_has_bits;
+
+          // bool automatic_mode_switching = 1 [(.mavsdk.options.default_value) = "true"];
+          if (this_._internal_automatic_mode_switching() != 0) {
+            target = stream->EnsureSpace(target);
+            target = ::_pbi::WireFormatLite::WriteBoolToArray(
+                1, this_._internal_automatic_mode_switching(), target);
+          }
+
+          if (PROTOBUF_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+            target =
+                ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+                    this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+          }
+          // @@protoc_insertion_point(serialize_to_array_end:mavsdk.rpc.offboard.Config)
+          return target;
+        }
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+        ::size_t Config::ByteSizeLong(const MessageLite& base) {
+          const Config& this_ = static_cast<const Config&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+        ::size_t Config::ByteSizeLong() const {
+          const Config& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          // @@protoc_insertion_point(message_byte_size_start:mavsdk.rpc.offboard.Config)
+          ::size_t total_size = 0;
+
+          ::uint32_t cached_has_bits = 0;
+          // Prevent compiler warnings about cached_has_bits being unused
+          (void)cached_has_bits;
+
+           {
+            // bool automatic_mode_switching = 1 [(.mavsdk.options.default_value) = "true"];
+            if (this_._internal_automatic_mode_switching() != 0) {
+              total_size += 2;
+            }
+          }
+          return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                                     &this_._impl_._cached_size_);
+        }
+
+void Config::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<Config*>(&to_msg);
+  auto& from = static_cast<const Config&>(from_msg);
+  // @@protoc_insertion_point(class_specific_merge_from_start:mavsdk.rpc.offboard.Config)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  if (from._internal_automatic_mode_switching() != 0) {
+    _this->_impl_.automatic_mode_switching_ = from._impl_.automatic_mode_switching_;
+  }
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void Config::CopyFrom(const Config& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:mavsdk.rpc.offboard.Config)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void Config::InternalSwap(Config* PROTOBUF_RESTRICT other) {
+  using std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+        swap(_impl_.automatic_mode_switching_, other->_impl_.automatic_mode_switching_);
+}
+
+::google::protobuf::Metadata Config::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
 }
 // ===================================================================

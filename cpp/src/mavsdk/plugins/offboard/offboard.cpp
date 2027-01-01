@@ -18,6 +18,7 @@ using PositionGlobalYaw = Offboard::PositionGlobalYaw;
 using VelocityBodyYawspeed = Offboard::VelocityBodyYawspeed;
 using VelocityNedYaw = Offboard::VelocityNedYaw;
 using AccelerationNed = Offboard::AccelerationNed;
+using Config = Offboard::Config;
 
 Offboard::Offboard(System& system) : PluginBase(), _impl{std::make_unique<OffboardImpl>(system)} {}
 
@@ -51,6 +52,16 @@ Offboard::Result Offboard::stop() const
 bool Offboard::is_active() const
 {
     return _impl->is_active();
+}
+
+Offboard::Config Offboard::get_config() const
+{
+    return _impl->get_config();
+}
+
+Offboard::Result Offboard::set_config(Config config) const
+{
+    return _impl->set_config(config);
 }
 
 Offboard::Result Offboard::set_attitude(Attitude attitude) const
@@ -334,6 +345,20 @@ operator<<(std::ostream& str, Offboard::AccelerationNed const& acceleration_ned)
     str << "    north_m_s2: " << acceleration_ned.north_m_s2 << '\n';
     str << "    east_m_s2: " << acceleration_ned.east_m_s2 << '\n';
     str << "    down_m_s2: " << acceleration_ned.down_m_s2 << '\n';
+    str << '}';
+    return str;
+}
+
+MAVSDK_PUBLIC bool operator==(const Offboard::Config& lhs, const Offboard::Config& rhs)
+{
+    return (rhs.automatic_mode_switching == lhs.automatic_mode_switching);
+}
+
+MAVSDK_PUBLIC std::ostream& operator<<(std::ostream& str, Offboard::Config const& config)
+{
+    str << std::setprecision(15);
+    str << "config:" << '\n' << "{\n";
+    str << "    automatic_mode_switching: " << config.automatic_mode_switching << '\n';
     str << '}';
     return str;
 }

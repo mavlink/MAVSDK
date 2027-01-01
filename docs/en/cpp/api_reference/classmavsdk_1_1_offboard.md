@@ -34,6 +34,8 @@ struct [VelocityNedYaw](structmavsdk_1_1_offboard_1_1_velocity_ned_yaw.md)
 
 struct [AccelerationNed](structmavsdk_1_1_offboard_1_1_acceleration_ned.md)
 
+struct [Config](structmavsdk_1_1_offboard_1_1_config.md)
+
 ## Public Types
 
 
@@ -56,6 +58,8 @@ void | [start_async](#classmavsdk_1_1_offboard_1a0c880ad3f663142e194dd6f187cfc93
 void | [stop_async](#classmavsdk_1_1_offboard_1a86c163d7fa1217b4e82a03daf52065c3) (const [ResultCallback](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a16d95f55251e9f992261d46da89ef8b9) callback) | Stop offboard control.
 [Result](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a2d4d594301d8c756429457b0982130e9) | [stop](#classmavsdk_1_1_offboard_1a626810cbfa02b36019dde2d2fd4c3da9) () const | Stop offboard control.
 bool | [is_active](#classmavsdk_1_1_offboard_1aa5e0f3c02a03f2667f82d5e162221ff5) () const | Check if offboard control is active.
+[Offboard::Config](structmavsdk_1_1_offboard_1_1_config.md) | [get_config](#classmavsdk_1_1_offboard_1a11fefe655783c393fc50d2bb6e2b0ce4) () const | Get current configuration.
+[Result](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a2d4d594301d8c756429457b0982130e9) | [set_config](#classmavsdk_1_1_offboard_1a29f7a2c8efe0ff5c0dbfc7f6e1c853f7) ([Config](structmavsdk_1_1_offboard_1_1_config.md) config)const | Set configuration.
 [Result](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a2d4d594301d8c756429457b0982130e9) | [set_attitude](#classmavsdk_1_1_offboard_1af6f0d3991bb6b62f39d862c46fcffb34) ([Attitude](structmavsdk_1_1_offboard_1_1_attitude.md) attitude)const | Set the attitude in terms of roll, pitch and yaw in degrees with thrust.
 [Result](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a2d4d594301d8c756429457b0982130e9) | [set_actuator_control](#classmavsdk_1_1_offboard_1a619ee02a1f73041a5cae6a5c72169b96) ([ActuatorControl](structmavsdk_1_1_offboard_1_1_actuator_control.md) actuator_control)const | Set direct actuator control values to groups #0 and #1.
 [Result](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a2d4d594301d8c756429457b0982130e9) | [set_attitude_rate](#classmavsdk_1_1_offboard_1a034a98a0e7a5a7a0fac507adabf6ecf8) ([AttitudeRate](structmavsdk_1_1_offboard_1_1_attitude_rate.md) attitude_rate)const | Set the attitude rate in terms of pitch, roll and yaw angular rate along with thrust.
@@ -175,6 +179,9 @@ void mavsdk::Offboard::start_async(const ResultCallback callback)
 
 Start offboard control.
 
+Switches the vehicle into offboard mode when automatic mode switching is enabled (the default). When automatic mode switching is disabled in [Config](structmavsdk_1_1_offboard_1_1_config.md), verifies that a setpoint has been set without changing the vehicle's flight mode.
+
+
 This function is non-blocking. See 'start' for the blocking counterpart.
 
 **Parameters**
@@ -188,6 +195,9 @@ Result mavsdk::Offboard::start() const
 
 
 Start offboard control.
+
+Switches the vehicle into offboard mode when automatic mode switching is enabled (the default). When automatic mode switching is disabled in [Config](structmavsdk_1_1_offboard_1_1_config.md), verifies that a setpoint has been set without changing the vehicle's flight mode.
+
 
 This function is blocking. See 'start_async' for the non-blocking counterpart.
 
@@ -203,7 +213,7 @@ void mavsdk::Offboard::stop_async(const ResultCallback callback)
 
 Stop offboard control.
 
-The vehicle will be put into Hold mode: [https://docs.px4.io/main/en/flight_modes_mc/hold.html](https://docs.px4.io/main/en/flight_modes_mc/hold.html)
+Stops sending setpoints. When automatic mode switching is enabled (the default), the vehicle is also put into Hold mode: [https://docs.px4.io/main/en/flight_modes_mc/hold.html](https://docs.px4.io/main/en/flight_modes_mc/hold.html) When automatic mode switching is disabled in [Config](structmavsdk_1_1_offboard_1_1_config.md), setpoints stop without changing the vehicle's flight mode.
 
 
 This function is non-blocking. See 'stop' for the blocking counterpart.
@@ -220,7 +230,7 @@ Result mavsdk::Offboard::stop() const
 
 Stop offboard control.
 
-The vehicle will be put into Hold mode: [https://docs.px4.io/main/en/flight_modes_mc/hold.html](https://docs.px4.io/main/en/flight_modes_mc/hold.html)
+Stops sending setpoints. When automatic mode switching is enabled (the default), the vehicle is also put into Hold mode: [https://docs.px4.io/main/en/flight_modes_mc/hold.html](https://docs.px4.io/main/en/flight_modes_mc/hold.html) When automatic mode switching is disabled in [Config](structmavsdk_1_1_offboard_1_1_config.md), setpoints stop without changing the vehicle's flight mode.
 
 
 This function is blocking. See 'stop_async' for the non-blocking counterpart.
@@ -237,7 +247,7 @@ bool mavsdk::Offboard::is_active() const
 
 Check if offboard control is active.
 
-True means that the vehicle is in offboard mode and we are actively sending setpoints.
+True means that we are actively sending setpoints (and, when automatic mode switching is enabled, that the vehicle is in offboard mode).
 
 
 This function is blocking.
@@ -245,6 +255,38 @@ This function is blocking.
 **Returns**
 
 &emsp;bool - [Result](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a2d4d594301d8c756429457b0982130e9) of request.
+
+### get_config() {#classmavsdk_1_1_offboard_1a11fefe655783c393fc50d2bb6e2b0ce4}
+```cpp
+Offboard::Config mavsdk::Offboard::get_config() const
+```
+
+
+Get current configuration.
+
+This function is blocking.
+
+**Returns**
+
+&emsp;[Offboard::Config](structmavsdk_1_1_offboard_1_1_config.md) - [Result](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a2d4d594301d8c756429457b0982130e9) of request.
+
+### set_config() {#classmavsdk_1_1_offboard_1a29f7a2c8efe0ff5c0dbfc7f6e1c853f7}
+```cpp
+Result mavsdk::Offboard::set_config(Config config) const
+```
+
+
+Set configuration.
+
+This function is blocking.
+
+**Parameters**
+
+* [Config](structmavsdk_1_1_offboard_1_1_config.md) **config** - 
+
+**Returns**
+
+&emsp;[Result](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a2d4d594301d8c756429457b0982130e9) - [Result](classmavsdk_1_1_offboard.md#classmavsdk_1_1_offboard_1a2d4d594301d8c756429457b0982130e9) of request.
 
 ### set_attitude() {#classmavsdk_1_1_offboard_1af6f0d3991bb6b62f39d862c46fcffb34}
 ```cpp

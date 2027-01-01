@@ -68,6 +68,8 @@ protected:
     std::unique_ptr<mavsdk::rpc::offboard::VelocityNedYaw> createArbitraryRPCVelocityNedYaw() const;
     std::unique_ptr<mavsdk::rpc::offboard::ActuatorControl>
     createArbitraryRPCActuatorControl() const;
+    std::unique_ptr<mavsdk::rpc::offboard::Config>
+    createRPCConfig(bool automatic_mode_switching) const;
 };
 
 TEST_P(OffboardServiceImplTest, startResultIsTranslatedCorrectly)
@@ -172,6 +174,101 @@ TEST_F(OffboardServiceImplTest, isActiveDoesNotCrashWithNullResponse)
     OffboardServiceImpl offboardService(lazy_plugin);
 
     offboardService.IsActive(nullptr, nullptr, nullptr);
+}
+
+TEST_F(OffboardServiceImplTest, getConfigCallsGetter)
+{
+    MockLazyPlugin lazy_plugin;
+    MockOffboard offboard;
+    ON_CALL(lazy_plugin, maybe_plugin()).WillByDefault(Return(&offboard));
+    OffboardServiceImpl offboardService(lazy_plugin);
+    EXPECT_CALL(offboard, get_config()).Times(1);
+    mavsdk::rpc::offboard::GetConfigResponse response;
+
+    offboardService.GetConfig(nullptr, nullptr, &response);
+}
+
+TEST_F(OffboardServiceImplTest, getConfigGetsCorrectValue)
+{
+    for (const bool automatic_mode_switching : {false, true}) {
+        MockLazyPlugin lazy_plugin;
+        MockOffboard offboard;
+        ON_CALL(lazy_plugin, maybe_plugin()).WillByDefault(Return(&offboard));
+        OffboardServiceImpl offboardService(lazy_plugin);
+        mavsdk::Offboard::Config expected_config{};
+        expected_config.automatic_mode_switching = automatic_mode_switching;
+        ON_CALL(offboard, get_config()).WillByDefault(Return(expected_config));
+        mavsdk::rpc::offboard::GetConfigResponse response;
+
+        offboardService.GetConfig(nullptr, nullptr, &response);
+        EXPECT_EQ(automatic_mode_switching, response.config().automatic_mode_switching());
+    }
+}
+
+TEST_F(OffboardServiceImplTest, getConfigDoesNotCrashWithNullResponse)
+{
+    MockLazyPlugin lazy_plugin;
+    MockOffboard offboard;
+    ON_CALL(lazy_plugin, maybe_plugin()).WillByDefault(Return(&offboard));
+    OffboardServiceImpl offboardService(lazy_plugin);
+
+    offboardService.GetConfig(nullptr, nullptr, nullptr);
+}
+
+TEST_F(OffboardServiceImplTest, setConfigDoesNotFailWithAllNullParams)
+{
+    MockLazyPlugin lazy_plugin;
+    MockOffboard offboard;
+    ON_CALL(lazy_plugin, maybe_plugin()).WillByDefault(Return(&offboard));
+    OffboardServiceImpl offboardService(lazy_plugin);
+
+    offboardService.SetConfig(nullptr, nullptr, nullptr);
+}
+
+TEST_F(OffboardServiceImplTest, setConfigDoesNotFailWithNullResponse)
+{
+    MockLazyPlugin lazy_plugin;
+    MockOffboard offboard;
+    ON_CALL(lazy_plugin, maybe_plugin()).WillByDefault(Return(&offboard));
+    OffboardServiceImpl offboardService(lazy_plugin);
+    mavsdk::rpc::offboard::SetConfigRequest request;
+
+    auto rpc_config = createRPCConfig(false);
+    request.set_allocated_config(rpc_config.release());
+
+    offboardService.SetConfig(nullptr, &request, nullptr);
+}
+
+std::unique_ptr<mavsdk::rpc::offboard::Config>
+OffboardServiceImplTest::createRPCConfig(const bool automatic_mode_switching) const
+{
+    auto rpc_config = std::make_unique<mavsdk::rpc::offboard::Config>();
+    rpc_config->set_automatic_mode_switching(automatic_mode_switching);
+    return rpc_config;
+}
+
+TEST_F(OffboardServiceImplTest, setsConfigCorrectly)
+{
+    for (const bool automatic_mode_switching : {false, true}) {
+        MockLazyPlugin lazy_plugin;
+        MockOffboard offboard;
+        ON_CALL(lazy_plugin, maybe_plugin()).WillByDefault(Return(&offboard));
+        OffboardServiceImpl offboardService(lazy_plugin);
+        mavsdk::rpc::offboard::SetConfigRequest request;
+
+        auto rpc_config = createRPCConfig(automatic_mode_switching);
+        mavsdk::Offboard::Config expected_config{};
+        expected_config.automatic_mode_switching = automatic_mode_switching;
+        EXPECT_CALL(offboard, set_config(expected_config))
+            .WillOnce(Return(mavsdk::Offboard::Result::Success));
+
+        request.set_allocated_config(rpc_config.release());
+
+        mavsdk::rpc::offboard::SetConfigResponse response;
+        offboardService.SetConfig(nullptr, &request, &response);
+        EXPECT_EQ(
+            OffboardResult::Result_Name(response.offboard_result().result()), "RESULT_SUCCESS");
+    }
 }
 
 TEST_F(OffboardServiceImplTest, setAttitudeDoesNotFailWithAllNullParams)

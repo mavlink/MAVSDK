@@ -35,6 +35,8 @@ struct VelocityNedYawFromJava;
 struct VelocityNedYawArrayFromJava;
 struct AccelerationNedFromJava;
 struct AccelerationNedArrayFromJava;
+struct ConfigFromJava;
+struct ConfigArrayFromJava;
 
 struct AttitudeFromJava {
     mavsdk_offboard_attitude_t value{};
@@ -248,6 +250,30 @@ struct AccelerationNedArrayFromJava {
         for (jsize i = 0; i < count; ++i) {
             jobject element = env->GetObjectArrayElement(array, i);
             auto holder = std::make_unique<AccelerationNedFromJava>(env, element);
+            values.push_back(holder->value);
+            holders.push_back(std::move(holder));
+            env->DeleteLocalRef(element);
+        }
+    }
+};
+struct ConfigFromJava {
+    mavsdk_offboard_config_t value{};
+
+    ConfigFromJava(JNIEnv* env, jobject object);
+    ~ConfigFromJava();
+};
+
+struct ConfigArrayFromJava {
+    std::vector<std::unique_ptr<ConfigFromJava>> holders;
+    std::vector<mavsdk_offboard_config_t> values;
+
+    ConfigArrayFromJava(JNIEnv* env, jobjectArray array) {
+        const jsize count = array ? env->GetArrayLength(array) : 0;
+        holders.reserve(static_cast<size_t>(count));
+        values.reserve(static_cast<size_t>(count));
+        for (jsize i = 0; i < count; ++i) {
+            jobject element = env->GetObjectArrayElement(array, i);
+            auto holder = std::make_unique<ConfigFromJava>(env, element);
             values.push_back(holder->value);
             holders.push_back(std::move(holder));
             env->DeleteLocalRef(element);
@@ -482,6 +508,19 @@ AccelerationNedFromJava::AccelerationNedFromJava(JNIEnv* env, jobject object) {
 }
 
 AccelerationNedFromJava::~AccelerationNedFromJava() = default;
+ConfigFromJava::ConfigFromJava(JNIEnv* env, jobject object) {
+    if (!object) {
+        return;
+    }
+    jclass clazz = env->GetObjectClass(object);
+    jfieldID automatic_mode_switchingField = env->GetFieldID(
+        clazz, "automaticModeSwitching", "Z");
+    value.automatic_mode_switching =
+        static_cast<bool>(env->GetBooleanField(object, automatic_mode_switchingField));
+    env->DeleteLocalRef(clazz);
+}
+
+ConfigFromJava::~ConfigFromJava() = default;
 
 jobject toJavaAttitude(
     JNIEnv* env, const mavsdk_offboard_attitude_t& value);
@@ -536,6 +575,12 @@ jobject toJavaAccelerationNed(
 jobjectArray toJavaAccelerationNedArray(
     JNIEnv* env,
     const mavsdk_offboard_acceleration_ned_t* values,
+    size_t count);
+jobject toJavaConfig(
+    JNIEnv* env, const mavsdk_offboard_config_t& value);
+jobjectArray toJavaConfigArray(
+    JNIEnv* env,
+    const mavsdk_offboard_config_t* values,
     size_t count);
 
 jobject toJavaAttitude(
@@ -876,6 +921,39 @@ jobjectArray toJavaAccelerationNedArray(
     }
     return result;
 }
+jobject toJavaConfig(
+    JNIEnv* env, const mavsdk_offboard_config_t& value) {
+    jclass carrierClass = findClass(env, "io/mavsdk/jni/plugins/offboard/NativeOffboard$Config");
+    if (!carrierClass) {
+        return nullptr;
+    }
+    jmethodID constructor = env->GetMethodID(
+        carrierClass, "<init>", "(Z)V");
+    if (!constructor) {
+        return nullptr;
+    }
+    jobject result = env->NewObject(carrierClass, constructor
+        , static_cast<jboolean>(value.automatic_mode_switching)
+    );
+    return result;
+}
+
+jobjectArray toJavaConfigArray(
+    JNIEnv* env,
+    const mavsdk_offboard_config_t* values,
+    size_t count) {
+    jclass elementClass = findClass(env, "io/mavsdk/jni/plugins/offboard/NativeOffboard$Config");
+    if (!elementClass) {
+        return nullptr;
+    }
+    jobjectArray result = env->NewObjectArray(static_cast<jsize>(count), elementClass, nullptr);
+    for (size_t i = 0; i < count; ++i) {
+        jobject item = toJavaConfig(env, values[i]);
+        env->SetObjectArrayElement(result, static_cast<jsize>(i), item);
+        env->DeleteLocalRef(item);
+    }
+    return result;
+}
 
 struct StartCallbackWrapper {
     GlobalRefHolder callback;
@@ -1064,6 +1142,45 @@ JNICALL Java_io_mavsdk_jni_plugins_offboard_NativeOffboard_isActive(
             reinterpret_cast<mavsdk_offboard_t>(handle),
             &returnValue);
     return static_cast<jboolean>(returnValue);
+}
+
+JNIEXPORT
+jobject
+JNICALL Java_io_mavsdk_jni_plugins_offboard_NativeOffboard_getConfig(
+    JNIEnv* env,
+    jclass,
+    jlong handle) {
+    if (!requireHandle(env, handle, "Offboard plugin")) {
+        return {};
+    }
+
+    mavsdk_offboard_config_t returnValue{};
+        mavsdk_offboard_get_config(
+            reinterpret_cast<mavsdk_offboard_t>(handle),
+            &returnValue);
+    jobject javaResult =
+        toJavaConfig(env, returnValue);
+    mavsdk_offboard_config_destroy(&returnValue);
+    return javaResult;
+}
+
+JNIEXPORT
+jint
+JNICALL Java_io_mavsdk_jni_plugins_offboard_NativeOffboard_setConfig(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jobject config) {
+    if (!requireHandle(env, handle, "Offboard plugin")) {
+        return {};
+    }
+    ConfigFromJava
+        configValue(env, config);
+    mavsdk_offboard_result_t result =
+        mavsdk_offboard_set_config(
+            reinterpret_cast<mavsdk_offboard_t>(handle),
+            configValue.value);
+    return static_cast<jint>(result);
 }
 
 JNIEXPORT
